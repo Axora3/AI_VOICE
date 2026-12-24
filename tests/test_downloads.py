@@ -27,6 +27,7 @@ def web():
                 H.drop.pop()
                 self.wfile.write(body[: 1 << 20])
                 self.wfile.flush()
+                threading.Event().wait(0.5)  # let what was sent arrive: closing at once throws it away on Windows
                 self.connection.close()
                 return
             self.wfile.write(body)
@@ -45,8 +46,8 @@ def test_lost_connection_continues_where_it_stopped(web, tmp_path, monkeypatch):
     h.drop.append(1)
     fetch(url, tmp_path / "f", len(DATA), SHA)
     assert (tmp_path / "f").read_bytes() == DATA
-    # it went on from the .part file. The small test server may lose a second connection on a busy computer, so their number is not fixed
-    assert len(h.ranges) >= 2 and h.ranges[-1] > 0 and h.ranges == sorted(h.ranges)
+    # it went on from the .part file. This small server also closes at once after its last answer, so there may be one more connection
+    assert len(h.ranges) >= 2 and h.ranges[1] > 0 and h.ranges == sorted(h.ranges)
 
 
 def test_pause_keeps_the_part_and_resume_finishes(web, tmp_path):

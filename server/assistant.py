@@ -233,7 +233,7 @@ def register(app: FastAPI, hub, jobs) -> Assistant:
         if not a.installed:
             raise HTTPException(409, "Локал туслах суугаагүй байна. scripts/fetch_llm.py ажиллуулбал 2.8 GB татна.")
         from .gpu import Busy
-        if jobs.busy():
+        if not jobs.free():
             raise HTTPException(409, "Яриа үүсгэж байна. GPU-г хоёулаа зэрэг ашиглах боломжгүй тул дууссаны дараа дахин оролдоно уу.")
         try:
             jobs.lane.acquire("llm", 0)

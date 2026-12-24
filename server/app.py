@@ -145,7 +145,7 @@ def engine_load():
 
 @app.post("/api/engine/unload")
 def engine_unload():
-    if jobs.busy() or jobs.lane.owner:
+    if not jobs.free():
         raise HTTPException(409, "Ажил явагдаж байна")
     hub.unload_all()
     return health()

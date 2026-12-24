@@ -149,6 +149,17 @@ class JobManager:
     def busy(self) -> bool:
         return bool(self.current or self.waiting or self.q.qsize())
 
+    def free(self, wait: float = 3.0) -> bool:
+        """Nothing is being spoken and nobody has the GPU. A job says "done" a moment before it lets go, so this waits a little when nothing else is in the line."""
+        end = time.monotonic() + wait
+        while self.busy() or self.lane.owner is not None:
+            cur = self.current
+            done = cur is None or self.db.q("SELECT status FROM generations WHERE id=?", (cur,))[0]["status"] == "done"
+            if self.q.qsize() or self.waiting or not done or self.lane.owner not in (None, "speech") or time.monotonic() > end:
+                return False
+            time.sleep(0.02)
+        return True
+
     def idle(self) -> bool:
         return not self.busy() and self.lane.owner is None and not self.lane.holds
 

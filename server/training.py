@@ -128,7 +128,7 @@ def register(app: FastAPI, db: DB, data: Path, hub, jobs, usable) -> None:
                     pass
             if alive():
                 raise HTTPException(409, "Сургалт явагдаж байна")
-            if jobs.busy():
+            if not jobs.free():
                 raise HTTPException(409, "Яриа үүсгэж байна. Дууссаны дараа эхлүүлнэ үү")
             if resume:
                 r = run_dir(run) if run else newest()
@@ -258,7 +258,7 @@ def register(app: FastAPI, db: DB, data: Path, hub, jobs, usable) -> None:
 
     def background(key: str, work) -> None:
         """Runs work() alone on the GPU. Refused at once when somebody else has it."""
-        if alive() or jobs.busy():
+        if alive() or not jobs.free():
             raise HTTPException(409, "GPU завгүй байна. Дууссаны дараа дахин оролдоно уу")
         try:
             jobs.lane.acquire("eval", 0)

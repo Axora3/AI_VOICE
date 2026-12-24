@@ -73,7 +73,7 @@ def register(app: FastAPI, cfg: dict, data: Path, engine, jobs) -> None:
 
     @app.put("/api/compute")
     def compute_put(body: Compute):
-        if jobs.busy() or jobs.lane.owner:
+        if not jobs.free():
             raise HTTPException(409, "GPU ажиллаж байна. Дууссаны дараа солино уу")
         path.write_text(body.model_dump_json(), encoding="utf-8")
         apply(body)
@@ -103,7 +103,7 @@ def register(app: FastAPI, cfg: dict, data: Path, engine, jobs) -> None:
 
     @app.post("/api/models/selftest")
     def selftest(num_step: int = 32):
-        if jobs.busy() or jobs.lane.owner:
+        if not jobs.free():
             raise HTTPException(409, "Яриа үүсгэж байна. Дууссаны дараа туршина уу")
         if num_step not in (8, 16, 32):
             raise HTTPException(400)

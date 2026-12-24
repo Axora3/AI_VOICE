@@ -157,6 +157,20 @@ def test_locked_parts_do_not_change(j):
     assert files(j, g)[0] == old[0] and files(j, g)[1] != old[1]
 
 
+def test_right_after_done_the_gpu_is_free_for_the_next_one(j):
+    for k in range(5):
+        g = j.create(text=f"Богино {k}.", voice=V, settings={}, seed=k)
+        until(lambda: status(j, g) == "done")
+        assert j.free()
+        j.lane.acquire("llm", 0)
+        j.lane.release("llm")
+    j.e.wait = 0.5
+    j.create(text="Урт ажил явж байна.", voice=V, settings={}, seed=9)
+    until(lambda: j.current)
+    t = time.time()
+    assert not j.free() and time.time() - t < 0.2  # a running job is refused at once
+
+
 def test_the_voice_cannot_change_in_the_middle(j, tmp_path):
     d = tmp_path / "voices"
     d.mkdir()

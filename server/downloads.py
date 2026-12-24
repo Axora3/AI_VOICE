@@ -193,7 +193,7 @@ def register(app, hub, jobs) -> Downloads:
     @app.delete("/api/downloads/{k}")
     def dl_delete(k: str):
         known(k)
-        if jobs.busy() or jobs.lane.owner:
+        if not jobs.free():
             raise HTTPException(409, "Яриа үүсгэж байна. Дууссаны дараа устгана уу")
         hub.unload_all()
         try:
