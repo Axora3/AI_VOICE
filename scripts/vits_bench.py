@@ -129,7 +129,7 @@ def all_(asr):
 
 
 def deep(asr):
-    """The better weights of each speaker, 12 longer sentences never used for tuning."""
+    """The better weights of each speaker, 12 longer sentences. The first six also chose the noise setting on five speakers."""
     rank, best, items = json.loads((OUT / "all.json").read_text(encoding="utf-8"))["ranking"], {}, []
     for k, v in rank.items():
         best.setdefault(k.split("/")[1], (k.split("/")[0], v))
@@ -174,6 +174,9 @@ def compare(asr):
 def library(asr):
     """Previews and identity for the studio library. Pass: mean CER over the 12 `deep` sentences <= 0.20.
     Identity: the same three rules as scripts/voice_bank_gate.py, against every voice already in the library."""
+    e = {v: VitsEngine(variant=v, device="cuda") for v in ("base", "round2")}
+    for x in e.values():
+        x.load()  # before speechbrain: its lazy modules break later transformers imports
     from identity_calibration import ECAPA
     from voice_bank import REF_MN, SECOND_MN
     from voice_bank_gate_lib import THR, f0, to16
@@ -186,7 +189,7 @@ def library(asr):
             acc[b["id"]] = spk(to16(ROOT / "samples/voice_bank" / b["mn_file"]))
     for x in json.loads((ROOT / "samples/voice_pack/identity_clusters.json").read_text(encoding="utf-8")):
         acc[x["representative"].replace("design__", "d_").replace(".wav", "")] = spk(to16(ROOT / "samples/voice_pack" / x["representative"]))
-    e, items, second = {v: VitsEngine(variant=v, device="cuda") for v in ("base", "round2")}, [], {}
+    items, second = [], {}
     for k, c in json.loads((OUT / "deep.json").read_text(encoding="utf-8"))["ranking"].items():
         v, s = k.split("/")
         fa, fb = f"{v}_{s}_a.wav", f"{v}_{s}_b.wav"

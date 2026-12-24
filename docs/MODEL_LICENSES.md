@@ -63,3 +63,7 @@
 | kyutai/tts-voices, `voice-donations`, хувилбар `323332d3` | CC0 | Хандивласан хоолой. Гаралт нь OmniVoice-ийн CC-BY-NC хязгаартай хэвээр |
 | bayartsogt/wav2vec2-large-xlsr-mongolian | Apache-2.0 | Дуудлага шалгах, хадмал тааруулах. Аудио үүсгэхэд оролцохгүй |
 | Onest фонт | SIL OFL 1.1 (`frontend/fonts/OFL-Onest.txt`) | Интерфейс |
+| Bokhbat/mongolian-vits-tts `61ec0fb0` | Apache-2.0, өгөгдөл Common Voice CC0 | Монгол яригч. Арилжаанд болно |
+| almas/mn-tts `tts-vits-round2` | Apache-2.0, өгөгдөл Common Voice 24 CC0 | Монгол яригч. Арилжаанд болно |
+| unsloth/Qwen3.5-4B-GGUF `e87f1764` | Apache-2.0 | Интернэтгүй туслах |
+| llama.cpp `b13688` | MIT | Туслахыг ажиллуулах программ |

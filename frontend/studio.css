@@ -160,3 +160,4 @@ body.zen .side,body.zen .right,body.zen .top{display:none}body.zen .app{grid-tem
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .okc{margin-left:auto;color:var(--ok);font-size:12.5px;white-space:nowrap}#modePill{color:var(--ok)}@media(max-width:760px){#modePill{display:none}}
+#vchip{min-width:0;flex:0 1 auto}#vchip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:22ch}@media(min-width:1181px){.gbar{flex-wrap:nowrap}.gbar .btn,.gbar .seg{flex:none}}@media(min-width:1181px) and (max-width:1500px){#vchip b{max-width:14ch}}

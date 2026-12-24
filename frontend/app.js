@@ -91,7 +91,7 @@ async function aiAssistant(ed) {
   Q("[data-copy]").onclick = () => ed.value.trim() ? navigator.clipboard.writeText(promptFor()).then(() => toast("Заавар хуулагдлаа. ChatGPT-д буулгаарай"), () => toast("Хуулж чадсангүй", true)) : toast("Эхлээд бичвэрээ бичнэ үү", true);
   if (Q("[data-local]")) Q("[data-local]").onclick = async e => {
     const text = ed.value, b = e.currentTarget, old = b.innerHTML; if (!text.trim()) return toast("Эхлээд бичвэрээ бичнэ үү", true); if (text.length > 6000) return toast("Локал туслах 6000 хүртэл тэмдэгт авна. Хэсэгчлэн өгнө үү", true);
-    b.disabled = true; b.textContent = "Бодож байна…"; Q("[data-in]").value = ""; render(); Q("[data-res]").textContent = "Эхний удаад загвар ачаалахад 10 секунд орчим болно.";
+    b.disabled = true; b.textContent = "Бодож байна…"; Q("[data-in]").value = ""; render(); Q("[data-res]").textContent = "Эхний удаад загвар ачаалахад 1 минут хүртэл болно.";
     try { const r = await api("/api/assist", { method: "POST", body: { mode, text, tags: supported, level: Q("[data-int]").value, style: Q("[data-style]").value } }); if (!box.isConnected) return; if (ed.value !== text) return toast("Бичвэр өөрчлөгдсөн тул хариуг хэрэглэсэнгүй", true); Q("[data-in]").value = r.text; render(); if (mode === "story") Q("[data-res]").append(" Локал загварын Монгол найруулга алдаатай байж болно. Засвар бүрийг уншаарай."); }
     catch (x) { Q("[data-res]").innerHTML = `<span style="color:var(--err)">${esc(x.message)}</span>`; } finally { b.disabled = false; b.innerHTML = old; } };
   Q("[data-all]").onclick = () => $$("[data-c]", box).forEach(c => c.checked = true); Q("[data-none]").onclick = () => $$("[data-c]", box).forEach(c => c.checked = false);

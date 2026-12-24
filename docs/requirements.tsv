@@ -9,10 +9,12 @@
 1	Speed, seed, steps, guidance, завсар, түвшин	V	browser	
 1	Pitch, temperature	D		Engine-д байхгүй тул харуулаагүй
 1	Stability, similarity	D		Engine-д байхгүй тул харуулаагүй
-1	Sample rate сонгох	N		24 kHz тогтмол
+1	Sample rate сонгох	V	engines_e2e.py: 48 кГц WAV	Загварууд 24 кГц гаргадаг, 44.1 ба 48 нь хөрвүүлэлт
 1	10 preset, reset	V	browser	
 1	1–4 хувилбар, seed бүртгэл	V	browser: 2 хувилбар, өөр seed	
 1	A/B харьцуулалт, favorite result	V	browser: тоглуулагч дотор хувилбар солиход байрлал хэвээр	
+1	Олон engine: хоолой сонгоход engine автоматаар	V	engines_e2e.py, test_engines.py	
+1	Engine бүрийн зөвхөн бодит тохиргоо, tag харагдана	V	browser, test_engines.py	
 2	WAV, MP3, FLAC экспорт	V	browser fetch	
 2	Play, seek, waveform, хугацаа, volume, loop	V	browser	
 2	0.75–2x тоглуулах хурд, экспортын хурдаас тусдаа	V	browser	
@@ -39,6 +41,7 @@
 7	Original ба normalized зэрэгцүүлж харах	V	browser	
 7	Дүрэм бүр regression тесттэй	V	pytest	
 7	Дуудлага V2: шинэ, өмнө үзээгүй өгүүлбэрийн багц	V	pron_v2_eval.py: B багц 10/18 → 14/18, CER 21.7% → 16.0%	4 өгүүлбэр буруу хэвээр; танихгүй латин нэрийг шууд орхино
+7	Кирилл мэддэг загварт латин нэрийг дуудлагаар бичих	V	test_engines.py, engines_e2e.py	Дуудлага ойролцоо
 8	Нэмэх, засах, устгах	V	api_smoke	
 8	CSV/JSON импорт, экспорт	V	pytest, api_smoke	
 8	Төслийн ба ерөнхий толь	V	api_smoke	
@@ -63,17 +66,20 @@
 10	Smoke test, quarantine	V	voice_gate.py	
 10	Дэлгэрэнгүй самбар, төстэй хувилбарыг салгах, карт ба жагсаалт	V	browser, ui_shots.mjs	
 10	Бодит аудионоос гаргасан долгион	V	/api/voices peaks	
+10	Хоолойн дэлгэрэнгүй: гарал, загвар, зөвшөөрөл, лиценз, сүүлд шалгасан	V	browser	
 11	Identity ба preset тусдаа тоолол	V	VOICE_IDENTITY_REPORT.md	
-12	V1: 30 ялгаатай хоолой	V	voice_bank.py: 71 ялгаатай хоолой (68 хандивласан, 3 зохиосон)	Хүн сонсож баталгаажуулаагүй; 6 нь л өндөр хоолой
-12	V2: 100 ялгаатай хоолой	P	71 / 100	228 донорыг бүгдийг туршсан. Цааш шинэ зөвшөөрөлтэй хүн хэрэгтэй
-12	Урт хугацаа: 300+ ялгаатай хоолой	N	71 / 300	Зөвшөөрөлтэй хоолойн эх сурвалж хүрэлцэхгүй
+11	Ялгах босгыг тусдаа хүмүүс дээр аудит хийсэн	V	identity_audit.py	Нэг хүний өөр өдрийн бичлэг байхгүй
+12	V1: 30 ялгаатай хоолой	V	148 ялгаатай хоолой, V2_VOICE_IDENTITY.md	Хүн сонсож баталгаажуулаагүй; эмэгтэй хоолой цөөн
+12	V2: 100 ялгаатай хоолой	V	148; хамгийн болгоомжтой тооцвол 135	Автомат шалгалт, хүний сонсгол биш
+12	Урт хугацаа: 300+ ялгаатай хоолой	P	148 / 300	Шинэ зөвшөөрөлтэй хүн хэрэгтэй
 12	Хандивласан хоолой: эх сурвалж, зөвшөөрөл, хувилбарын бүртгэл	V	voice_bank.py, VOICE_INVENTORY.json	
+12	228 хандивлагчийг бүгдийг боловсруулсан	V	voice_bank.py: 199 тэнцсэн, 29 унасан	
 13	WAV, MP3, FLAC, M4A импорт	P	clone_e2e	WAV-аар шалгасан; бусад нь ffmpeg-ээр
 13	Микрофон бичлэг	U	UI бэлэн: түвшин, цаг, дахин сонсох	Бодит микрофоноор хэрэглэгч туршаагүй
 13	Consent баталгаажуулалт	V	api_smoke	
 13	Чимээ, clipping, чимээгүй хэсгийн шалгалт	V	audio_check.py, modules_e2e	
 13	VAD	P	audio_check.py	Энергид суурилсан; Silero VAD ашиглаагүй
-13	Optional noise reduction	N		
+13	Optional noise reduction	V	clone_e2e.py --denoise	FFmpeg afftdn
 13	Reference transcript	V	clone_e2e	
 13	Speaker consistency, давхардлын шалгалт	V	clone_e2e	
 13	Туршилтын үүсгэлт, профайл хадгалах, дахин ашиглах	V	clone_e2e	
@@ -88,15 +94,16 @@
 15	48 kHz WAV master	V	modules_e2e	
 15	Dataset manifest, train/val/test, экспорт	V	modules_e2e	
 15	Муу клип хасах	V	modules_e2e	
-15	Transcript-ийг ASR-аар тулгах	N		
+15	Transcript-ийг ASR-аар тулгах	V	train_e2e.py: зөрүүтэй бичлэгийг олсон	Зөвхөн илт зөрүүг барина
 15	Давхардсан клип илрүүлэх	P	код	Өгүүлбэр бүр нэг файл тул давхардахгүй; агуулгаар шалгахгүй
 15	YouTube импорт (өөрийн видео), Demucs	N		
-15	LoRA training, checkpoint, resume, evaluation	H	/api/train/readiness	6 GB VRAM; суусан OmniVoice-д LoRA код байхгүй
+15	LoRA training, checkpoint, resume, evaluation	V	train_lora.py, train_e2e.py, train_eval.py: GPU 3.24 GB, 2.2 сек/алхам	Монгол VITS-ийн синтетик хоолойгоор туршсан, хэрэглэгчийн бодит бичлэгээр биш
 16	Нэмэх, хасах, хувилах, нэр, дараалал	V	browser	
 16	Яригч бүрд хоолой, хурд, түвшин, завсар	V	browser	
 16	Яригч бүрд emotion	P	tag-аар	Тусдаа тохиргоо байхгүй
 16	Нэг яригчийг дахин үүсгэх	V	browser	
 16	Нийлмэл ба тусдаа track	V	browser	
+16	Нэг ярианд хоёр engine-ийн хоолой	V	engines_e2e.py	
 17	Багц: олон файл, түр зогсоох, үргэлжлүүлэх, давхардал алгасах	V	gpu_e2e.py	
 18	Trim, merge, fade, crossfade, volume, tempo	V	api_smoke2	
 18	Чимээгүй хасах, loudness, limiter	V	editor_e2e.py	
@@ -106,7 +113,7 @@
 18	Олон замт timeline	N		Нэг бичлэг засна, олон бичлэг нийлүүлнэ
 19	SRT, VTT, JSON, transcript	V	modules_e2e	
 19	Sentence-level	V	modules_e2e	
-19	Word-level (бодит alignment)	V	modules_e2e	
+19	Word-level (бодит alignment)	V	align_accuracy.py: үгийн эхлэлийн алдаа голч 28 мс	10 үгийн 3 нь 100 мс-ээс их зөрнө
 19	Хугацаа засах UI	V	browser, modules_e2e	
 20	CER, WER, speaker similarity, RTF, VRAM	V	DUAL_ASR_REPORT.md, BENCHMARK_REPORT.md	
 20	Хоёр ASR cross-check	V	DUAL_ASR_REPORT.md	
@@ -120,7 +127,7 @@
 21	Expression intensity 3 түвшин	V	browser	
 21	Цэг тэмдэг, завсарлага, зай, харьцуулалт, apply, undo	V	browser, JS тест	
 21	Story Assistant тусдаа горим	V	test_ai_diff.mjs, browser: үгийн түвшний ялгаа, тоо, нэр өөрчилсөн засварыг тэмдэглэнэ	ChatGPT-ийн жинхэнэ хариултаар туршаагүй
-22	Local LLM	N		Model татах зөвшөөрөл хэрэгтэй (2–5 GB)
+22	Local LLM	V	engines_e2e.py: Qwen3.5-4B, өнгө аяс ба уншлагад үг өөрчлөгдөхгүй	Найруулга горимын Монгол хэл алдаатай байж болно
 23	Үүсгэх, нэр, архив, устгах, аудио асуух	V	api_smoke	
 23	Төслийн толь	V	api_smoke	
 23	Төслийн voice preset, тохиргоо	V	projects_e2e.py	
@@ -134,25 +141,27 @@
 24	Төсөлд шилжүүлэх UI	V	browser: олон аудиог зэрэг	
 25	Preset (Cinematic, Manhwa Recap)	V	browser	
 25	Scene WAV, master, MP3, SRT, JSON timing, Remotion	V	api_smoke2	
-25	Word-level timing bundle дотор	N		Subtitle Studio-оос тусад нь
+25	Word-level timing bundle дотор	V	modules_e2e.py, export_bundle: words.json	Хадмалын студид тааруулсан аудиод л орно
 25	Лицензийн шалгалт	V	api_smoke2	
 25	Одоо байгаа TOON төсөлд хүрээгүй	V		
-26	Model бүрийн лицензийн бүртгэл	V	MODEL_LICENSES.md, LICENSE_REPORT.md	
+26	Model бүрийн лицензийн бүртгэл	V	MODEL_LICENSES.md, /api/engines	
 26	Commercial-safe filter, хориг, шалтгаан	V	api_smoke2 (403)	
-26	Арилжаанд ашиглах боломжтой Монгол engine	L	COMMERCIAL_ENGINE_REPORT.md	Баталгаатай нь олдоогүй
+26	Арилжаанд ашиглах боломжтой Монгол engine	V	Монгол VITS, 33 яригч; engines_e2e.py	Чанар OmniVoice-оос доогуур. Хуульчийн дүгнэлт биш
 26	Зөвхөн зөвшөөрөлтэй хоолой	V	VOICE_LIBRARY_REPORT.md	
+26	Хувийн ба Арилжааны горим, сервер давхар шалгана	V	engines_e2e.py: 403	
 27	Видео импорт, аудио салгах	V	dub_e2e.py (туршилтын видео)	Хэрэглэгчийн бодит видеогоор туршаагүй
 27	Transcription	P	dub_e2e.py	Faster-Whisper CPU дээр; Монгол ярианд найдваргүй, гараар засна
 27	Орчуулга оруулах, засах	V	dub_e2e.py (туршилтын видео)	
-27	Local орчуулга	L		NLLB CC-BY-NC, чанар баталгаагүй
+27	Local орчуулга	B	tencent/Hy-MT3-1.8B олдсон (Apache-2.0, Монгол хэлтэй)	Татах эсэхийг асуухад сонгоогүй
 27	Яригчид хоолой өгөх	V	dub_e2e.py (туршилтын видео)	
 27	Яригчийг автоматаар ялгах	N		
 27	TTS, timeline, микс, видео экспорт	V	dub_e2e.py (туршилтын видео)	
 28	Жагсаалт, лиценз, хэмжээ, төлөв	V	browser	
 28	Load, unload	V	api	
-28	Татах, pause, checksum, устгах UI	P	model файлын sha256 таарсан	Татах, устгах товч санаатай байхгүй: татахад зөвшөөрөл шаардлагатай
+28	Татах, pause, checksum, устгах UI	P	fetch_vits.py, fetch_llm.py: үргэлжлүүлдэг, sha256 шалгадаг	UI дотор татах товч байхгүй
 28	Self-test, benchmark UI	V	test_all_gpu.ps1: 2.62 сек аудио, RTF 1.46, 3.3 GB VRAM	
 28	CPU/GPU сонгох	V	/api/compute, browser	
+28	Загвар татахгүйгээр доторх кодыг шалгах	V	inspect_remote_pth.py	
 29	GGUF, Vulkan benchmark	D		Windows binary байхгүй; хэрэглэгч хойшлуулсан
 30	Hardware, software-ийн бодит шалгалт, тайлан	V	HARDWARE_REPORT.md	
 30	FP16, FP32 benchmark	V	BENCHMARK_REPORT.md	
@@ -163,6 +172,7 @@
 30	Low VRAM, Balanced зэрэг profile	P	Хурдан 16, Дунд 24, Чанартай 32 алхам; browser	VRAM хэмнэх тусдаа горим байхгүй: FP16 энэ GPU дээр 3.8 дахин удаан
 30	GPU, VRAM, CPU, RAM, disk харуулах	V	browser	
 30	Өөр програм GPU эзэлсэн үед хүлээж, дараа нь GPU руу буцах	V	gpu_busy_e2e.py, test_recovery.py	
+30	Туслах, сургалт, яриа GPU-г ээлжлэх	V	engines_e2e.py, train_e2e.py	
 31	Skills inventory	V	PHASE0_REPORT.md	
 31	Upstream repo, model судалгаа	V	REUSE_AUDIT.md	
 31	Reuse audit, архитектурын шийдвэр	V	ARCHITECTURE_DECISION.md	

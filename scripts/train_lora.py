@@ -111,7 +111,7 @@ def main():
 
     def lr_at(s):
         return min(1, (s + 1) / max(1, a.steps // 20)) * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * s / a.steps)))
-    make = lambda drop, prompt, mask: OmniVoiceSampleProcessor(m.text_tokenizer, m.config.num_audio_codebook, m.config.audio_mask_token_id, prompt, mask, drop, 1.0, 0.0, 0.0, 0.0)
+    make = lambda drop, prompt, mask: OmniVoiceSampleProcessor(m.text_tokenizer, m.config.num_audio_codebook, m.config.audio_mask_id, prompt, mask, drop, 1.0, 0.0, 0.0, 0.0)
     train_p, val_p = make(0.1, (0.0, 0.3), (0.0, 1.0)), make(0.0, (0.2, 0.2), (0.5, 0.5))
 
     def loss_of(x, proc):
@@ -160,6 +160,8 @@ def main():
         opt.step()
         opt.zero_grad(set_to_none=True)
         n = step + 1
+        if n % 5 == 0:
+            report(step=n, sec_per_step=round((time.time() - t0) / (n - start), 2), eta_s=round((time.time() - t0) / (n - start) * (a.steps - n)))
         if n % 25 == 0 or n == a.steps:
             v = validate()
             log["history"].append({"step": n, "train": round(sum(run) / len(run), 4), "val": v})
@@ -178,9 +180,10 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except torch.cuda.OutOfMemoryError:
+    except Exception as e:
         o = Path(sys.argv[sys.argv.index("--out") + 1]) / "progress.json"
         d = json.loads(o.read_text(encoding="utf-8"))
-        d.update(status="failed", error="GPU-ийн санах ой хүрэлцсэнгүй. Богино бичлэг ашиглах эсвэл бусад програмаа хаана уу.")
+        full = isinstance(e, torch.cuda.OutOfMemoryError)
+        d.update(status="failed", error="GPU-ийн санах ой хүрэлцсэнгүй. Богино бичлэг ашиглах эсвэл бусад програмаа хаана уу." if full else f"Сургалт алдаа өглөө: {str(e)[:200]}")
         o.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
-        sys.exit(4)
+        raise

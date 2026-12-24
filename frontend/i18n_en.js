@@ -821,7 +821,7 @@ window.EN = {
   "Туслахын хариулт. ChatGPT ашигласан бол хариуг нь энд буулгана": "The assistant's answer. If you used ChatGPT, paste its answer here",
   "Локал туслах 6000 хүртэл тэмдэгт авна. Хэсэгчлэн өгнө үү": "The offline assistant takes up to 6000 characters. Send the text in parts",
   "Бодож байна…": "Thinking…",
-  "Эхний удаад загвар ачаалахад 10 секунд орчим болно.": "The first time takes about 10 seconds to load the model.",
+  "Эхний удаад загвар ачаалахад 1 минут хүртэл болно.": "The first time takes up to a minute to load the model.",
   "Бичвэр өөрчлөгдсөн тул хариуг хэрэглэсэнгүй": "The text changed, so the answer was not used",
   "Локал загварын Монгол найруулга алдаатай байж болно. Засвар бүрийг уншаарай.": "The offline model's Mongolian can contain mistakes. Read every change.",
   "Миний сургасан": "Trained by me",

@@ -22,6 +22,26 @@ print("clone", s, json.dumps(r.get("inspection") if s == 200 else r, ensure_asci
 if s != 200:
     sys.exit(1)
 vid = r["voice"]["id"]
+# the same clip with steady hiss: the noise option must lower the floor
+import io  # noqa: E402
+import wave  # noqa: E402
+
+import numpy as np  # noqa: E402
+
+with wave.open(str(ref)) as w:
+    par, pcm = w.getparams(), np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float32)
+buf = io.BytesIO()
+with wave.open(buf, "wb") as w:
+    w.setparams(par)
+    w.writeframes(np.clip(pcm + np.random.default_rng(1).normal(0, 180, len(pcm)), -32768, 32767).astype("<i2").tobytes())
+floor = {}
+for dn in ("false", "true"):
+    nb = body.split(b"\r\n\r\n", 1)[0] + b"\r\n\r\n" + buf.getvalue() + f"\r\n--{bnd}--\r\n".encode()
+    s2, r2 = req("POST", "/api/voices/clone?" + qs + "&denoise=" + dn, raw=nb, headers={"Content-Type": f"multipart/form-data; boundary={bnd}"}, timeout=600)
+    floor[dn] = r2["inspection"]["snr_estimate_db"]
+    req("DELETE", f"/api/voices/{r2['voice']['id']}")
+quieter = floor["true"] > floor["false"] + 3
+print("noise option: SNR", floor["false"], "->", floor["true"], "PASS" if quieter else "FAIL")
 sim = r["inspection"]["similar_voices"]
 found_src = any(x["id"] == "d_er_guun__s11" for x in sim)
 print("duplicate detection found source voice:", found_src)
@@ -42,4 +62,4 @@ out = {"inspection": r["inspection"], "duplicate_detected": found_src, "consiste
 req("POST", "/api/history/delete", {"ids": [i["id"] for i in c["items"]]})
 s, _ = req("DELETE", f"/api/voices/{vid}")
 print("cleanup", s)
-sys.exit(0 if found_src and c.get("consistent") is not None else 1)
+sys.exit(0 if found_src and quieter and c.get("consistent") is not None else 1)

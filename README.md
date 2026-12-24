@@ -2,7 +2,7 @@
 
 Монгол хэлний local-first AI дуу хоолой үүсгэх студи. Интернэтгүй ажиллана. Login, credit, төлбөр байхгүй.
 
-> **Лиценз анхааруулга:** Одоогийн TTS engine (OmniVoice) weights нь **CC-BY-NC** лицензтэй. Үүсгэсэн аудиог **арилжааны (monetized) зорилгоор ашиглахыг зөвшөөрөхгүй**. Studio-ийн арилжааны горим үүнийг хориглож, шалтгааныг харуулна. Дэлгэрэнгүй: [docs/MODEL_LICENSES.md](docs/MODEL_LICENSES.md).
+> **Лиценз:** ихэнх хоолой OmniVoice загвараар (CC-BY-NC) ярьдаг тул орлоготой видеонд **ашиглаж болохгүй**. Арилжаанд зөвхөн «Арилжааны горим»-д харагдах Монгол VITS хоолойг ашиглана. Дэлгэрэнгүй: [V2_COMMERCIAL_RESEARCH](docs/V2_COMMERCIAL_RESEARCH.md).
 
 | Студи | Хоолойн сан | Аудио засварлагч |
 |---|---|---|
@@ -13,15 +13,16 @@
 ## Юу хийдэг вэ
 
 - Монгол бичвэрээс WAV, MP3, FLAC. Тоо, огноо, мөнгө, товчлол, гадаад үгийг Монголоор уншина
-- 71 ялгаатай хоолой (68 хандивласан, 3 зохиосон), 157 төстэй хувилбар, хоолой хувилах, хоолой бүтээх
+- 148 ялгаатай хоолой (135 хандивласан, 10 Монгол яригч, 3 зохиосон), хоолой хувилах, хоолой бүтээх, өөрийн хоолойг сургах
+- Хоёр загвар: OmniVoice (GPU, чанартай), Монгол VITS (CPU, арилжаанд болно). Хоолой сонгоход автоматаар солигдоно
 - Урт бичвэр: түр зогсоох, үргэлжлүүлэх, зөвхөн дутуу хэсгийг дахин үүсгэх
 - Олон яригч, багц, 1–4 хувилбарыг зэрэгцүүлж сонсох
 - Аудио засварлагч, үг бүрийн хугацаатай хадмал, видеонд дуу оруулах
-- ChatGPT-г гараар ашиглах туслах: өнгө аяс, уншлага, найруулга
+- Туслах: интернэтгүй загвар (нэмэлт 2.8 GB) эсвэл ChatGPT гараар. Өнгө аяс, уншлага, найруулга
 - Төсөл: загвар, хуулбар, нэг файл болгож зөөх
 - Монгол, англи интерфейс, бараан ба цайвар горим
 
-Юу ажилладаггүй вэ: сэтгэл хөдлөл (уур, гуниг) удирдах, энэ компьютер дээр хоолой сургах, арилжааны хэрэглээ. Төлөв бүр нотолгоотойгоо: [V2_FEATURE_MATRIX](docs/V2_FEATURE_MATRIX.md). Хэрхэн ашиглах: [гарын авлага](docs/USER_GUIDE_MN.md).
+Юу ажилладаггүй вэ: сэтгэл хөдлөл (уур, гуниг) удирдах, видео автоматаар орчуулах. Төлөв бүр нотолгоотойгоо: [V2_FEATURE_MATRIX](docs/V2_FEATURE_MATRIX.md). Хэрхэн ашиглах: [гарын авлага](docs/USER_GUIDE_MN.md).
 
 ## Техник хангамж
 
@@ -40,6 +41,15 @@ FP32 + 32 алхам ≈ RTF 1.5 (1 мин аудио ≈ 1.5 мин), FP32 + 16
 ```
 
 Хөтөч дээр `http://127.0.0.1:3910` нээгдэнэ. Зогсоохдоо `Stop-Studio.cmd`.
+
+Нэмэлт загварууд (заавал биш): Монгол VITS 250 MB, интернэтгүй туслах 2.8 GB. VoiceStudio-ийн Python-оор ажиллуулна.
+
+```powershell
+& (& .\scripts\find-python.ps1) scripts\fetch_vits.py
+```
+```powershell
+& (& .\scripts\find-python.ps1) scripts\fetch_llm.py
+```
 
 Бусад script: `Diagnose-Studio.ps1`, `Backup-Studio.ps1 [-IncludeAudio]`, `Restore-Studio.ps1 -Zip <file>`.
 
@@ -67,4 +77,6 @@ data/        (git-д орохгүй) DB, хоолой, гаралт
 - [VoiceStudio](https://github.com/debpalash/VoiceStudio) (AGPL-3.0). Runtime болон `omnivoice` package-ийг дахин ашигласан.
 - [OmniVoice](https://github.com/k2-fsa/OmniVoice) by Han Zhu et al.: код Apache-2.0, weights CC-BY-NC. Audio tokenizer нь Boson AI Higgs Audio 2 болон Meta Llama 3 нөхцөлтэй ("Built with Llama").
 - Хоолойн донорууд: [kyutai/tts-voices](https://huggingface.co/kyutai/tts-voices) voice-donations (CC0).
+- Монгол VITS: [Bokhbat/mongolian-vits-tts](https://huggingface.co/Bokhbat/mongolian-vits-tts), [almas/mn-tts](https://github.com/almas/mn-tts) (Apache-2.0), Mozilla Common Voice (CC0).
+- Qwen3.5-4B (Apache-2.0), [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT).
 - Onest фонт (OFL), Faster-Whisper large-v3 (MIT), FFmpeg.

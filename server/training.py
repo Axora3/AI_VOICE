@@ -93,9 +93,13 @@ def register(app: FastAPI, db: DB, data: Path, hub, jobs, usable) -> None:
     @app.post("/api/train/run/voice")
     def run_voice(name: str = "Миний сургасан хоолой"):
         r = newest()
-        if not r or alive() or not (r / "adapter.safetensors").exists():
+        if not r or not (r / "adapter.safetensors").exists():
             raise HTTPException(409, "Дууссан сургалт алга")
         d = read(r)
+        if d["status"] in ("loading", "training"):
+            raise HTTPException(409, "Сургалт дуусаагүй байна")
+        if alive():  # the trainer reports "done" a moment before its process ends
+            proc["p"].wait(60)
         if not d.get("best") or d["best"] >= d.get("val_before", 0):
             raise HTTPException(409, "Сургалт хоолойг сайжруулаагүй тул хадгалсангүй. Энгийн «Хоолой хувилах» ашиглана уу")
         rows = [x for x in json.loads((r / "manifest.json").read_text(encoding="utf-8")) if x["split"] == "train"]

@@ -5,53 +5,53 @@
 `VERIFIED` нь функц ажилласныг шалгасан гэсэн үг. Хоолой сайхан сонсогдоно гэсэн үг биш, түүнийг та сонсож шийднэ.
 Үндсэн шаардлага зөвхөн бүх дэд хэсэг нь VERIFIED үед VERIFIED болно.
 
-## Нийт: 35 үндсэн, 210 дэд шаардлага
+## Нийт: 35 үндсэн, 220 дэд шаардлага
 
 | Төлөв | Үндсэн 35 | Дэд |
 |---|---|---|
-| VERIFIED | 14 | 166 |
+| VERIFIED | 17 | 184 |
 | IMPLEMENTED_UNVERIFIED | 0 | 6 |
-| PARTIAL | 19 | 17 |
-| BLOCKED_HARDWARE | 0 | 1 |
-| BLOCKED_LICENSE | 0 | 2 |
+| PARTIAL | 17 | 17 |
+| BLOCKED_HARDWARE | 0 | 0 |
+| BLOCKED_LICENSE | 0 | 0 |
 | BLOCKED_DEPENDENCY | 1 | 5 |
-| BLOCKED_USER_INPUT | 0 | 1 |
-| NOT_IMPLEMENTED | 1 | 12 |
+| BLOCKED_USER_INPUT | 0 | 2 |
+| NOT_IMPLEMENTED | 0 | 6 |
 
 ## Үндсэн 35
 
 | ID | Шаардлага | Төлөв | Дэд VERIFIED |
 |---|---|---|---|
-| R-01 | Монгол яриа үүсгэх, offline | PARTIAL | 9 / 14 |
+| R-01 | Монгол яриа үүсгэх, offline | PARTIAL | 12 / 16 |
 | R-02 | Экспорт, тоглуулагч | VERIFIED | 6 / 6 |
 | R-03 | TXT, DOCX, SRT импорт | VERIFIED | 1 / 1 |
 | R-04 | Урт бичвэр | PARTIAL | 5 / 7 |
 | R-05 | Гэмтлээс сэргэх | VERIFIED | 2 / 2 |
 | R-06 | Яриа биш гаралтыг илрүүлэх | VERIFIED | 1 / 1 |
-| R-07 | Тоо, товчлол, гадаад үг унших | VERIFIED | 9 / 9 |
+| R-07 | Тоо, товчлол, гадаад үг унших | VERIFIED | 10 / 10 |
 | R-08 | Дуудлагын толь | VERIFIED | 5 / 5 |
 | R-09 | Өнгө аясын tag | PARTIAL | 5 / 8 |
-| R-10 | Хоолойн сан | PARTIAL | 9 / 11 |
-| R-11 | Ялгаатай хоолой, төстэй хувилбар | VERIFIED | 1 / 1 |
-| R-12 | 30 / 100 / 300 хоолойн зорилт | PARTIAL | 2 / 4 |
-| R-13 | Хоолой хувилах | PARTIAL | 5 / 9 |
+| R-10 | Хоолойн сан | PARTIAL | 10 / 12 |
+| R-11 | Ялгаатай хоолой, төстэй хувилбар | VERIFIED | 2 / 2 |
+| R-12 | 30 / 100 / 300 хоолойн зорилт | PARTIAL | 4 / 5 |
+| R-13 | Хоолой хувилах | PARTIAL | 6 / 9 |
 | R-14 | Хоолой бүтээх | PARTIAL | 1 / 2 |
-| R-15 | Хоолой сургах | PARTIAL | 7 / 13 |
-| R-16 | Олон яригч | PARTIAL | 4 / 5 |
+| R-15 | Хоолой сургах | PARTIAL | 9 / 13 |
+| R-16 | Олон яригч | PARTIAL | 5 / 6 |
 | R-17 | Багцаар үүсгэх | VERIFIED | 1 / 1 |
 | R-18 | Аудио засварлагч | PARTIAL | 5 / 6 |
 | R-19 | Хадмал | VERIFIED | 4 / 4 |
 | R-20 | Сонсголын лаборатори, чанар | PARTIAL | 4 / 6 |
 | R-21 | AI туслах (ChatGPT) | VERIFIED | 6 / 6 |
-| R-22 | Локал LLM туслах | NOT_IMPLEMENTED | 0 / 1 |
+| R-22 | Локал LLM туслах | VERIFIED | 1 / 1 |
 | R-23 | Төслүүд | PARTIAL | 5 / 6 |
 | R-24 | Түүх | VERIFIED | 5 / 5 |
-| R-25 | TOON ARCHIVE | PARTIAL | 4 / 5 |
-| R-26 | Арилжааны хэрэглээ | PARTIAL | 3 / 4 |
+| R-25 | TOON ARCHIVE | VERIFIED | 5 / 5 |
+| R-26 | Арилжааны хэрэглээ | VERIFIED | 5 / 5 |
 | R-27 | Дуу оруулга | PARTIAL | 4 / 7 |
-| R-28 | Загварын удирдлага | PARTIAL | 4 / 5 |
+| R-28 | Загварын удирдлага | PARTIAL | 5 / 6 |
 | R-29 | OmniVoice GGUF | BLOCKED_DEPENDENCY | 0 / 1 |
-| R-30 | Техник хангамж, CPU, санах ой | PARTIAL | 8 / 9 |
+| R-30 | Техник хангамж, CPU, санах ой | PARTIAL | 9 / 10 |
 | R-31 | Суулгах, асаах, нөөцлөх, тест, баримт | PARTIAL | 14 / 17 |
 | R-32 | Шинэчлэх | VERIFIED | 1 / 1 |
 | R-33 | Аюулгүй байдал | VERIFIED | 5 / 5 |
@@ -74,10 +74,12 @@
 | R-01.8 | Speed, seed, steps, guidance, завсар, түвшин | VERIFIED | browser |  |
 | R-01.9 | Pitch, temperature | BLOCKED_DEPENDENCY |  | Engine-д байхгүй тул харуулаагүй |
 | R-01.10 | Stability, similarity | BLOCKED_DEPENDENCY |  | Engine-д байхгүй тул харуулаагүй |
-| R-01.11 | Sample rate сонгох | NOT_IMPLEMENTED |  | 24 kHz тогтмол |
+| R-01.11 | Sample rate сонгох | VERIFIED | engines_e2e.py: 48 кГц WAV | Загварууд 24 кГц гаргадаг, 44.1 ба 48 нь хөрвүүлэлт |
 | R-01.12 | 10 preset, reset | VERIFIED | browser |  |
 | R-01.13 | 1–4 хувилбар, seed бүртгэл | VERIFIED | browser: 2 хувилбар, өөр seed |  |
 | R-01.14 | A/B харьцуулалт, favorite result | VERIFIED | browser: тоглуулагч дотор хувилбар солиход байрлал хэвээр |  |
+| R-01.15 | Олон engine: хоолой сонгоход engine автоматаар | VERIFIED | engines_e2e.py, test_engines.py |  |
+| R-01.16 | Engine бүрийн зөвхөн бодит тохиргоо, tag харагдана | VERIFIED | browser, test_engines.py |  |
 
 ### R-02 Экспорт, тоглуулагч
 
@@ -134,6 +136,7 @@
 | R-07.7 | Original ба normalized зэрэгцүүлж харах | VERIFIED | browser |  |
 | R-07.8 | Дүрэм бүр regression тесттэй | VERIFIED | pytest |  |
 | R-07.9 | Дуудлага V2: шинэ, өмнө үзээгүй өгүүлбэрийн багц | VERIFIED | pron_v2_eval.py: B багц 10/18 → 14/18, CER 21.7% → 16.0% | 4 өгүүлбэр буруу хэвээр; танихгүй латин нэрийг шууд орхино |
+| R-07.10 | Кирилл мэддэг загварт латин нэрийг дуудлагаар бичих | VERIFIED | test_engines.py, engines_e2e.py | Дуудлага ойролцоо |
 
 ### R-08 Дуудлагын толь
 
@@ -173,21 +176,24 @@
 | R-10.9 | Smoke test, quarantine | VERIFIED | voice_gate.py |  |
 | R-10.10 | Дэлгэрэнгүй самбар, төстэй хувилбарыг салгах, карт ба жагсаалт | VERIFIED | browser, ui_shots.mjs |  |
 | R-10.11 | Бодит аудионоос гаргасан долгион | VERIFIED | /api/voices peaks |  |
+| R-10.12 | Хоолойн дэлгэрэнгүй: гарал, загвар, зөвшөөрөл, лиценз, сүүлд шалгасан | VERIFIED | browser |  |
 
 ### R-11 Ялгаатай хоолой, төстэй хувилбар
 
 | ID | Шаардлага | Төлөв | Нотолгоо | Хязгаарлалт |
 |---|---|---|---|---|
 | R-11.1 | Identity ба preset тусдаа тоолол | VERIFIED | VOICE_IDENTITY_REPORT.md |  |
+| R-11.2 | Ялгах босгыг тусдаа хүмүүс дээр аудит хийсэн | VERIFIED | identity_audit.py | Нэг хүний өөр өдрийн бичлэг байхгүй |
 
 ### R-12 30 / 100 / 300 хоолойн зорилт
 
 | ID | Шаардлага | Төлөв | Нотолгоо | Хязгаарлалт |
 |---|---|---|---|---|
-| R-12.1 | V1: 30 ялгаатай хоолой | VERIFIED | voice_bank.py: 71 ялгаатай хоолой (68 хандивласан, 3 зохиосон) | Хүн сонсож баталгаажуулаагүй; 6 нь л өндөр хоолой |
-| R-12.2 | V2: 100 ялгаатай хоолой | PARTIAL | 71 / 100 | 228 донорыг бүгдийг туршсан. Цааш шинэ зөвшөөрөлтэй хүн хэрэгтэй |
-| R-12.3 | Урт хугацаа: 300+ ялгаатай хоолой | NOT_IMPLEMENTED | 71 / 300 | Зөвшөөрөлтэй хоолойн эх сурвалж хүрэлцэхгүй |
+| R-12.1 | V1: 30 ялгаатай хоолой | VERIFIED | 148 ялгаатай хоолой, V2_VOICE_IDENTITY.md | Хүн сонсож баталгаажуулаагүй; эмэгтэй хоолой цөөн |
+| R-12.2 | V2: 100 ялгаатай хоолой | VERIFIED | 148; хамгийн болгоомжтой тооцвол 135 | Автомат шалгалт, хүний сонсгол биш |
+| R-12.3 | Урт хугацаа: 300+ ялгаатай хоолой | PARTIAL | 148 / 300 | Шинэ зөвшөөрөлтэй хүн хэрэгтэй |
 | R-12.4 | Хандивласан хоолой: эх сурвалж, зөвшөөрөл, хувилбарын бүртгэл | VERIFIED | voice_bank.py, VOICE_INVENTORY.json |  |
+| R-12.5 | 228 хандивлагчийг бүгдийг боловсруулсан | VERIFIED | voice_bank.py: 199 тэнцсэн, 29 унасан |  |
 
 ### R-13 Хоолой хувилах
 
@@ -198,7 +204,7 @@
 | R-13.3 | Consent баталгаажуулалт | VERIFIED | api_smoke |  |
 | R-13.4 | Чимээ, clipping, чимээгүй хэсгийн шалгалт | VERIFIED | audio_check.py, modules_e2e |  |
 | R-13.5 | VAD | PARTIAL | audio_check.py | Энергид суурилсан; Silero VAD ашиглаагүй |
-| R-13.6 | Optional noise reduction | NOT_IMPLEMENTED |  |  |
+| R-13.6 | Optional noise reduction | VERIFIED | clone_e2e.py --denoise | FFmpeg afftdn |
 | R-13.7 | Reference transcript | VERIFIED | clone_e2e |  |
 | R-13.8 | Speaker consistency, давхардлын шалгалт | VERIFIED | clone_e2e |  |
 | R-13.9 | Туршилтын үүсгэлт, профайл хадгалах, дахин ашиглах | VERIFIED | clone_e2e |  |
@@ -223,10 +229,10 @@
 | R-15.7 | 48 kHz WAV master | VERIFIED | modules_e2e |  |
 | R-15.8 | Dataset manifest, train/val/test, экспорт | VERIFIED | modules_e2e |  |
 | R-15.9 | Муу клип хасах | VERIFIED | modules_e2e |  |
-| R-15.10 | Transcript-ийг ASR-аар тулгах | NOT_IMPLEMENTED |  |  |
+| R-15.10 | Transcript-ийг ASR-аар тулгах | VERIFIED | train_e2e.py: зөрүүтэй бичлэгийг олсон | Зөвхөн илт зөрүүг барина |
 | R-15.11 | Давхардсан клип илрүүлэх | PARTIAL | код | Өгүүлбэр бүр нэг файл тул давхардахгүй; агуулгаар шалгахгүй |
 | R-15.12 | YouTube импорт (өөрийн видео), Demucs | NOT_IMPLEMENTED |  |  |
-| R-15.13 | LoRA training, checkpoint, resume, evaluation | BLOCKED_HARDWARE | /api/train/readiness | 6 GB VRAM; суусан OmniVoice-д LoRA код байхгүй |
+| R-15.13 | LoRA training, checkpoint, resume, evaluation | VERIFIED | train_lora.py, train_e2e.py, train_eval.py: GPU 3.24 GB, 2.2 сек/алхам | Монгол VITS-ийн синтетик хоолойгоор туршсан, хэрэглэгчийн бодит бичлэгээр биш |
 
 ### R-16 Олон яригч
 
@@ -237,6 +243,7 @@
 | R-16.3 | Яригч бүрд emotion | PARTIAL | tag-аар | Тусдаа тохиргоо байхгүй |
 | R-16.4 | Нэг яригчийг дахин үүсгэх | VERIFIED | browser |  |
 | R-16.5 | Нийлмэл ба тусдаа track | VERIFIED | browser |  |
+| R-16.6 | Нэг ярианд хоёр engine-ийн хоолой | VERIFIED | engines_e2e.py |  |
 
 ### R-17 Багцаар үүсгэх
 
@@ -261,7 +268,7 @@
 |---|---|---|---|---|
 | R-19.1 | SRT, VTT, JSON, transcript | VERIFIED | modules_e2e |  |
 | R-19.2 | Sentence-level | VERIFIED | modules_e2e |  |
-| R-19.3 | Word-level (бодит alignment) | VERIFIED | modules_e2e |  |
+| R-19.3 | Word-level (бодит alignment) | VERIFIED | align_accuracy.py: үгийн эхлэлийн алдаа голч 28 мс | 10 үгийн 3 нь 100 мс-ээс их зөрнө |
 | R-19.4 | Хугацаа засах UI | VERIFIED | browser, modules_e2e |  |
 
 ### R-20 Сонсголын лаборатори, чанар
@@ -290,7 +297,7 @@
 
 | ID | Шаардлага | Төлөв | Нотолгоо | Хязгаарлалт |
 |---|---|---|---|---|
-| R-22.1 | Local LLM | NOT_IMPLEMENTED |  | Model татах зөвшөөрөл хэрэгтэй (2–5 GB) |
+| R-22.1 | Local LLM | VERIFIED | engines_e2e.py: Qwen3.5-4B, өнгө аяс ба уншлагад үг өөрчлөгдөхгүй | Найруулга горимын Монгол хэл алдаатай байж болно |
 
 ### R-23 Төслүүд
 
@@ -319,7 +326,7 @@
 |---|---|---|---|---|
 | R-25.1 | Preset (Cinematic, Manhwa Recap) | VERIFIED | browser |  |
 | R-25.2 | Scene WAV, master, MP3, SRT, JSON timing, Remotion | VERIFIED | api_smoke2 |  |
-| R-25.3 | Word-level timing bundle дотор | NOT_IMPLEMENTED |  | Subtitle Studio-оос тусад нь |
+| R-25.3 | Word-level timing bundle дотор | VERIFIED | modules_e2e.py, export_bundle: words.json | Хадмалын студид тааруулсан аудиод л орно |
 | R-25.4 | Лицензийн шалгалт | VERIFIED | api_smoke2 |  |
 | R-25.5 | Одоо байгаа TOON төсөлд хүрээгүй | VERIFIED |  |  |
 
@@ -327,10 +334,11 @@
 
 | ID | Шаардлага | Төлөв | Нотолгоо | Хязгаарлалт |
 |---|---|---|---|---|
-| R-26.1 | Model бүрийн лицензийн бүртгэл | VERIFIED | MODEL_LICENSES.md, LICENSE_REPORT.md |  |
+| R-26.1 | Model бүрийн лицензийн бүртгэл | VERIFIED | MODEL_LICENSES.md, /api/engines |  |
 | R-26.2 | Commercial-safe filter, хориг, шалтгаан | VERIFIED | api_smoke2 (403) |  |
-| R-26.3 | Арилжаанд ашиглах боломжтой Монгол engine | BLOCKED_LICENSE | COMMERCIAL_ENGINE_REPORT.md | Баталгаатай нь олдоогүй |
+| R-26.3 | Арилжаанд ашиглах боломжтой Монгол engine | VERIFIED | Монгол VITS, 33 яригч; engines_e2e.py | Чанар OmniVoice-оос доогуур. Хуульчийн дүгнэлт биш |
 | R-26.4 | Зөвхөн зөвшөөрөлтэй хоолой | VERIFIED | VOICE_LIBRARY_REPORT.md |  |
+| R-26.5 | Хувийн ба Арилжааны горим, сервер давхар шалгана | VERIFIED | engines_e2e.py: 403 |  |
 
 ### R-27 Дуу оруулга
 
@@ -339,7 +347,7 @@
 | R-27.1 | Видео импорт, аудио салгах | VERIFIED | dub_e2e.py (туршилтын видео) | Хэрэглэгчийн бодит видеогоор туршаагүй |
 | R-27.2 | Transcription | PARTIAL | dub_e2e.py | Faster-Whisper CPU дээр; Монгол ярианд найдваргүй, гараар засна |
 | R-27.3 | Орчуулга оруулах, засах | VERIFIED | dub_e2e.py (туршилтын видео) |  |
-| R-27.4 | Local орчуулга | BLOCKED_LICENSE |  | NLLB CC-BY-NC, чанар баталгаагүй |
+| R-27.4 | Local орчуулга | BLOCKED_USER_INPUT | tencent/Hy-MT3-1.8B олдсон (Apache-2.0, Монгол хэлтэй) | Татах эсэхийг асуухад сонгоогүй |
 | R-27.5 | Яригчид хоолой өгөх | VERIFIED | dub_e2e.py (туршилтын видео) |  |
 | R-27.6 | Яригчийг автоматаар ялгах | NOT_IMPLEMENTED |  |  |
 | R-27.7 | TTS, timeline, микс, видео экспорт | VERIFIED | dub_e2e.py (туршилтын видео) |  |
@@ -350,9 +358,10 @@
 |---|---|---|---|---|
 | R-28.1 | Жагсаалт, лиценз, хэмжээ, төлөв | VERIFIED | browser |  |
 | R-28.2 | Load, unload | VERIFIED | api |  |
-| R-28.3 | Татах, pause, checksum, устгах UI | PARTIAL | model файлын sha256 таарсан | Татах, устгах товч санаатай байхгүй: татахад зөвшөөрөл шаардлагатай |
+| R-28.3 | Татах, pause, checksum, устгах UI | PARTIAL | fetch_vits.py, fetch_llm.py: үргэлжлүүлдэг, sha256 шалгадаг | UI дотор татах товч байхгүй |
 | R-28.4 | Self-test, benchmark UI | VERIFIED | test_all_gpu.ps1: 2.62 сек аудио, RTF 1.46, 3.3 GB VRAM |  |
 | R-28.5 | CPU/GPU сонгох | VERIFIED | /api/compute, browser |  |
+| R-28.6 | Загвар татахгүйгээр доторх кодыг шалгах | VERIFIED | inspect_remote_pth.py |  |
 
 ### R-29 OmniVoice GGUF
 
@@ -373,6 +382,7 @@
 | R-30.7 | Low VRAM, Balanced зэрэг profile | PARTIAL | Хурдан 16, Дунд 24, Чанартай 32 алхам; browser | VRAM хэмнэх тусдаа горим байхгүй: FP16 энэ GPU дээр 3.8 дахин удаан |
 | R-30.8 | GPU, VRAM, CPU, RAM, disk харуулах | VERIFIED | browser |  |
 | R-30.9 | Өөр програм GPU эзэлсэн үед хүлээж, дараа нь GPU руу буцах | VERIFIED | gpu_busy_e2e.py, test_recovery.py |  |
+| R-30.10 | Туслах, сургалт, яриа GPU-г ээлжлэх | VERIFIED | engines_e2e.py, train_e2e.py |  |
 
 ### R-31 Суулгах, асаах, нөөцлөх, тест, баримт
 

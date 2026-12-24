@@ -81,6 +81,13 @@ def seed_voices(db: DB, data: Path, root: Path) -> int:
     return n
 
 
+def next_number(db: DB, prefix: str) -> int:
+    """New voices continue the numbering, so a voice the user already knows keeps its name."""
+    import re
+    used = [int(m[1]) for v in db.q("SELECT name_mn FROM voices WHERE name_mn LIKE ?", (prefix + " %",)) if (m := re.match(re.escape(prefix) + r" (\d+)", v["name_mn"]))]
+    return max(used, default=0) + 1
+
+
 def seed_donated(db: DB, data: Path, root: Path) -> int:
     """Donated CC0 voices (scripts/voice_bank.py) that passed the gate. The reference is the generated Mongolian clip.
     A voice the user deleted is not brought back: its folder in data/voices marks it as already imported."""
@@ -88,16 +95,16 @@ def seed_donated(db: DB, data: Path, root: Path) -> int:
     if not bank_p.exists():
         return 0
     from scripts.voice_bank import REF_MN
+    checked = bank_p.stat().st_mtime
     ok = sorted((b for b in json.loads(bank_p.read_text(encoding="utf-8")) if b.get("role")), key=lambda b: (b["f0"], b["id"]))
-    n, count = 0, {}
+    n = 0
     for b in ok:
         g = "эрэгтэй" if b["f0"] < 165 else "эмэгтэй"
-        count[g] = count.get(g, 0) + 1
         tone, cats = (("гүн", ["Гүн хоолой"]) if b["f0"] < 105 else ("дунд", ["Өгүүлэгч"]) if b["f0"] < 165 else
                       ("намуухан", ["Зөөлөн хоолой"]) if b["f0"] < 195 else ("өндөр", ["Эрч хүчтэй"]))
         vdir = data / "voices" / b["id"]
         fields = {"voice_role": b["role"], "embedding_sim": b.get("self_sim"), "quality_score": round((1 - b["cer2_norm"]) * 100, 1),
-                  "identity_id": "id_" + b["identity"].removeprefix("d_")}
+                  "identity_id": "id_" + b["identity"].removeprefix("d_"), "verified_at": checked}
         if db.q("SELECT 1 FROM voices WHERE id=?", (b["id"],)):
             db.update("voices", {"id": b["id"]}, fields)
             continue
@@ -106,7 +113,7 @@ def seed_donated(db: DB, data: Path, root: Path) -> int:
         vdir.mkdir(parents=True)
         shutil.copy(root / "samples" / "voice_bank" / b["mn_file"], vdir / "reference.wav")
         db.insert("voices", {
-            "id": b["id"], "name_mn": f"{g.capitalize()} {count[g]:03d} ({tone})", "gender": g, "language": "mn",
+            "id": b["id"], "name_mn": f"{g.capitalize()} {next_number(db, g.capitalize()):03d} ({tone})", "gender": g, "language": "mn",
             "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
             "use_cases": dumps([]), "categories": dumps(cats), "engine": "omnivoice", "kind": "donated",
             "ref_audio": f"voices/{b['id']}/reference.wav", "ref_text": REF_MN, "preview_audio": f"voices/{b['id']}/reference.wav",
@@ -122,10 +129,9 @@ def seed_vits(db: DB, data: Path, root: Path) -> int:
     p = root / "samples" / "vits" / "library.json"
     if not p.exists():
         return 0
-    n, count = 0, {}
+    n = 0
     for b in json.loads(p.read_text(encoding="utf-8"))["items"]:
         g = "эрэгтэй" if b["f0"] < 165 else "эмэгтэй"
-        count[g] = count.get(g, 0) + 1
         vdir, vid = data / "voices" / b["id"], b["id"]
         fields = {"voice_role": b["role"], "identity_id": "id_" + b["identity"].removeprefix("d_"), "embedding_sim": b["self_sim"], "quality_score": round((1 - b["cer"]) * 100, 1),
                   "verification": "verified" if b["pass"] else "quarantined", "verified_at": b["checked"], "engine_voice": b["key"]}
@@ -137,7 +143,7 @@ def seed_vits(db: DB, data: Path, root: Path) -> int:
         vdir.mkdir(parents=True)
         shutil.copy(p.parent / "library" / b["file"], vdir / "reference.wav")
         db.insert("voices", {
-            "id": vid, "name_mn": f"Монгол {g} {count[g]:02d}", "gender": g, "language": "mn",
+            "id": vid, "name_mn": f"Монгол {g} {next_number(db, f'Монгол {g}'):02d}", "gender": g, "language": "mn",
             "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
             "use_cases": dumps([]), "categories": dumps(["Төрөлх Монгол"]), "engine": "vits_mn", "kind": "native", "preview_audio": f"voices/{vid}/reference.wav",
             "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно", "source": "Bokhbat/mongolian-vits-tts" + (", almas/mn-tts round2" if b["key"].startswith("round2") else "") + ". Common Voice Монгол",
