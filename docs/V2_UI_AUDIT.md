@@ -1,5 +1,7 @@
 # V2 UI AUDIT
 
+> Хуучирсан. Шинэ тоо, дүгнэлт: [V22_UI_AUDIT.md](V22_UI_AUDIT.md).
+
 Огноо: 2026-12-24. Дахин ажиллуулах: `node scripts/ui_shots.mjs <тусгаарласан сервер> docs/screenshots/v2`. Суусан Edge-ийг ашигладаг, юу ч татахгүй.
 
 ## Дүн

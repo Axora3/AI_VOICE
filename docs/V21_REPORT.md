@@ -1,5 +1,7 @@
 # V2.1 REPORT
 
+> Хуучирсан. Шинэ тоо, дүгнэлт: [V22_REPORT.md](V22_REPORT.md).
+
 Огноо: 2026-12-24. Тоог `scripts/voice_inventory.py`, `scripts/feature_matrix.py` өгөгдлөөс гаргасан.
 
 ## Хоолойн тоо

@@ -2,13 +2,13 @@
 1	Paste, editor, autosave, undo/redo	V	browser	
 1	Тэмдэгт, үг, хугацааны тоолуур	V	browser	
 1	Voice сонгох, preview	V	browser	
-1	Language сонгох	P	UI	Зөвхөн Монгол
+1	Language сонгох	V	v22_e2e.py: англи яриа	Монгол дүрэм, толь зөвхөн Монголд
 1	Generate, cancel, retry, regenerate	V	longform_test, crash_e2e	
 1	Төсөлд хадгалах	V	api_smoke	
-1	Original, normalized бичвэр хуулах	U	код	Clipboard-ыг автомат тестээр шалгаагүй
+1	Original, normalized бичвэр хуулах	V	ui_e2e.mjs: clipboard-аас буцааж уншсан	
 1	Speed, seed, steps, guidance, завсар, түвшин	V	browser	
-1	Pitch, temperature	D		Engine-д байхгүй тул харуулаагүй
-1	Stability, similarity	D		Engine-д байхгүй тул харуулаагүй
+1	Pitch, temperature	V	v22_e2e.py: ±4 хагас өнгө хэмжсэн	Өндөр нь боловсруулалт, 3-аас их бол хиймэл сонсогдоно
+1	Stability, similarity	D		Загварт тийм удирдлага байхгүй. Хуурамч гулсуур нэмээгүй
 1	Sample rate сонгох	V	engines_e2e.py: 48 кГц WAV	Загварууд 24 кГц гаргадаг, 44.1 ба 48 нь хөрвүүлэлт
 1	10 preset, reset	V	browser	
 1	1–4 хувилбар, seed бүртгэл	V	browser: 2 хувилбар, өөр seed	
@@ -27,8 +27,8 @@
 4	Явц, pause, resume, cancel, retry	V	gpu_e2e, longform_test	
 4	Давхардал, audio cache	V	gpu_e2e, crash_e2e	
 4	Нийлүүлэлт, fade	V	pytest	
-4	Loudness normalization	P	код	Peak; LUFS зөвхөн Audio Editor-т
-4	40–60 минутын бодит үүсгэлт	P	longform_test	12 минут хүртэл туршсан
+4	Loudness normalization	V	v22_e2e.py: -14, -16, -23 LUFS; test_v22.py	
+4	40–60 минутын бодит үүсгэлт	V	longform_40min.py	Монгол VITS-ээр. OmniVoice-оор хамгийн урт нь 12 минут
 5	Checkpoint, crash recovery	V	crash_e2e	
 5	Дуусаагүй ажлыг сервер дахин асахад үргэлжлүүлэх	V	crash_e2e.py 5/5	
 6	Яриа биш гаралтыг илрүүлж дахин оролдох	V	test_speech_check.py	
@@ -52,16 +52,16 @@
 9	Tag чангаар уншигдахгүй	V	pytest, longform	
 9	Unsupported анхааруулга	V	api_smoke	
 9	Cursor-т оруулах, хайх, tooltip, undo	V	browser	
-9	Сэтгэл хөдлөлийн бодит удирдлага (уур, гуниг...)	D		OmniVoice-д байхгүй
-9	Лицензтэй SFX	N		
-9	Өнгө аясны эффектийг жишээгээр сонсох	N		Жинхэнэ сэтгэл хөдлөл энэ загварт байхгүй
+9	Сэтгэл хөдлөлийн бодит удирдлага (уур, гуниг...)	P	v22_e2e.py: tag бүрт өөр жишээ бичлэг	Зөвхөн өөрийн нэмсэн хоолойд, тухайн өнгөөр ярьсан бичлэгтэй бол. Санд байгаа хоолойд байхгүй
+9	Лицензтэй SFX	V	test_v22.py, v22_e2e.py	15 эффектийн 11. Шувуу, сэлэм, машин, олон хүний шуугиан байхгүй
+9	Өнгө аясны эффектийг жишээгээр сонсох	V	browser, /api/tags/{tag}/sample	
 10	Metadata: нэр, хүйс, хэл, тайлбар, лиценз, эх сурвалж, consent	V	VOICE_INVENTORY.json	
 10	Хайлт, хүйс, ангилал, дуртай, лицензийн шүүлтүүр	V	browser	
-10	Engine, хэл, use-case шүүлтүүр	P	browser	Нэг engine, нэг хэлтэй тул тусдаа шүүлтүүргүй
+10	Engine, хэл, use-case шүүлтүүр	V	browser	
 10	Чанараар эрэмбэлэх	V	API	
 10	Preview бодитоор тоглодог	V	browser	
 10	Voice импорт	V	clone_e2e	
-10	Metadata засах UI	P	api	Нэр, дуртай тэмдэг бий; бүх талбарыг UI-аас засахгүй
+10	Metadata засах UI	V	browser, api_smoke.py	
 10	Локал хоолой устгах	V	gpu_e2e	
 10	Smoke test, quarantine	V	voice_gate.py	
 10	Дэлгэрэнгүй самбар, төстэй хувилбарыг салгах, карт ба жагсаалт	V	browser, ui_shots.mjs	
@@ -71,36 +71,36 @@
 11	Ялгах босгыг тусдаа хүмүүс дээр аудит хийсэн	V	identity_audit.py	Нэг хүний өөр өдрийн бичлэг байхгүй
 12	V1: 30 ялгаатай хоолой	V	148 ялгаатай хоолой, V2_VOICE_IDENTITY.md	Хүн сонсож баталгаажуулаагүй; эмэгтэй хоолой цөөн
 12	V2: 100 ялгаатай хоолой	V	148; хамгийн болгоомжтой тооцвол 135	Автомат шалгалт, хүний сонсгол биш
-12	Урт хугацаа: 300+ ялгаатай хоолой	P	148 / 300	Шинэ зөвшөөрөлтэй хүн хэрэгтэй
+12	Урт хугацаа: 300+ ялгаатай хоолой	P	203 / 300	Шинэ зөвшөөрөлтэй хүн хэрэгтэй
 12	Хандивласан хоолой: эх сурвалж, зөвшөөрөл, хувилбарын бүртгэл	V	voice_bank.py, VOICE_INVENTORY.json	
 12	228 хандивлагчийг бүгдийг боловсруулсан	V	voice_bank.py: 199 тэнцсэн, 29 унасан	
-13	WAV, MP3, FLAC, M4A импорт	P	clone_e2e	WAV-аар шалгасан; бусад нь ffmpeg-ээр
-13	Микрофон бичлэг	U	UI бэлэн: түвшин, цаг, дахин сонсох	Бодит микрофоноор хэрэглэгч туршаагүй
+13	WAV, MP3, FLAC, M4A импорт	V	v22_e2e.py: MP3, FLAC, M4A, OGG, WEBM	
+13	Микрофон бичлэг	B	ui_e2e.mjs: ДУУРАЙЛГАСАН микрофоноор давсан	Таны бодит микрофон хэрэгтэй
 13	Consent баталгаажуулалт	V	api_smoke	
 13	Чимээ, clipping, чимээгүй хэсгийн шалгалт	V	audio_check.py, modules_e2e	
-13	VAD	P	audio_check.py	Энергид суурилсан; Silero VAD ашиглаагүй
+13	VAD	V	test_v22.py, ui_e2e.mjs	
 13	Optional noise reduction	V	clone_e2e.py --denoise	FFmpeg afftdn
 13	Reference transcript	V	clone_e2e	
 13	Speaker consistency, давхардлын шалгалт	V	clone_e2e	
 13	Туршилтын үүсгэлт, профайл хадгалах, дахин ашиглах	V	clone_e2e	
 14	Дэмжигддэг тохиргоо, variant, seed, preview, хадгалах	V	gpu_e2e	
-14	Чөлөөт текст тайлбараар хоолой	D		OmniVoice дэмждэггүй; UI шууд хэлдэг
+14	Чөлөөт текст тайлбараар хоолой	P	test_v22.py, v22_e2e.py	Хүйс, нас, өндөр, шивнээг л ойлгоно. Бусдыг «ашиглахгүй» гэж хэлнэ
 15	300 Монгол өгүүлбэр, төрөл бүрийн ангилал	V	test_studio_modules	
 15	Тусдаа 20 unseen өгүүлбэр, давхардалгүй	V	test_studio_modules	
-15	Recorder: Space, replay, re-record, skip, prev/next	U	browser	Бодит микрофоноор туршаагүй
-15	Микрофон сонгох, level meter, clipping анхааруулга	U	код	Бодит микрофоноор туршаагүй
+15	Recorder: Space, replay, re-record, skip, prev/next	B	ui_e2e.mjs: ДУУРАЙЛГАСАН микрофоноор давсан	Таны бодит микрофон хэрэгтэй
+15	Микрофон сонгох, level meter, clipping анхааруулга	B	ui_e2e.mjs: ДУУРАЙЛГАСАН микрофоноор давсан	Таны бодит микрофон хэрэгтэй
 15	Чимээний анхааруулга, чанарын шалгалт	V	modules_e2e	
 15	Явц, session үргэлжлүүлэх	V	modules_e2e	
 15	48 kHz WAV master	V	modules_e2e	
 15	Dataset manifest, train/val/test, экспорт	V	modules_e2e	
 15	Муу клип хасах	V	modules_e2e	
 15	Transcript-ийг ASR-аар тулгах	V	train_e2e.py: зөрүүтэй бичлэгийг олсон	Зөвхөн илт зөрүүг барина
-15	Давхардсан клип илрүүлэх	P	код	Өгүүлбэр бүр нэг файл тул давхардахгүй; агуулгаар шалгахгүй
-15	YouTube импорт (өөрийн видео), Demucs	N		
+15	Давхардсан клип илрүүлэх	V	test_v22.py, бодит бичлэгээр босго сонгосон	
+15	YouTube импорт (өөрийн видео), Demucs	P	media_e2e.py: видеоноос 4 клип	Өөрийн видео файлаас. YouTube холбоосоос татахгүй, хөгжмийг салгахгүй
 15	LoRA training, checkpoint, resume, evaluation	V	train_lora.py, train_e2e.py, train_eval.py: GPU 3.24 GB, 2.2 сек/алхам	Монгол VITS-ийн синтетик хоолойгоор туршсан, хэрэглэгчийн бодит бичлэгээр биш
 16	Нэмэх, хасах, хувилах, нэр, дараалал	V	browser	
 16	Яригч бүрд хоолой, хурд, түвшин, завсар	V	browser	
-16	Яригч бүрд emotion	P	tag-аар	Тусдаа тохиргоо байхгүй
+16	Яригч бүрд emotion	V	browser, test_v22.py	Тухайн хоолой чаддаг өнгө л харагдана
 16	Нэг яригчийг дахин үүсгэх	V	browser	
 16	Нийлмэл ба тусдаа track	V	browser	
 16	Нэг ярианд хоёр engine-ийн хоолой	V	engines_e2e.py	
@@ -110,7 +110,7 @@
 18	Split, EQ, noise reduction	V	editor_e2e.py: хуваах, bass, treble, чимээ бууруулах	Чимээ бууруулалт нь FFmpeg afftdn
 18	Non-destructive	V	api_smoke2	
 18	Хэсэг таслах, хуулах, буцаах, эх файлыг хадгалах	V	editor_e2e.py	
-18	Олон замт timeline	N		Нэг бичлэг засна, олон бичлэг нийлүүлнэ
+18	Олон замт timeline	V	v22_e2e.py, test_v22.py, browser	3 зам, WAV холимог
 19	SRT, VTT, JSON, transcript	V	modules_e2e	
 19	Sentence-level	V	modules_e2e	
 19	Word-level (бодит alignment)	V	align_accuracy.py: үгийн эхлэлийн алдаа голч 28 мс	Үгийн гуравны нэг нь 100 мс-ээс их зөрнө
@@ -118,9 +118,9 @@
 20	CER, WER, speaker similarity, RTF, VRAM	V	DUAL_ASR_REPORT.md, BENCHMARK_REPORT.md	
 20	Хоёр ASR cross-check	V	DUAL_ASR_REPORT.md	
 20	20 unseen өгүүлбэр	V	eval20	
-20	Хүний blind A/B үнэлгээ	U	Lab бэлэн	Хэрэглэгч сонсоогүй
+20	Хүний blind A/B үнэлгээ	B	Нэр нуусан харьцуулалт 3 газар бэлэн	Та өөрөө сонсох ёстой
 20	Хурдан үнэлгээ 12–20 клип	V	modules_e2e, browser	
-20	Хэрэглэгчийн сонсголын үнэлгээ	B	Лаборатори бэлэн	Та өөрөө сонсож үнэлэх шаардлагатай
+20	Хэрэглэгчийн сонсголын үнэлгээ	B	Лаборатори бэлэн	Та өөрөө сонсох ёстой
 21	ChatGPT горим: prompt, paste, validate, харьцуулах	V	browser, JS тест	
 21	Tag бүрийг сонгох, apply, undo	V	browser	
 21	Rule-based fallback	V	browser	
@@ -132,7 +132,7 @@
 23	Төслийн толь	V	api_smoke	
 23	Төслийн voice preset, тохиргоо	V	projects_e2e.py	
 23	Төсөл тус бүрийн backup	V	projects_e2e.py: багцлах, оруулах, юу ч дарж бичихгүй	
-23	Фолдер нээх	U	код	Explorer цонхыг автомат тест нээгээгүй
+23	Фолдер нээх	V	Explorer цонх нээгдсэнийг системээс шалгасан	
 23	Төслийн загвар (10 хэв маяг), хуулбар, дутуу файл шалгах	V	browser, projects_e2e.py	
 24	Хадгалалт, бүх талбар	V	crash_e2e	
 24	Хайх, шүүх, preview, татах, нэр солих, bulk delete	V	browser, api_smoke2	
@@ -146,30 +146,30 @@
 25	Одоо байгаа TOON төсөлд хүрээгүй	V		
 26	Model бүрийн лицензийн бүртгэл	V	MODEL_LICENSES.md, /api/engines	
 26	Commercial-safe filter, хориг, шалтгаан	V	api_smoke2 (403)	
-26	Арилжаанд ашиглах боломжтой Монгол engine	V	Монгол VITS, 33 яригч; engines_e2e.py	Чанар OmniVoice-оос доогуур. Хуульчийн дүгнэлт биш
+26	Арилжаанд ашиглах боломжтой Монгол engine	P	V22_COMMERCIAL_AUDIT.md	66 хоолой COMMERCIAL_REVIEW_REQUIRED. Бүрэн баталгаатай 0
 26	Зөвхөн зөвшөөрөлтэй хоолой	V	VOICE_LIBRARY_REPORT.md	
 26	Хувийн ба Арилжааны горим, сервер давхар шалгана	V	engines_e2e.py: 403	
 27	Видео импорт, аудио салгах	V	dub_e2e.py (туршилтын видео)	Хэрэглэгчийн бодит видеогоор туршаагүй
-27	Transcription	P	dub_e2e.py	Faster-Whisper CPU дээр; Монгол ярианд найдваргүй, гараар засна
+27	Transcription	V	media_e2e.py: 35 секунд яриа, 5.4% үсгийн алдаа	Монголд BuzzASR, бусад хэлэнд Whisper. CPU дээр удаан
 27	Орчуулга оруулах, засах	V	dub_e2e.py (туршилтын видео)	
-27	Local орчуулга	B	tencent/Hy-MT3-1.8B олдсон (Apache-2.0, Монгол хэлтэй)	Татах эсэхийг асуухад сонгоогүй
+27	Local орчуулга	P	media_e2e.py: 35 секунд яриа, 5.4% үсгийн алдаа	Чанар муу: «гучин жил»-ийг «гурван зуун жил» гэж орчуулсан. Ноорог гэж тэмдэглэдэг. Загвар CC-BY-NC
 27	Яригчид хоолой өгөх	V	dub_e2e.py (туршилтын видео)	
-27	Яригчийг автоматаар ялгах	N		
+27	Яригчийг автоматаар ялгах	V	diarize_eval.py: шинэ хүмүүс дээр хэсгийн 97.6% зөв, яригчийн тоо 86% зөв	Дуу давхацсан, хөгжимтэй бичлэгт шалгаагүй
 27	TTS, timeline, микс, видео экспорт	V	dub_e2e.py (туршилтын видео)	
 28	Жагсаалт, лиценз, хэмжээ, төлөв	V	browser	
 28	Load, unload	V	api	
-28	Татах, pause, checksum, устгах UI	P	fetch_vits.py, fetch_llm.py: үргэлжлүүлдэг, sha256 шалгадаг	UI дотор татах товч байхгүй
+28	Татах, pause, checksum, устгах UI	V	test_downloads.py, browser	
 28	Self-test, benchmark UI	V	test_all_gpu.ps1: 2.62 сек аудио, RTF 1.46, 3.3 GB VRAM	
 28	CPU/GPU сонгох	V	/api/compute, browser	
 28	Загвар татахгүйгээр доторх кодыг шалгах	V	inspect_remote_pth.py	
-29	GGUF, Vulkan benchmark	D		Windows binary байхгүй; хэрэглэгч хойшлуулсан
+29	GGUF, Vulkan benchmark	D	2026-12-25: omnivoice.cpp-д Windows-д бэлэн хувилбар гараагүй	SDK суулгаж өөрөө хөрвүүлэх шаардлагатай, та хойшлуулсан
 30	Hardware, software-ийн бодит шалгалт, тайлан	V	HARDWARE_REPORT.md	
 30	FP16, FP32 benchmark	V	BENCHMARK_REPORT.md	
 30	CPU fallback benchmark	V	cpu_smoke.py: RTF 3.2, 2.6 GB RAM, 8 алхам	Зөвхөн богино өгүүлбэр хэмжсэн
 30	Одоо байгаа орчныг эвдэхгүй	V	VoiceStudio venv-д package нэмээгүй	
 30	Idle unload, нэг GPU worker	V	browser	
 30	OOM боловсруулалт	V	test_recovery.py: алдааг дуурайлгасан	Бодит GPU дээр зориудаар дүүргээгүй
-30	Low VRAM, Balanced зэрэг profile	P	Хурдан 16, Дунд 24, Чанартай 32 алхам; browser	VRAM хэмнэх тусдаа горим байхгүй: FP16 энэ GPU дээр 3.8 дахин удаан
+30	Low VRAM, Balanced зэрэг profile	V	oom_real.py: 0.25 GB бага, 1.5 дахин удаан	
 30	GPU, VRAM, CPU, RAM, disk харуулах	V	browser	
 30	Өөр програм GPU эзэлсэн үед хүлээж, дараа нь GPU руу буцах	V	gpu_busy_e2e.py, test_recovery.py	
 30	Туслах, сургалт, яриа GPU-г ээлжлэх	V	engines_e2e.py, train_e2e.py	
@@ -183,11 +183,11 @@
 31	Unit, API, JS, бодит model тест	V	TEST_REPORT.md	
 31	Автомат Playwright suite	V	ui_shots.mjs: суусан Edge-ээр, Playwright суулгаагүй	Дүрс, зохион байгуулалт шалгана; бүх товчийг дарахгүй
 31	Offline inference	V		
-31	CPU fallback, Low VRAM тест	P	cpu_smoke.py, test_recovery.py	Бодит бага VRAM-тай машин дээр туршаагүй
-31	Keyboard navigation	P	browser: Enter, Escape, фокус буцах, Space, Ctrl+K	Бүх хуудсыг зөвхөн гарнаас туулаагүй
+31	CPU fallback, Low VRAM тест	V	oom_real.py: бодит CUDA OOM	4 GB GPU-тэй өөр машин дээр шалгаагүй
+31	Keyboard navigation	V	ui_e2e.mjs: 20 хуудас	Хуудас бүрийн эхний 25 хүртэл товч
 31	Feature matrix	V	feature_matrix.py	
 31	README, бодит screenshot	V		
-31	Demo screen recording	N		Хэрэглэгчийн оролцоо
+31	Demo screen recording	V	exports/demo_v22.mp4	Git-д ороогүй
 31	Бүх тайлан, WAV/MP3 sample	V	docs/V2_*.md	
 31	Нөөцлөлт, сэргээлт хоолой, өгөгдлийн сантай нийцэх	V	restore_e2e.ps1: 251 хоолой, 130 бичлэг	
 32	Update	V	update_e2e.ps1, тусгаарласан хуулбар дээр	Таны ажиллаж буй суулгалт дээр ажиллуулаагүй
@@ -202,10 +202,10 @@
 34	Монгол кириллийг дэмждэг font	V	screenshot	
 34	Sidebar бүх хэсэгтэй, хураах боломжтой	V	browser	
 34	Top bar: төсөл, engine, GPU, ажил, theme	V	browser	
-34	Баруун самбар: Settings, History таб, resize, нуух	P	ui_shots.mjs, browser	Өргөнийг чирж өөрчлөхийг автомат тестээр шалгаагүй
+34	Баруун самбар: Settings, History таб, resize, нуух	V	ui_e2e.mjs	
 34	Responsive layout	V	ui_shots.mjs: 9 хэмжээ, 220 шалгалт, асуудал 0	
 34	Theme, анхдагч хоолой, reset	V	browser	
-34	Анхдагч формат, фолдер, төсөл	P	Сүүлд сонгосон формат, төсөл хадгалагдана	Хадгалах фолдерыг UI-аас солихгүй
+34	Анхдагч формат, фолдер, төсөл	V	v22_e2e.py	
 34	Англи UI	V	i18n_extract.mjs --missing: 0; browser	Server-ийн зарим алдааны мессеж Монгол хэвээр
 34	Шинэ дизайн: том редактор, доод үүсгэх мөр, энгийн ба нарийвчилсан тохиргоо	V	docs/screenshots/v2	
 34	Бүх товч, талбар нэртэй, фокус харагдана	V	ui_shots.mjs	Дэлгэц уншигч програмаар туршаагүй

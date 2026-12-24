@@ -1,5 +1,7 @@
 # V2 VOICE IDENTITY: босгоны аудит
 
+> Хуучирсан. Шинэ тоо, дүгнэлт: [V22_VOICE_INVENTORY.md](V22_VOICE_INVENTORY.md).
+
 Огноо: 2026-12-24. Тоо: `samples/identity_audit.json` (`scripts/identity_audit.py`). Хэмжигч: SpeechBrain ECAPA, косинус төстэй байдал.
 
 ## Дүгнэлт

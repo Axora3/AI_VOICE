@@ -1,5 +1,7 @@
 # V2 VOICE LIBRARY
 
+> Хуучирсан. Шинэ тоо, дүгнэлт: [V22_VOICE_INVENTORY.md](V22_VOICE_INVENTORY.md).
+
 Огноо: 2026-12-24. Хоолой бүр: [VOICE_INVENTORY.json](VOICE_INVENTORY.json) (`scripts/voice_inventory.py`). Ялгах дүрэм: [V2_VOICE_IDENTITY.md](V2_VOICE_IDENTITY.md).
 
 | | Ялгаатай | Тэнцсэн нийт | Арилжаа |

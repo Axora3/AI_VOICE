@@ -1,5 +1,7 @@
 # V2 AUDIO QUALITY
 
+> Хуучирсан. Шинэ тоо, дүгнэлт: [V22_AUDIO_QUALITY.md](V22_AUDIO_QUALITY.md).
+
 Огноо: 2026-12-24. Хэмжигч: `bayartsogt/wav2vec2-large-xlsr-mongolian`. CER бага байх тусам үг ойлгомжтой. **Байгалийн сонсогдохыг CER хэмжихгүй. Хүний үнэлгээ: 0.**
 
 ## Дуудлага V2

@@ -1,5 +1,7 @@
 # V2 COMMERCIAL RESEARCH
 
+> Хуучирсан. Шинэ тоо, дүгнэлт: [V22_COMMERCIAL_AUDIT.md](V22_COMMERCIAL_AUDIT.md).
+
 Огноо: 2026-12-24. Асуулт: орлоготой видеонд ашиглаж болох, үнэгүй, offline, GTX 1660 6 GB дээр ажиллах Монгол TTS бий юу? Эх сурвалж: Hugging Face API ба model card. Хууль зүйн зөвлөгөө биш.
 
 ## Хариулт
