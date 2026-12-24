@@ -67,12 +67,12 @@ def spans(w, limit: float = 28.0):
 
 
 class MongolianASR:
-    def __init__(self, threads: int | None = None):
+    def __init__(self, threads: int | None = None, device: str = "cpu"):
         os.environ["HF_HUB_OFFLINE"] = "1"
         import ctranslate2
         from transformers import WhisperProcessor
         self.proc = WhisperProcessor.from_pretrained(str(SRC))
-        self.m = ctranslate2.models.Whisper(str(DST), device="cpu", compute_type="int8", intra_threads=threads or max(1, (os.cpu_count() or 8) // 2))
+        self.m = ctranslate2.models.Whisper(str(DST), device=device, compute_type="int8", intra_threads=threads or max(1, (os.cpu_count() or 8) // 2))
         g = json.loads((SRC / "generation_config.json").read_text(encoding="utf-8"))
         lang = (g.get("lang_to_id") or {}).get("<|mn|>")
         self.eos = g["eos_token_id"]

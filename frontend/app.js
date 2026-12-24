@@ -241,25 +241,26 @@ async function devicePage() {
 }
 async function settingsPage() {
   setRight(null); await loadVoices(); const th = LS("theme", "dark");
-  $("#page").innerHTML = `<div style="max-width:680px"><h2>Тохиргоо</h2><h3>Харагдац</h3><div class="seg" role="group" aria-label="Өнгөний горим">${[["dark", "Бараан"], ["light", "Цайвар"], ["system", "Системийн"]].map(([k, l]) => `<button data-th="${k}" aria-pressed="${th === k}">${l}</button>`).join("")}</div>
+  $("#page").innerHTML = `<div class="secs"><h2>Тохиргоо</h2><h3>Харагдац</h3><div class="seg" role="group" aria-label="Өнгөний горим">${[["dark", "Бараан"], ["light", "Цайвар"], ["system", "Системийн"]].map(([k, l]) => `<button data-th="${k}" aria-pressed="${th === k}">${l}</button>`).join("")}</div>
     <h3>Хэл</h3><div class="seg" role="group" aria-label="Хэл"><button data-lang="mn" aria-pressed="${LANG === "mn"}">Монгол</button><button data-lang="en" aria-pressed="${LANG === "en"}">English</button></div>
     <h3>Зориулалт</h3><div style="max-width:320px">${modeSeg()}</div><p class="help">Арилжааны горимд зөвхөн хоолой, загвар, өгөгдлийн лиценз нь зөвшөөрсөн хоолой харагдана.</p><div id="prf"></div>
     <h3>Анхдагч сонголт</h3><div class="card"><label class="f" for="dv" style="margin-top:0">Хоолой</label><select id="dv">${usable().filter(v => v.voice_role === "identity" || v.kind === "cloned" || v.id === S.voiceId).map(v => `<option value="${v.id}" ${v.id === S.voiceId ? "selected" : ""}>${esc(v.name_mn)}</option>`).join("")}</select><label class="f" for="df">Татах формат</label><select id="df">${["wav", "mp3", "flac"].map(f => `<option value="${f}" ${S.settings.format === f ? "selected" : ""}>${f.toUpperCase()}</option>`).join("")}</select><label class="row" style="margin-top:20px"><input type="checkbox" id="dap" ${LS("autoplay", false) ? "checked" : ""}> Яриа бэлэн болмогц шууд тоглуулах</label></div>
     <h3>Файлууд</h3><div class="card"><p>Аудио, хоолой, түүх бүгд энэ компьютер дээр хадгалагдана.</p><div class="row wrap" style="margin-top:12px"><button class="btn" data-fo="outputs">Аудионы фолдер</button><button class="btn" data-fo="exports">Экспортын фолдер</button></div><p class="help" style="margin-top:12px">Бүхнийг нөөцлөх бол Backup-Studio.ps1, сэргээх бол Restore-Studio.ps1 файлыг ажиллуулна.</p></div>
     <h3>Нууцлал</h3><div class="card"><p>Программ зөвхөн энэ компьютерт хариулна. Бичвэр, хоолой, аудиог хаашаа ч илгээхгүй, хэрэглээний мэдээлэл цуглуулахгүй.</p></div>
     <h3>Сэргээх</h3><button class="btn" id="rp">Харагдацын тохиргоог анхдагч болгох</button><p class="help">Аудио, хоолой, төсөлд нөлөөлөхгүй. Студи дэх ноорог арилна.</p></div>`;
-  prefsBox($("#prf")).catch(e => toast(e.message, true)); bindMode($("#page")); $$("[data-th]").forEach(b => b.onclick = () => { SS("theme", b.dataset.th); applyTheme(); $$("[data-th]").forEach(x => x.setAttribute("aria-pressed", x === b)); }); $$("[data-lang]").forEach(b => b.onclick = () => { SS("lang", b.dataset.lang); location.reload(); }); $("#dv").onchange = e => { S.voiceId = e.target.value; SS("voiceId", S.voiceId); toast("Хадгаллаа"); }; $("#df").onchange = e => { S.settings.format = e.target.value; SS("settings", S.settings); toast("Хадгаллаа"); }; $("#dap").onchange = e => SS("autoplay", e.target.checked);
+  sections($(".secs")); prefsBox($("#prf")).catch(e => toast(e.message, true)); bindMode($("#page")); $$("[data-th]").forEach(b => b.onclick = () => { SS("theme", b.dataset.th); applyTheme(); $$("[data-th]").forEach(x => x.setAttribute("aria-pressed", x === b)); }); $$("[data-lang]").forEach(b => b.onclick = () => { SS("lang", b.dataset.lang); location.reload(); }); $("#dv").onchange = e => { S.voiceId = e.target.value; SS("voiceId", S.voiceId); toast("Хадгаллаа"); }; $("#df").onchange = e => { S.settings.format = e.target.value; SS("settings", S.settings); toast("Хадгаллаа"); }; $("#dap").onchange = e => SS("autoplay", e.target.checked);
   $$("[data-fo]").forEach(b => b.onclick = () => api("/api/open-folder?which=" + b.dataset.fo, { method: "POST" }).catch(e => toast(e.message, true)));
   $("#rp").onclick = () => { if (confirm("Харагдацын тохиргоо, студийн ноорог арилна. Үргэлжлүүлэх үү?")) { Object.keys(localStorage).filter(k => k.startsWith("mvs.")).forEach(k => localStorage.removeItem(k)); location.reload(); } };
 }
 function helpPage() {
   setRight(null); const k = (a, b) => `<tr><td style="white-space:nowrap">${a.split("+").map(x => `<span class="kbd">${x}</span>`).join(" ")}</td><td>${b}</td></tr>`;
-  $("#page").innerHTML = `<div style="max-width:760px"><h2>Тусламж</h2><h3>Эхлэх</h3><p>Хоолойн студид бичвэрээ бичээд, доод мөрөөс хоолой сонгож, «Яриа үүсгэх» дарна. Эхний удаад загвар ачаалахад 25 секунд орчим болно.</p>
+  $("#page").innerHTML = `<div class="secs"><h2>Тусламж</h2><h3>Эхлэх</h3><p>Хоолойн студид бичвэрээ бичээд, доод мөрөөс хоолой сонгож, «Яриа үүсгэх» дарна. Эхний удаад загвар ачаалахад 25 секунд орчим болно.</p>
     <h3>Товчлол</h3><div class="scroll-x"><table class="t"><tbody>${k("Ctrl+Enter", "Яриа үүсгэх")}${k("Ctrl+K", "Өнгө аяс оруулах")}${k("Ctrl+F", "Бичвэрээс хайж солих")}${k("Ctrl+Z", "Буцаах")}${k("Ctrl+Y", "Дахих")}${k("F9", "Бүтэн дэлгэцээр бичих")}${k("Space", "Аудио тоглуулах, зогсоох")}${k("←+→", "Аудиог 5 секундээр гүйлгэх")}</tbody></table></div>
-    <h3>Өнгө аяс яагаад цөөхөн ажилладаг вэ?</h3><p>OmniVoice загвар шивнээ, инээд, санаа алдахыг л жинхэнэ утгаар нь гаргадаг. Уур, гуниг зэргийг удирдах боломж байхгүй тул тэдгээр тэмдэглэгээг уншихгүй алгасаж, танд анхааруулна.</p>
+    <h3>Өнгө аяс яагаад цөөхөн ажилладаг вэ?</h3><p>OmniVoice загвар шивнээ, инээд, санаа алдахыг л жинхэнэ утгаар нь гаргадаг. Уур, гуниг зэргийг удирдах боломж байхгүй тул тэдгээр тэмдэглэгээг уншихгүй алгасаж, танд анхааруулна. Өөрийн нэмсэн хоолойд бол тэр өнгөөр ярьсан бичлэгээ хавсаргаж ажиллуулж болно.</p>
     <h3>Нэр, гадаад үгийг буруу уншвал</h3><p>«Дуудлагын толь» хэсэгт үгийг сонсогдох ёстойгоор нь бичиж нэмнэ. Таны эх бичвэр өөрчлөгдөхгүй.</p>
     <h3>YouTube-д ашиглаж болох уу?</h3><p>Одоогоор эрх нь бүрэн баталгаажсан хоолой алга. «Монгол яригч» хоолойн загвар нээлттэй лицензтэй, гэхдээ ямар бичлэгээр сургаснаа зохиогч нь албан ёсоор зарлаагүй. Тохиргооны «Арилжааны эрх» хэсгээс уншаад өөрөө шийднэ. Бусад хоолой OmniVoice-оор ярьдаг тул болохгүй.</p>
     <h3>Удаан байвал</h3><p>«Нарийвчилсан тохиргоо» дотор боловсруулалтын алхмыг 16 болговол хоёр дахин хурдасна.</p></div>`;
+  sections($(".secs"));
 }
 function devPage() {
   setRight(null);
@@ -280,7 +281,7 @@ async function batchPage() {
   <label class="small muted row">Алхам <input type="number" id="bs" value="${S.settings.num_step}" min="8" max="48" style="width:64px"></label></div>
   <textarea id="bt" rows="8" style="margin-top:8px" placeholder="Нэгдүгээр хэсэг...\n---\nХоёрдугаар хэсэг..."></textarea>
   <div class="row" style="margin-top:8px"><button class="btn primary" id="bgo">Дараалалд нэмэх</button><span id="bcount" class="small dim"></span></div></div>
-  <h3>Дараалал</h3><div class="row" style="margin-bottom:8px"><button class="btn sm" id="qp"></button><span class="small dim" id="qinfo"></span></div><div class="scroll-x"><table class="t"><thead><tr><th>Нэр</th><th>Төлөв</th><th>Явц</th><th></th></tr></thead><tbody id="qb"></tbody></table></div></div>`;
+  <h3>Дараалал</h3><div class="row" style="margin-bottom:8px"><button class="btn sm" id="qp" aria-label="Дарааллыг зогсоох, үргэлжлүүлэх"></button><span class="small dim" id="qinfo"></span></div><div class="scroll-x"><table class="t"><thead><tr><th>Нэр</th><th>Төлөв</th><th>Явц</th><th></th></tr></thead><tbody id="qb"></tbody></table></div></div>`;
   let files = [];
   $("#bf").onchange = async e => {
     for (const f of e.target.files) { const fd = new FormData(); fd.append("file", f); try { const r = await api("/api/import/text", { method: "POST", body: fd }); files.push({ name: f.name.replace(/\.\w+$/, ""), text: r.text }); } catch (er) { toast(`${f.name}: ${er.message}`, true); } }
@@ -294,7 +295,7 @@ async function batchPage() {
   };
   async function poll() {
     if (!$("#qb")) return;
-    const q = await api("/api/queue");
+    const q = await api("/api/queue"); if (!$("#qb")) return;  // the user left while it was loading
     $("#qp").textContent = q.paused ? "Дарааллыг үргэлжлүүлэх" : "Дарааллыг түр зогсоох";
     $("#qp").onclick = async () => { await api("/api/queue", { method: "POST", body: { paused: !q.paused } }); poll(); };
     $("#qinfo").textContent = q.paused ? "Одоогийн хэсэг дуусаад зогсоно" : `${q.jobs.length} ажил`;
@@ -431,7 +432,7 @@ async function multiPage() {
   });
   const save = () => SS("dialogue", st);
   const vopts = sel => S.voices.filter(v => usable().includes(v) || v.id === sel).map(v => `<option value="${v.id}" ${v.id === sel ? "selected" : ""}>${esc(v.name_mn)}</option>`).join("");
-  $("#page").innerHTML = `<div style="max-width:1000px"><h2>Олон яригч</h2>
+  $("#page").innerHTML = `<div style="max-width:1180px"><h2>Олон яригч</h2>
   <p class="muted small">Мөр бүрийг «Нэр: бичвэр» хэлбэрээр бичнэ. Нэргүй мөр өмнөх яригчид хамаарна. Нэг яригчийг дахин үүсгэхэд бусдынх өөрчлөгдөхгүй.</p>
   <div class="scroll-x"><table class="t" id="spk"><thead><tr><th>#</th><th>Яригч</th><th>Хоолой</th><th>Хурд</th><th>Өнгө аяс</th><th>Түвшин dB</th><th>Дараах завсар мс</th><th></th></tr></thead><tbody></tbody></table></div>
   <div class="row" style="margin:8px 0 14px"><button class="btn sm" id="addSp">+ Яригч нэмэх</button></div>

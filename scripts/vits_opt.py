@@ -86,13 +86,13 @@ def test():
 
 
 def judge():
-    """BuzzASR on the CPU; continues where it stopped."""
+    """BuzzASR; continues where it stopped. `judge cuda` is for an idle GPU."""
     from server.asr_mn_worker import MongolianASR, load16
     from asr_crosscheck import cer, clean
     p = OUT / "opt_test.json"
     D = json.loads(p.read_text(encoding="utf-8"))
-    m, t0 = MongolianASR(), time.time()
-    for x in sorted(D["items"], key=lambda x: (x["file"][-6:], x["voice"], x["conf"])):  # every setting advances together, so a partial result is fair
+    m, t0 = MongolianASR(device=(sys.argv[2:] or ["cpu"])[0]), time.time()
+    for x in sorted(D["items"], key=lambda x: (int(x["file"][-6:-4]) * 7 % 24, x["voice"], x["conf"])):  # settings and sentence types advance together, so a partial result is fair
         if "buzz" not in x:
             x["buzz"] = m(load16(OUT / "opt" / x["file"]))
             # the recogniser writes numbers as digits: read them out like the reference

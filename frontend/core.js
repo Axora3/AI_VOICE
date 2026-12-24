@@ -45,14 +45,17 @@ const I = (n, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fi
 async function api(path, opts = {}) {
   const o = { ...opts, headers: { ...(opts.body && !(opts.body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...(opts.headers || {}) } };
   if (o.body && typeof o.body !== "string" && !(o.body instanceof FormData)) o.body = JSON.stringify(o.body);
+  const page = !o.method && !o.bg && !path.startsWith("/api/jobs") && S.loading;
   const r = await fetch(path, o);
+  if (page && page !== S.nav) return new Promise(() => { });  // it was for a page the user has left: that page stops here instead of drawing over the new one
   if (!r.ok) {
     let msg = r.statusText;
     try { const j = await r.json(); msg = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch { }
     throw new Error(msg);
   }
   const ct = r.headers.get("content-type") || "";
-  return ct.includes("json") ? r.json() : r.text();
+  const out = await (ct.includes("json") ? r.json() : r.text());
+  return page && page !== S.nav ? new Promise(() => { }) : out;
 }
 function toast(msg, err = false) {
   const t = h(`<div class="toast ${err ? "err" : ""}" role="status">${esc(msg)}</div>`);
@@ -105,7 +108,8 @@ function go(r) {
   document.body.classList.remove("nav-open", "zen"); closePop(); PV.stop(); window._activePlayer?.pause(); window._activePlayer = null;
   renderNav(); $("#pageTitle").textContent = TITLES[r]; document.title = TITLES[r] + " | Mongol Voice Studio";
   $("#page").className = "page" + (r === "studio" ? " studio" : ""); $("#page").scrollTop = 0; $("#page").innerHTML = `<p class="empty loading" role="status">Ачаалж байна…</p>`;
-  Promise.resolve(PAGES[r]()).catch(e => { $("#page").innerHTML = `<div class="empty"><p>Хуудсыг ачаалж чадсангүй: ${esc(e.message)}</p><button class="btn" style="margin-top:16px" onclick="go('${r}')">Дахин ачаалах</button></div>`; });
+  const nav = S.loading = S.nav = (S.nav || 0) + 1;
+  Promise.resolve(PAGES[r]()).finally(() => { if (S.loading === nav) S.loading = 0; }).catch(e => { $("#page").innerHTML = `<div class="empty"><p>Хуудсыг ачаалж чадсангүй: ${esc(e.message)}</p><button class="btn" style="margin-top:16px" onclick="go('${r}')">Дахин ачаалах</button></div>`; });
 }
 window.addEventListener("hashchange", () => { const r = location.hash.slice(1); if (r && r !== S.route) go(r); });
 document.addEventListener("click", e => { const a = e.target.closest("a[data-r]"); if (a) { e.preventDefault(); go(a.dataset.r); } });
@@ -129,7 +133,7 @@ function openPop(anchor, html, cls = "") {
 // ---------------------------------------------------------------- status
 async function pollStatus() {
   try {
-    const [hw, he] = await Promise.all([api("/api/hardware"), api("/api/health")]); S.hw = { ...hw, he }; if (he.notice && he.notice.at !== S.noticeAt) { S.noticeAt = he.notice.at; if (Date.now() / 1000 - he.notice.at < 60) toast(he.notice.text, true); }
+    const [hw, he] = await Promise.all([api("/api/hardware", { bg: 1 }), api("/api/health", { bg: 1 })]); S.hw = { ...hw, he }; if (he.notice && he.notice.at !== S.noticeAt) { S.noticeAt = he.notice.at; if (Date.now() / 1000 - he.notice.at < 60) toast(he.notice.text, true); }
     const n = (he.current_job ? 1 : 0) + he.queue, e = hw.engine;
     $("#engPill").innerHTML = `<i class="dot ${n ? "warn" : "ok"}"></i><span>${n ? `${n} ажил явж байна` : e.loaded ? "Бэлэн" : "Бэлэн, загвар ачаалаагүй"}</span>`;
     $("#gpuPill").innerHTML = hw.gpu ? `${I("chip", 16)}<span>${(hw.gpu.vram_used_mb / 1024).toFixed(1)} / ${(hw.gpu.vram_total_mb / 1024).toFixed(0)} GB</span>` : `${I("chip", 16)}<span>CPU горим</span>`;
@@ -416,7 +420,7 @@ async function voicesPage() {
   $("#page").innerHTML = `<div class="lhead"><div><h2>Хоолойн сан</h2><p class="muted">${ids} ялгаатай хоолой, ${S.voices.filter(v => v.voice_role === "style_preset").length} төстэй хувилбар</p></div><span class="sp"></span><a class="btn" data-r="design" href="#design">Хоолой бүтээх</a><a class="btn primary" data-r="clone" href="#clone">Хоолой нэмэх</a></div>
     <div class="filters"><input type="search" class="search" id="vq" placeholder="Нэр, ангиллаар хайх" aria-label="Хоолой хайх" value="${esc(f.q)}"><div class="seg" id="vg" role="group" aria-label="Хүйс">${[["", "Бүгд"], ["эрэгтэй", "Эрэгтэй"], ["эмэгтэй", "Эмэгтэй"]].map(([k, l]) => `<button data-v="${k}">${l}</button>`).join("")}</div>
       <select id="vc" aria-label="Ангилал"><option value="">Бүх ангилал</option>${cats.map(c => `<option>${esc(c)}</option>`).join("")}</select><select id="vk" aria-label="Гарал"><option value="">Бүх гарал</option><option value="native">Монгол яригч</option><option value="donated">Хандивласан</option><option value="designed">Синтетик</option><option value="cloned">Миний хоолой</option><option value="trained">Миний сургасан</option></select>
-      <button class="btn" id="vf">${I("star", 16)} Дуртай</button><button class="btn" id="vrec">${I("hist", 16)} Сүүлд ашигласан</button><button class="btn" id="vcom">Арилжаанд</button></div>
+      <button class="btn" id="vf">${I("star", 16)} Дуртай</button><button class="btn" id="vrec">${I("hist", 16)} Сүүлд ашигласан</button><button class="btn" id="vcom">Арилжаанд</button><button class="btn" id="vmf" aria-expanded="false">Бусад шүүлтүүр</button></div>
       <div class="filters more"><select id="vu" aria-label="Зориулалтаар санал болгох"><option value="">Юунд ашиглах вэ?</option>${Object.keys(USES).map(u => `<option>${u}</option>`).join("")}</select><select id="vt" aria-label="Дууны өнгө"><option value="">Бүх өнгө</option>${Object.keys(TONES).map(u => `<option>${u}</option>`).join("")}</select><select id="ve" aria-label="Загвар"><option value="">Бүх загвар</option><option value="omnivoice">OmniVoice</option><option value="vits_mn">Монгол VITS</option></select><select id="vl" aria-label="Унших хэл"><option value="">Бүх хэл</option>${Object.entries(LANGS).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></div>
     <div class="row" style="border-bottom:1px solid var(--bd);margin-bottom:16px"><div class="tabs" id="vs" role="tablist" style="border:0;overflow-x:auto;overflow-y:hidden"></div><span class="sp"></span><div class="seg" id="vv" role="group" aria-label="Харагдац"><button data-v="grid" aria-label="Картаар" title="Картаар">${I("grid", 16)}</button><button data-v="list" aria-label="Жагсаалтаар" title="Жагсаалтаар">${I("batch", 16)}</button></div></div>
     <div id="vout"></div><p class="small dim" style="margin-top:24px;max-width:75ch">Хандивласан хоолойг насанд хүрэгчид өөрсдөө нээлттэй нөхцөлөөр өгсөн. Синтетик нь бодит хүнийх биш. «Монгол яригч»-ийн загвар нээлттэй лицензтэй ч сургалтын бичлэгийг нь зохиогч албан ёсоор зарлаагүй тул арилжаанд ашиглахын өмнө шалгана. Бусад хоолой OmniVoice загвараар ярьдаг тул арилжаанд болохгүй.</p>`;
@@ -435,6 +439,7 @@ async function voicesPage() {
   };
   let t; $("#vq").oninput = e => { clearTimeout(t); t = setTimeout(() => { f.q = e.target.value.trim(); draw(); }, 150); }; $$("#vg button").forEach(b => b.onclick = () => { f.g = b.dataset.v; draw(); }); $$("#vv button").forEach(b => b.onclick = () => { f.view = b.dataset.v; SS("vview", f.view); draw(); });
   $("#vc").onchange = e => { f.c = e.target.value; draw(); }; $("#vk").onchange = e => { f.k = e.target.value; draw(); }; $("#vf").onclick = () => { f.fav = !f.fav; draw(); }; $("#vcom").onclick = () => { f.com = !f.com; draw(); }; $("#vrec").onclick = () => { f.rec = !f.rec; draw(); }; for (const [i, k] of [["#vu", "u"], ["#vt", "t"], ["#ve", "e"], ["#vl", "l"]]) $(i).onchange = e => { f[k] = e.target.value; draw(); };
+  $("#vmf").onclick = e => { const o = $("#page").classList.toggle("fopen"); e.currentTarget.setAttribute("aria-expanded", o); };
   const onCmp = () => { if (!$("#vout")) return document.removeEventListener("cmpchange", onCmp); draw(); }; document.addEventListener("cmpchange", onCmp); draw(); compareTray();
 }
 function voiceDrawer(v, sibs, redraw) {

@@ -63,7 +63,18 @@
 | kyutai/tts-voices, `voice-donations`, хувилбар `323332d3` | CC0 | Хандивласан хоолой. Гаралт нь OmniVoice-ийн CC-BY-NC хязгаартай хэвээр |
 | bayartsogt/wav2vec2-large-xlsr-mongolian | Apache-2.0 | Дуудлага шалгах, хадмал тааруулах. Аудио үүсгэхэд оролцохгүй |
 | Onest фонт | SIL OFL 1.1 (`frontend/fonts/OFL-Onest.txt`) | Интерфейс |
-| Bokhbat/mongolian-vits-tts `61ec0fb0` | Apache-2.0, өгөгдөл Common Voice CC0 | Монгол яригч. Арилжаанд болно |
-| almas/mn-tts `tts-vits-round2` | Apache-2.0, өгөгдөл Common Voice 24 CC0 | Монгол яригч. Арилжаанд болно |
+| Bokhbat/mongolian-vits-tts `61ec0fb0` | Apache-2.0, өгөгдөл Common Voice гэж скриптэд бичсэн, албан ёсоор зарлаагүй | Монгол яригч. Арилжааны эрхийг шалгах шаардлагатай, [аудит](V22_COMMERCIAL_AUDIT.md) |
+| almas/mn-tts `tts-vits-round2` | Apache-2.0, өгөгдөл Common Voice гэж скриптэд бичсэн, албан ёсоор зарлаагүй | Монгол яригч. Арилжааны эрхийг шалгах шаардлагатай, [аудит](V22_COMMERCIAL_AUDIT.md) |
 | unsloth/Qwen3.5-4B-GGUF `e87f1764` | Apache-2.0 | Интернэтгүй туслах |
 | llama.cpp `b13688` | MIT | Туслахыг ажиллуулах программ |
+
+## V2.2-т нэмсэн
+
+| Эх сурвалж | Лиценз | Юунд |
+|---|---|---|
+| [BuzzASR/mongolian](https://huggingface.co/BuzzASR/mongolian) | MIT | Монгол яриа таних, чанарын бие даасан шалгалт. Гаралтын аудиод ордоггүй |
+| NLLB-200 distilled 600M (VoiceStudio-гийн суусан cache-ээс уншина) | CC-BY-NC-4.0 | Ноорог орчуулга. **Арилжаанд болохгүй** |
+| VCTK, [Corpus for CSTR Voice Cloning Toolkit](https://datashare.ed.ac.uk/handle/10283/3443) | CC BY 4.0 | 106 хүний жишээ бичлэг. Эх сурвалжийг дурдах шаардлагатай: University of Edinburgh, CSTR. Гаралт нь OmniVoice-ийн CC-BY-NC хязгаартай хэвээр |
+| [Expresso](https://speechbot.github.io/expresso/) | CC-BY-NC-4.0 | Зөвхөн яригч ялгах хэмжилтэд. Хоолой болгоогүй, программд ордоггүй |
+
+11 дууны эффектийг программ өөрөө тооцоолж гаргадаг, гадны файл ашиглаагүй.

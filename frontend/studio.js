@@ -125,6 +125,7 @@ async function dubProject(id) {
 const QUICK_Q = [["naturalness", "Байгалийн сонсогдож байна"], ["pronunciation", "Дуудлага зөв"], ["rhythm", "Хэмнэл тохиромжтой"], ["emotion", "Өнгө аяс бичвэртэй таарч байна"], ["human", "Хүн шиг сонсогдож байна (1 = робот)"], ["reuse", "Дахин ашиглах хүсэлтэй"]];
 async function labQuick() {
   const items = await api("/api/lab/quick"); let k = items.findIndex(x => !x.rating); if (k < 0) k = 0;
+  if (!$("#lab")) return;  // the user left while it was loading
   if (!items.length) { $("#lab").innerHTML = `<div class="empty">Үнэлгээний аудио алга</div>`; return; }
   const draw = play => {
     const it = items[k], r = it.rating || {}, n = items.filter(x => x.rating).length;

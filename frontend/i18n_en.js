@@ -578,7 +578,7 @@ window.EN = {
   "Хоолойн студид бичвэрээ бичээд, доод мөрөөс хоолой сонгож, «Яриа үүсгэх» дарна. Эхний удаад загвар ачаалахад 25 секунд орчим болно.": "Write your text in Voice studio, choose a voice in the bottom bar and press Generate speech. The first time, loading the model takes about 25 seconds.",
   "Товчлол": "Shortcuts",
   "Өнгө аяс яагаад цөөхөн ажилладаг вэ?": "Why do only a few emotions work?",
-  "OmniVoice загвар шивнээ, инээд, санаа алдахыг л жинхэнэ утгаар нь гаргадаг. Уур, гуниг зэргийг удирдах боломж байхгүй тул тэдгээр тэмдэглэгээг уншихгүй алгасаж, танд анхааруулна.": "The OmniVoice model only truly performs whisper, laughter and sighs. It has no control for anger, sadness and similar, so those marks are skipped and you are told.",
+  "OmniVoice загвар шивнээ, инээд, санаа алдахыг л жинхэнэ утгаар нь гаргадаг. Уур, гуниг зэргийг удирдах боломж байхгүй тул тэдгээр тэмдэглэгээг уншихгүй алгасаж, танд анхааруулна. Өөрийн нэмсэн хоолойд бол тэр өнгөөр ярьсан бичлэгээ хавсаргаж ажиллуулж болно.": "The OmniVoice model only truly performs whisper, laughter and sighs. It has no control for anger, sadness and similar, so those marks are skipped and you are told. For a voice you added yourself you can attach a recording spoken in that emotion, and the mark will work.",
   "Нэр, гадаад үгийг буруу уншвал": "When a name or foreign word is read wrong",
   "«Дуудлагын толь» хэсэгт үгийг сонсогдох ёстойгоор нь бичиж нэмнэ. Таны эх бичвэр өөрчлөгдөхгүй.": "Add the word to the Pronunciation dictionary the way it should sound. Your text does not change.",
   "YouTube-д ашиглаж болох уу?": "Can I use it on YouTube?",
@@ -999,8 +999,8 @@ window.EN = {
   ". Өндөр {}": ". Pitch {}",
   ". Хувиралт {}": ". Variation {}",
   "Хурд {}×. Хэсэг хооронд {} с, догол мөрт {} с{}{}": "Speed {}×. {} s between parts, {} s between paragraphs{}{}",
-  "Арилжаа: шалгах шаардлагатай": "Commercial: check first",
-  "Арилжаа: та зөвшөөрсөн": "Commercial: accepted by you",
+  "Эрхийг шалгах": "Check the rights",
+  "Та зөвшөөрсөн": "Accepted by you",
   "Арилжааны эрх": "Commercial rights",
   "Арилжааны эрх бүрэн баталгаажаагүй": "Commercial rights are not fully confirmed",
   "Энэ нь хуулийн зөвлөгөө биш. Орлоготой төсөлд ашиглахын өмнө зохиогчоос нь бичгээр лавлах эсвэл хуульчаас асуухыг зөвлөж байна.": "This is not legal advice. Before using it in a project that earns money, ask the author in writing or ask a lawyer.",
@@ -1133,5 +1133,7 @@ window.EN = {
   "NLLB загвар, арилжааны бус. Хоосон мөрийг л бөглөнө": "NLLB model, non-commercial. Fills only empty lines",
   "Сонсож шалгаад дахин унших {}": "Listen and read again {}",
   "Өгүүлбэр бүрийг яриа таних загвараар сонсож, үг алдсан бол дахин уншаад хамгийн тодыг нь үлдээнэ. Ойролцоогоор 2-4 дахин удаан.": "Every sentence is heard by a speech recogniser. If words are lost it is read again and the clearest take is kept. About 2 to 4 times slower.",
+  "Бусад шүүлтүүр": "More filters",
+  "Дарааллыг зогсоох, үргэлжлүүлэх": "Pause or continue the queue",
   "{} аудио": "{} audio files"
 };
