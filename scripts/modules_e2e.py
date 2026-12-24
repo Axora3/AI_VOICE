@@ -51,10 +51,14 @@ def wav(sec, amp=0.3, sr=48000, noise=0.0005):
 
 
 DATA.mkdir(parents=True, exist_ok=True)
-real = ROOT / "data"
+real = Path(os.environ.get("MVS_REAL_DATA", ROOT / "data"))  # a copy may be named: the worktree has no data of its own
 src = sqlite3.connect(real / "studio.db")
 dst = sqlite3.connect(DATA / "studio.db")
 src.backup(dst)
+if dst.execute("SELECT 1 FROM sqlite_master WHERE name='rec_profiles'").fetchone():  # the test speaks for a new person, not for the one whose history was copied
+    dst.execute("DELETE FROM rec_takes")
+    dst.execute("UPDATE rec_profiles SET consent_at=NULL")
+    dst.commit()
 gid, = dst.execute("SELECT id FROM generations WHERE name LIKE 'eval20%' AND status='done' ORDER BY duration_s DESC").fetchone()
 dst.close()
 rows = src.execute("SELECT audio_path FROM chunks WHERE generation_id=?", (gid,)).fetchall()

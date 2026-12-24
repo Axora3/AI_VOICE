@@ -940,6 +940,7 @@ def export_bundle(gid: str, commercial: bool = False):
             scenes = []
             for n, (fn, (a, b, txt, sp)) in enumerate(z2.items(), 1):
                 part = io.BytesIO()
+                a, b = round(a, 3), round(b, 3)  # the times written into scenes.json, so both cut at the same sample
                 sf.write(part, master[int(a * sr):int(b * sr)], sr, format="WAV", subtype="PCM_16")
                 z.writestr(fn, part.getvalue())
                 scenes.append({"id": n, "start": round(a, 3), "end": round(b, 3), "duration": round(b - a, 3), "startFrame30": round(a * 30), "durationInFrames30": max(1, round((b - a) * 30)), "text": " ".join(txt), "speaker": sp, "audio": fn})
