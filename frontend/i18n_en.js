@@ -345,7 +345,7 @@ window.EN = {
   "Видеотой нийлүүлэх": "Mix with video",
   "Хадгалаагүй засвар алдагдана. Гарах уу?": "Unsaved changes will be lost. Leave?",
   "Одоогийн хэсгүүд солигдоно. Үргэлжлүүлэх үү?": "The current parts will be replaced. Continue?",
-  "Яриаг таньж байна. CPU дээр ажилладаг тул урт видеонд удна…": "Recognizing speech. This runs on the CPU, so long videos take a while…",
+  "Яриаг таньж байна. Урт видеонд удаж болно…": "Recognising speech. A long video can take a while…",
   "Видеотой нийлүүлж байна…": "Mixing with the video…",
   "Дуу үүсгэж байна: {}%": "Generating voice: {}%",
   "Байгалийн сонсогдож байна": "Sounds natural",

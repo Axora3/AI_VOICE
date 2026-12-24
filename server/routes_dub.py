@@ -213,6 +213,8 @@ def register(app: FastAPI, db, jobs, data: Path, ffmpeg, safe_filename) -> None:
         def run():
             from . import asr_mn_worker
             if language == "mn" and asr_mn_worker.installed():  # the general model makes about four times more mistakes in Mongolian
+                if not jobs.current:
+                    jobs.hub.unload_all()  # recognition is ten times faster on the GPU; speech loads again when it is needed
                 r = worker("server.asr_mn_worker", {"files": [str(d / "source_16k.wav")], "segments": True})[0]
                 q = load(pid)
                 q.update(language="mn", stale=True, segments=[{"start": s["start"], "end": s["end"], "source": s["text"], "text": s["text"], "speaker": "Яригч 1"} for s in r])

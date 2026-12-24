@@ -138,6 +138,9 @@ class OmniVoiceEngine(TTSEngine):
     def _unload_locked(self) -> None:
         if self._model is None:
             return
+        coder = type(self._model.audio_tokenizer)  # transformers caches one of its methods with lru_cache, which keeps every old coder (770 MB) alive
+        for n in dir(coder):
+            getattr(getattr(coder, n, None), "cache_clear", lambda: None)()
         self._model = None
         self._adapter = None
         self._prompt_cache.clear()

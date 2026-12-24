@@ -1,5 +1,5 @@
 """Does "listen and read again" help OmniVoice? The CTC recogniser chooses the take, so an independent one (BuzzASR) is the judge.
-16 of the sentences written for vits_opt.py, 2 library voices, 24 steps. Usage (server python): verify_eval.py render | judge"""
+16 of the sentences written for vits_opt.py, 2 library voices, 24 steps. Usage (server python): verify_eval.py render | judge [cuda]"""
 import json
 import sqlite3
 import sys
@@ -52,7 +52,7 @@ def judge():
     from server.asr_mn_worker import MongolianASR, load16
     from server.verify import distance
     from vits_bench import spoken
-    items, m, t0, seen = json.loads(MAN.read_text(encoding="utf-8")), MongolianASR(), time.time(), {}
+    items, m, t0, seen = json.loads(MAN.read_text(encoding="utf-8")), MongolianASR(device=(sys.argv[2:] or ["cpu"])[0]), time.time(), {}
     for x in sorted(items, key=lambda x: (x["i"], x["voice"], x["conf"])):
         if "heard" not in x and time.time() - t0 < 540:
             same = x["conf"] == "verified" and x["takes"] == 1 and seen.get((x["voice"], x["i"]))

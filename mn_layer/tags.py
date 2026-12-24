@@ -134,6 +134,7 @@ class Segment:
     silence_before_ms: int = 0
     emotion: str = ""  # tag whose reference clip speaks this segment
     sfx: str = ""
+    ends_paragraph: bool = True  # False: the next segment goes on in the same paragraph
 
 
 @dataclass
@@ -188,8 +189,11 @@ def parse_tagged(text: str, engine: str = "omnivoice", emotions: frozenset[str] 
                 seg.instruct.append(mp["instruct"])
             segments.append(seg)
     segments[-1].text += text[pos:]
-    for s in segments:
-        s.text = re.sub(r"\s+", " ", s.text).strip()
+    gap = re.compile(r"\n[^\S\n]*\n\s*")
+    for s, nxt in zip(segments, segments[1:]):
+        s.ends_paragraph = bool(re.search(gap.pattern + r"$", s.text) or gap.match(nxt.text.lstrip(" \t\r")))
+    for s in segments:  # an empty line is a paragraph break and must reach the chunker
+        s.text = "\n\n".join(re.sub(r"\s+", " ", p).strip() for p in gap.split(s.text) if p.strip())
     segments = [s for s in segments if s.text or s.silence_before_ms or s.sfx]
     return ParseResult(segments, warnings, used)
 

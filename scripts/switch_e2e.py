@@ -21,7 +21,7 @@ def used():
     return int(subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout.split()[0])
 
 
-vid = next(v["id"] for v in call("GET", "/api/voices") if v["engine"] == "omnivoice" and v["voice_role"] == "identity")
+vid = next(v["id"] for v in call("GET", "/api/voices") if v["engine"] == "omnivoice" and v["voice_role"] == "identity" and v["kind"] == "donated")  # a cloned voice: it also uses the voice coder, which once leaked 770 MB per load
 call("POST", "/api/engine/unload")
 time.sleep(2)
 start, t0, trace = used(), time.time(), []

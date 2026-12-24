@@ -9,6 +9,7 @@ import hashlib
 import json
 import logging
 import queue
+import re
 import threading
 import time
 from pathlib import Path
@@ -128,7 +129,7 @@ class JobManager:
         segs, changes, warnings = [], [], list(parsed.warnings)
         for s in parsed.segments:
             if s.sfx or language != "mn":  # an effect, or a language our Mongolian rules must not touch
-                segs.append({"text": s.text, "synth": s.text, "speed": s.speed, "instruct": s.instruct, "silence_before_ms": s.silence_before_ms, "emotion": s.emotion, "sfx": s.sfx})
+                segs.append({"text": s.text, "synth": s.text, "speed": s.speed, "instruct": s.instruct, "silence_before_ms": s.silence_before_ms, "emotion": s.emotion, "sfx": s.sfx, "ends_paragraph": s.ends_paragraph})
                 continue
             nr, synth, applied = apply_with_normalizer(d, s.text)
             changes += [c.__dict__ for c in nr.changes] + [{"rule": "dictionary", "original": a, "replacement": b} for a, b in applied]
@@ -136,7 +137,7 @@ class JobManager:
             if engine == "vits_mn":  # knows Cyrillic only: an unknown Latin word is spelled by sound instead of being skipped
                 synth = spell_latin(synth)
             segs.append({"text": s.text, "synth": synth, "speed": s.speed, "instruct": s.instruct,
-                         "silence_before_ms": s.silence_before_ms, "emotion": s.emotion, "sfx": ""})
+                         "silence_before_ms": s.silence_before_ms, "emotion": s.emotion, "sfx": "", "ends_paragraph": s.ends_paragraph})
         normalized = " ".join(s["synth"] for s in segs if s["synth"])
         return {"segments": segs, "normalized": normalized, "changes": changes, "warnings": warnings,
                 "used_tags": parsed.used}
@@ -171,6 +172,8 @@ class JobManager:
                              "instruct": ", ".join(seg["instruct"]) if seg["instruct"] else None,
                              "emotion": seg["emotion"] or None, "status": "pending"})
                 idx += 1
+            if not seg.get("ends_paragraph", True):  # a mark in the middle of a paragraph is not a paragraph break
+                rows[-1]["pause_after_ms"] = int(settings.get("sentence_pause_ms", 250)) if re.search(r"[.!?…][\"')»]*$", seg["synth"]) else 80
         if not rows:
             raise ValueError("Уншиж болох бичвэр үлдсэнгүй (зөвхөн tag байсан уу?)")
         self.db.insert("generations", {

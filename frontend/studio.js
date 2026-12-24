@@ -115,7 +115,7 @@ async function dubProject(id) {
     if (S.route !== "dub" || LS("dubSel") !== id) return;
     p = await api("/api/dub/" + id); const j = p.job_state, run = p.busy || ["queued", "running"].includes(j?.status);
     if (!run || !$("#dbusy")) draw();
-    if (run) { $("#dbusy").textContent = p.busy === "transcribe" ? "Яриаг таньж байна. CPU дээр ажилладаг тул урт видеонд удна…" : p.busy === "translate" ? "Орчуулж байна. CPU дээр мөр бүр хэдэн секунд болно…" : p.busy === "speakers" ? "Яригчдыг хоолойгоор нь ялгаж байна…" : p.busy === "mix" ? "Видеотой нийлүүлж байна…" : `Дуу үүсгэж байна: ${Math.round(j.progress * 100)}%`; $$("#dtr,#dg,#dm,#dsv,#dsp,#dtl").forEach(b => b.disabled = true); setTimeout(poll, 1500); }
+    if (run) { $("#dbusy").textContent = p.busy === "transcribe" ? "Яриаг таньж байна. Урт видеонд удаж болно…" : p.busy === "translate" ? "Орчуулж байна. CPU дээр мөр бүр хэдэн секунд болно…" : p.busy === "speakers" ? "Яригчдыг хоолойгоор нь ялгаж байна…" : p.busy === "mix" ? "Видеотой нийлүүлж байна…" : `Дуу үүсгэж байна: ${Math.round(j.progress * 100)}%`; $$("#dtr,#dg,#dm,#dsv,#dsp,#dtl").forEach(b => b.disabled = true); setTimeout(poll, 1500); }
     else if (j?.status === "failed") toast(j.error, true);
   };
   draw(); poll();

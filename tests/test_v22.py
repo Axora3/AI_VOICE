@@ -93,3 +93,22 @@ def test_the_clearest_take_is_kept_and_a_clear_one_stops_the_search():
     assert best_take(lambda k: k, {0: 0.4, 1: 0.05}.get, 4) == (1, 0.05, 2)
     assert best_take(lambda k: k, lambda w: None, 4) == (0, None, 1) and best_take(lambda k: k, errs.get, 1)[2] == 1
     assert distance("[laughter] Сайн уу!", "сайн уу") == 0 and distance("Сайн уу", "сайн") > 0.3
+
+
+def test_paragraphs_get_the_paragraph_pause_and_marks_do_not(tmp_path):
+    """The tag parser used to join all white space, so an empty line never became a pause."""
+    import sys
+    import types
+    sys.modules.setdefault("soundfile", types.ModuleType("soundfile"))
+    from mn_layer.dictionary import PronunciationDictionary
+    from server.db import DB
+    from server.jobs import JobManager
+    hub = types.SimpleNamespace(get=lambda e: None, set_note=lambda f: None)
+    j = JobManager(DB(tmp_path / "s.db"), hub, tmp_path, PronunciationDictionary(tmp_path / "d.json"))
+    j.paused = True
+    pauses = lambda t: [(c["text"], c["pause_after_ms"]) for c in j.db.q("SELECT text, pause_after_ms FROM chunks WHERE generation_id=? ORDER BY idx", (
+        j.create(text=t, voice={"id": "v", "engine": "omnivoice"}, settings={"sentence_pause_ms": 250, "paragraph_pause_ms": 700}),))]
+    assert pauses("Нэг хоёр.\n\nГурав дөрөв.\nТав зургаа.") == [("Нэг хоёр.", 700), ("Гурав дөрөв. Тав зургаа.", 700)]
+    assert pauses("Тэр [шивнэх] хэллээ.") == [("Тэр", 80), ("хэллээ.", 700)]
+    assert pauses("Тэр хэллээ. [шивнэх] Чимээгүй.\n\n[хэвийн хурд] Дараа нь.") == [("Тэр хэллээ.", 250), ("Чимээгүй.", 700), ("Дараа нь.", 700)]
+    assert pauses("Тэр хэллээ. [завсарлах] Чимээгүй.") == [("Тэр хэллээ.", 850), ("Чимээгүй.", 700)]

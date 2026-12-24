@@ -69,6 +69,11 @@ def spans(w, limit: float = 28.0):
 class MongolianASR:
     def __init__(self, threads: int | None = None, device: str = "cpu"):
         os.environ["HF_HUB_OFFLINE"] = "1"
+        if device == "cuda":  # CTranslate2 needs cuDNN 8; VoiceStudio ships it beside torch's cuDNN 9
+            d = next((Path(p) / "cudnn8_compat/nvidia/cudnn/bin" for p in sys.path if (Path(p) / "cudnn8_compat/nvidia/cudnn/bin").is_dir()), None)
+            if not d:
+                raise RuntimeError("cuDNN 8 алга")
+            os.environ["PATH"] = f"{d}{os.pathsep}{os.environ['PATH']}"
         import ctranslate2
         from transformers import WhisperProcessor
         self.proc = WhisperProcessor.from_pretrained(str(SRC))
@@ -86,6 +91,22 @@ class MongolianASR:
         return self.proc.tokenizer.decode([i for i in r[0].sequences_ids[0] if i < self.eos], skip_special_tokens=True).strip()
 
 
+def open_asr() -> MongolianASR:
+    """On the GPU (about ten times faster) when 2.4 GB of it is free, otherwise on the CPU. Speech that needs the GPU always comes first."""
+    import subprocess
+    if os.environ.get("MVS_ASR_DEVICE") != "cpu":
+        try:
+            r = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=5, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            if int(r.stdout.split()[0]) >= 2400:
+                asr = MongolianASR(device="cuda")
+                import numpy as np
+                asr(np.zeros(SR, np.float32))  # a missing library or full memory shows here, not in the middle of the work
+                return asr
+        except Exception as e:
+            print("GPU not used:", str(e)[:200], file=sys.stderr)
+    return MongolianASR()
+
+
 def load16(path):
     import soundfile as sf
     import torch
@@ -96,7 +117,7 @@ def load16(path):
 
 def main() -> None:
     job = json.loads(sys.stdin.buffer.read().decode("utf-8"))
-    asr, out = MongolianASR(), []
+    asr, out = open_asr(), []
     for p in job["files"]:
         w = load16(p)
         parts = spans(w) if job.get("segments") else [[0, len(w)]]
