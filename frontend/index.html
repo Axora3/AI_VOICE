@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="mn" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MONGOL VOICE STUDIO</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side" id="side" aria-label="Цэс"></aside>
+  <div class="main">
+    <header class="top">
+      <button class="icon-btn" id="collapse" title="Цэс хураах/дэлгэх" aria-label="Цэс хураах"></button>
+      <h1 id="pageTitle">Хоолойн студи</h1>
+      <select id="projectSel" style="width:auto;max-width:200px" aria-label="Төсөл"></select>
+      <span class="sp"></span>
+      <span class="pill" id="engPill"><i class="dot"></i><span>Engine…</span></span>
+      <span class="pill" id="gpuPill"><i class="dot"></i><span>GPU…</span></span>
+      <span class="pill" id="jobPill" hidden><i class="dot warn"></i><span></span></span>
+      <button class="icon-btn" id="themeBtn" title="Өнгө солих" aria-label="Өнгө солих"></button>
+      <button class="icon-btn" id="rightBtn" title="Тохиргооны самбар" aria-label="Тохиргооны самбар"></button>
+    </header>
+    <div class="content">
+      <main class="page" id="page" tabindex="-1"></main>
+      <aside class="right" id="right"><div class="resizer" id="resizer"></div><div id="rightInner"></div></aside>
+    </div>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

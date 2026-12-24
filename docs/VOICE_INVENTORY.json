@@ -1,0 +1,3011 @@
+{
+  "generated": "2026-12-24T19:34:20",
+  "summary": {
+    "total_entries": 72,
+    "verified": 50,
+    "quarantined": 22,
+    "unverified": 0,
+    "unique_verified_identities": 3,
+    "commercial_safe": 0,
+    "note": "Бүх хоолой синтетик (OmniVoice voice design, энэ компьютер дээр үүсгэсэн) — бодит хүний хоолой биш. Model weights CC-BY-NC тул арилжааны хэрэглээ 0. 'verified' = автомат smoke test (ASR CER + яриа мөн эсэх), сонсголын үнэлгээ биш."
+  },
+  "voices": [
+    {
+      "id": "d_em_tsangi__s44",
+      "name_mn": "Эрч хүчтэй эмэгтэй Г",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, young adult, high pitch, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "advertisement",
+        "character",
+        "shorts"
+      ],
+      "categories": [
+        "Эрч хүчтэй",
+        "Зар сурталчилгаа",
+        "Дүрийн хоолой"
+      ],
+      "instruct": "female, young adult, high pitch",
+      "seed": 44,
+      "reference_audio": "voices/d_em_tsangi__s44/reference.wav",
+      "preview_audio": "voices/d_em_tsangi__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 83.5,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 0.1648,
+        "clipped": 0.0,
+        "silence_ratio": 0.04,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0042)"
+        ],
+        "nearest": "design__em_ahmad__s22.wav",
+        "nearest_sim": 0.43,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_mash_ondor__s33",
+      "name_mn": "Маш нарийн эмэгтэй В",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, young adult, very high pitch, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "advertisement"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Эрч хүчтэй"
+      ],
+      "instruct": "female, young adult, very high pitch",
+      "seed": 33,
+      "reference_audio": "voices/d_em_mash_ondor__s33/reference.wav",
+      "preview_audio": "voices/d_em_mash_ondor__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 47.2,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 0.5275,
+        "clipped": 0.0,
+        "silence_ratio": 0.037,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0007)",
+          "CER 53% > 20%"
+        ],
+        "nearest": "design__er_osvor__s22.wav",
+        "nearest_sim": 0.347,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_dund_nam__s11",
+      "name_mn": "Нам хоолойтой эмэгтэй А",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, middle-aged, low pitch, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "audiobook",
+        "narration"
+      ],
+      "categories": [
+        "Өгүүлэгч",
+        "Аудио ном",
+        "Тайван"
+      ],
+      "instruct": "female, middle-aged, low pitch",
+      "seed": 11,
+      "reference_audio": "voices/d_em_dund_nam__s11/reference.wav",
+      "preview_audio": "voices/d_em_dund_nam__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 41.8,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 0.5824,
+        "clipped": 0.0,
+        "silence_ratio": 0.104,
+        "reasons": [
+          "CER 58% > 20%"
+        ],
+        "nearest": "design__er_zaluu__s33.wav",
+        "nearest_sim": 0.418,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_dund__s11",
+      "name_mn": "Дунд насны эмэгтэй А",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, middle-aged, moderate pitch, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "news",
+        "audiobook"
+      ],
+      "categories": [
+        "Мэдээ",
+        "Аудио ном",
+        "Тайван"
+      ],
+      "instruct": "female, middle-aged, moderate pitch",
+      "seed": 11,
+      "reference_audio": "voices/d_em_dund__s11/reference.wav",
+      "preview_audio": "voices/d_em_dund__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 8.8,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 0.9121,
+        "clipped": 0.0,
+        "silence_ratio": 0.041,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0051)",
+          "CER 91% > 20%"
+        ],
+        "nearest": "design__em_tsangi__s11.wav",
+        "nearest_sim": 0.945,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_mash_ondor__s11",
+      "name_mn": "Маш нарийн эмэгтэй А",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, young adult, very high pitch, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "advertisement"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Эрч хүчтэй"
+      ],
+      "instruct": "female, young adult, very high pitch",
+      "seed": 11,
+      "reference_audio": "voices/d_em_mash_ondor__s11/reference.wav",
+      "preview_audio": "voices/d_em_mash_ondor__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 8.8,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 0.9121,
+        "clipped": 0.0,
+        "silence_ratio": 0.119,
+        "reasons": [
+          "CER 91% > 20%"
+        ],
+        "nearest": "design__er_zaluu__s22.wav",
+        "nearest_sim": 0.819,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_osvor__s22",
+      "name_mn": "Өсвөр насны хүү Б",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, teenager, moderate pitch, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "shorts"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Эрч хүчтэй"
+      ],
+      "instruct": "male, teenager, moderate pitch",
+      "seed": 22,
+      "reference_audio": "voices/d_er_osvor__s22/reference.wav",
+      "preview_audio": "voices/d_er_osvor__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 7.7,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 0.9231,
+        "clipped": 0.0,
+        "silence_ratio": 0.048,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0003)",
+          "CER 92% > 20%"
+        ],
+        "nearest": "design__er_zaluu__s11.wav",
+        "nearest_sim": 0.834,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_osvor__s44",
+      "name_mn": "Өсвөр насны хүү Г",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, teenager, moderate pitch, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "shorts"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Эрч хүчтэй"
+      ],
+      "instruct": "male, teenager, moderate pitch",
+      "seed": 44,
+      "reference_audio": "voices/d_er_osvor__s44/reference.wav",
+      "preview_audio": "voices/d_er_osvor__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 6.6,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 0.9341,
+        "clipped": 0.0,
+        "silence_ratio": 0.383,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0001)",
+          "CER 93% > 20%"
+        ],
+        "nearest": "design__er_ondor__s33.wav",
+        "nearest_sim": 0.604,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_osvor__s33",
+      "name_mn": "Өсвөр насны хүү В",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, teenager, moderate pitch, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "shorts"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Эрч хүчтэй"
+      ],
+      "instruct": "male, teenager, moderate pitch",
+      "seed": 33,
+      "reference_audio": "voices/d_er_osvor__s33/reference.wav",
+      "preview_audio": "voices/d_er_osvor__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 5.5,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 0.9451,
+        "clipped": 0.0,
+        "silence_ratio": 0.038,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0010)",
+          "CER 95% > 20%"
+        ],
+        "nearest": "design__er_ondor__s11.wav",
+        "nearest_sim": 0.955,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_zaluu__s44",
+      "name_mn": "Залуу эрэгтэй Г",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, young adult, moderate pitch, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "podcast",
+        "advertisement",
+        "shorts"
+      ],
+      "categories": [
+        "Эрч хүчтэй",
+        "Подкаст",
+        "Зар сурталчилгаа"
+      ],
+      "instruct": "male, young adult, moderate pitch",
+      "seed": 44,
+      "reference_audio": "voices/d_er_zaluu__s44/reference.wav",
+      "preview_audio": "voices/d_er_zaluu__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 4.4,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 0.956,
+        "clipped": 0.0,
+        "silence_ratio": 0.046,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0037)",
+          "CER 96% > 20%"
+        ],
+        "nearest": "design__em_osvor__s11.wav",
+        "nearest_sim": 0.492,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_ondor__s33",
+      "name_mn": "Нарийн хоолойтой эрэгтэй В",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, young adult, high pitch, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character"
+      ],
+      "categories": [
+        "Дүрийн хоолой"
+      ],
+      "instruct": "male, young adult, high pitch",
+      "seed": 33,
+      "reference_audio": "voices/d_er_ondor__s33/reference.wav",
+      "preview_audio": "voices/d_er_ondor__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 3.3,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 0.967,
+        "clipped": 0.0,
+        "silence_ratio": 0.039,
+        "reasons": [
+          "CER 97% > 20%"
+        ],
+        "nearest": "design__em_osvor__s11.wav",
+        "nearest_sim": 0.881,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_ondor__s44",
+      "name_mn": "Нарийн хоолойтой эрэгтэй Г",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, young adult, high pitch, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character"
+      ],
+      "categories": [
+        "Дүрийн хоолой"
+      ],
+      "instruct": "male, young adult, high pitch",
+      "seed": 44,
+      "reference_audio": "voices/d_er_ondor__s44/reference.wav",
+      "preview_audio": "voices/d_er_ondor__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 2.2,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 0.978,
+        "clipped": 0.0,
+        "silence_ratio": 0.04,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0009)",
+          "CER 98% > 20%"
+        ],
+        "nearest": "design__em_osvor__s11.wav",
+        "nearest_sim": 0.418,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_osvor__s11",
+      "name_mn": "Өсвөр насны охин А",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, teenager, high pitch, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "shorts"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Эрч хүчтэй"
+      ],
+      "instruct": "female, teenager, high pitch",
+      "seed": 11,
+      "reference_audio": "voices/d_em_osvor__s11/reference.wav",
+      "preview_audio": "voices/d_em_osvor__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 1.1,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 0.989,
+        "clipped": 0.0,
+        "silence_ratio": 0.051,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0075)",
+          "CER 99% > 20%"
+        ],
+        "nearest": "design__er_ondor__s33.wav",
+        "nearest_sim": 0.881,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_ondor__s11",
+      "name_mn": "Нарийн хоолойтой эрэгтэй А",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, young adult, high pitch, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character"
+      ],
+      "categories": [
+        "Дүрийн хоолой"
+      ],
+      "instruct": "male, young adult, high pitch",
+      "seed": 11,
+      "reference_audio": "voices/d_er_ondor__s11/reference.wav",
+      "preview_audio": "voices/d_er_ondor__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 1.1,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 0.989,
+        "clipped": 0.0,
+        "silence_ratio": 0.064,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0021)",
+          "CER 99% > 20%"
+        ],
+        "nearest": "design__em_tsangi__s11.wav",
+        "nearest_sim": 0.973,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_dund__s11",
+      "name_mn": "Дунд насны эрэгтэй А",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, middle-aged, moderate pitch, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "news",
+        "education",
+        "narration"
+      ],
+      "categories": [
+        "Өгүүлэгч",
+        "Мэдээ",
+        "Сургалт"
+      ],
+      "instruct": "male, middle-aged, moderate pitch",
+      "seed": 11,
+      "reference_audio": "voices/d_er_dund__s11/reference.wav",
+      "preview_audio": "voices/d_er_dund__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 0.0,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 1.0,
+        "clipped": 0.0,
+        "silence_ratio": 0.039,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0003)",
+          "CER 100% > 20%"
+        ],
+        "nearest": "design__em_dund__s11.wav",
+        "nearest_sim": 0.899,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_zaluu__s11",
+      "name_mn": "Залуу эрэгтэй А",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, young adult, moderate pitch, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "podcast",
+        "advertisement",
+        "shorts"
+      ],
+      "categories": [
+        "Эрч хүчтэй",
+        "Подкаст",
+        "Зар сурталчилгаа"
+      ],
+      "instruct": "male, young adult, moderate pitch",
+      "seed": 11,
+      "reference_audio": "voices/d_er_zaluu__s11/reference.wav",
+      "preview_audio": "voices/d_er_zaluu__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 0.0,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 1.0,
+        "clipped": 0.0,
+        "silence_ratio": 0.036,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0002)",
+          "CER 100% > 20%"
+        ],
+        "nearest": "design__em_tsangi__s11.wav",
+        "nearest_sim": 0.953,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_zaluu__s22",
+      "name_mn": "Залуу эрэгтэй Б",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, young adult, moderate pitch, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "podcast",
+        "advertisement",
+        "shorts"
+      ],
+      "categories": [
+        "Эрч хүчтэй",
+        "Подкаст",
+        "Зар сурталчилгаа"
+      ],
+      "instruct": "male, young adult, moderate pitch",
+      "seed": 22,
+      "reference_audio": "voices/d_er_zaluu__s22/reference.wav",
+      "preview_audio": "voices/d_er_zaluu__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 0.0,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 1.0,
+        "clipped": 0.0,
+        "silence_ratio": 0.042,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0007)",
+          "CER 100% > 20%"
+        ],
+        "nearest": "design__er_ondor__s11.wav",
+        "nearest_sim": 0.963,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_tsangi__s11",
+      "name_mn": "Эрч хүчтэй эмэгтэй А",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, young adult, high pitch, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "advertisement",
+        "character",
+        "shorts"
+      ],
+      "categories": [
+        "Эрч хүчтэй",
+        "Зар сурталчилгаа",
+        "Дүрийн хоолой"
+      ],
+      "instruct": "female, young adult, high pitch",
+      "seed": 11,
+      "reference_audio": "voices/d_em_tsangi__s11/reference.wav",
+      "preview_audio": "voices/d_em_tsangi__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 0.0,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 1.0,
+        "clipped": 0.0,
+        "silence_ratio": 0.04,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0004)",
+          "CER 100% > 20%"
+        ],
+        "nearest": "design__er_ondor__s11.wav",
+        "nearest_sim": 0.973,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_tsangi__s22",
+      "name_mn": "Эрч хүчтэй эмэгтэй Б",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, young adult, high pitch, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "advertisement",
+        "character",
+        "shorts"
+      ],
+      "categories": [
+        "Эрч хүчтэй",
+        "Зар сурталчилгаа",
+        "Дүрийн хоолой"
+      ],
+      "instruct": "female, young adult, high pitch",
+      "seed": 22,
+      "reference_audio": "voices/d_em_tsangi__s22/reference.wav",
+      "preview_audio": "voices/d_em_tsangi__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 0.0,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 1.0,
+        "clipped": 0.0,
+        "silence_ratio": 0.066,
+        "reasons": [
+          "CER 100% > 20%"
+        ],
+        "nearest": "design__em_mash_ondor__s11.wav",
+        "nearest_sim": 0.703,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_osvor__s11",
+      "name_mn": "Өсвөр насны хүү А",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, teenager, moderate pitch, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "shorts"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Эрч хүчтэй"
+      ],
+      "instruct": "male, teenager, moderate pitch",
+      "seed": 11,
+      "reference_audio": "voices/d_er_osvor__s11/reference.wav",
+      "preview_audio": "voices/d_er_osvor__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 0.0,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 1.0,
+        "clipped": 0.0,
+        "silence_ratio": 0.147,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0012)",
+          "CER 100% > 20%"
+        ],
+        "nearest": "design__er_ondor__s22.wav",
+        "nearest_sim": 0.838,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_ondor__s22",
+      "name_mn": "Нарийн хоолойтой эрэгтэй Б",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, young adult, high pitch, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character"
+      ],
+      "categories": [
+        "Дүрийн хоолой"
+      ],
+      "instruct": "male, young adult, high pitch",
+      "seed": 22,
+      "reference_audio": "voices/d_er_ondor__s22/reference.wav",
+      "preview_audio": "voices/d_er_ondor__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 0.0,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 1.0,
+        "clipped": 0.0,
+        "silence_ratio": 0.043,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0013)",
+          "CER 100% > 20%"
+        ],
+        "nearest": "design__em_mash_ondor__s22.wav",
+        "nearest_sim": 0.954,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_mash_ondor__s22",
+      "name_mn": "Маш нарийн эмэгтэй Б",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, young adult, very high pitch, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "advertisement"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Эрч хүчтэй"
+      ],
+      "instruct": "female, young adult, very high pitch",
+      "seed": 22,
+      "reference_audio": "voices/d_em_mash_ondor__s22/reference.wav",
+      "preview_audio": "voices/d_em_mash_ondor__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 0.0,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 1.0,
+        "clipped": 0.0,
+        "silence_ratio": 0.048,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0003)",
+          "CER 100% > 20%"
+        ],
+        "nearest": "design__er_ondor__s22.wav",
+        "nearest_sim": 0.954,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_mash_ondor__s44",
+      "name_mn": "Маш нарийн эмэгтэй Г",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, young adult, very high pitch, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "advertisement"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Эрч хүчтэй"
+      ],
+      "instruct": "female, young adult, very high pitch",
+      "seed": 44,
+      "reference_audio": "voices/d_em_mash_ondor__s44/reference.wav",
+      "preview_audio": "voices/d_em_mash_ondor__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 0.0,
+      "verification_status": "quarantined",
+      "gate": {
+        "cer_norm": 1.0,
+        "clipped": 0.0,
+        "silence_ratio": 0.038,
+        "reasons": [
+          "яриа биш дохио (zcr=0.0002)",
+          "CER 100% > 20%"
+        ],
+        "nearest": "design__er_ondor__s22.wav",
+        "nearest_sim": 0.906,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_ahmad__s11",
+      "name_mn": "Ахмад эрэгтэй А",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, elderly, low pitch, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "fairy_tale",
+        "calm_storytelling"
+      ],
+      "categories": [
+        "Үлгэр",
+        "Тайван",
+        "Гүн хоолой"
+      ],
+      "instruct": "male, elderly, low pitch",
+      "seed": 11,
+      "reference_audio": "voices/d_er_ahmad__s11/reference.wav",
+      "preview_audio": "voices/d_er_ahmad__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 98.9,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.011,
+        "clipped": 0.0,
+        "silence_ratio": 0.308,
+        "reasons": [],
+        "nearest": "design__er_dund__s44.wav",
+        "nearest_sim": 0.664,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_dund__s33",
+      "name_mn": "Дунд насны эрэгтэй В",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, middle-aged, moderate pitch, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "news",
+        "education",
+        "narration"
+      ],
+      "categories": [
+        "Өгүүлэгч",
+        "Мэдээ",
+        "Сургалт"
+      ],
+      "instruct": "male, middle-aged, moderate pitch",
+      "seed": 33,
+      "reference_audio": "voices/d_er_dund__s33/reference.wav",
+      "preview_audio": "voices/d_er_dund__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 98.9,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.011,
+        "clipped": 0.0,
+        "silence_ratio": 0.433,
+        "reasons": [],
+        "nearest": "design__er_guun__s33.wav",
+        "nearest_sim": 0.762,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_guun__s11",
+      "name_mn": "Гүн эрэгтэй өгүүлэгч А",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, middle-aged, low pitch, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "narration",
+        "audiobook",
+        "manhwa_recap"
+      ],
+      "categories": [
+        "Өгүүлэгч",
+        "Аудио ном",
+        "Нууцлаг",
+        "Гүн хоолой"
+      ],
+      "instruct": "male, middle-aged, low pitch",
+      "seed": 11,
+      "reference_audio": "voices/d_er_guun__s11/reference.wav",
+      "preview_audio": "voices/d_er_guun__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 96.7,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.033,
+        "clipped": 0.0,
+        "silence_ratio": 0.398,
+        "reasons": [],
+        "nearest": "design__er_ahmad__s22.wav",
+        "nearest_sim": 0.811,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_ahmad__s22",
+      "name_mn": "Ахмад эрэгтэй Б",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, elderly, low pitch, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "fairy_tale",
+        "calm_storytelling"
+      ],
+      "categories": [
+        "Үлгэр",
+        "Тайван",
+        "Гүн хоолой"
+      ],
+      "instruct": "male, elderly, low pitch",
+      "seed": 22,
+      "reference_audio": "voices/d_er_ahmad__s22/reference.wav",
+      "preview_audio": "voices/d_er_ahmad__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 96.7,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.033,
+        "clipped": 0.0,
+        "silence_ratio": 0.344,
+        "reasons": [],
+        "nearest": "design__er_guun__s11.wav",
+        "nearest_sim": 0.811,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_mash_nam__s11",
+      "name_mn": "Маш бүдүүн эрэгтэй А",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, middle-aged, very low pitch, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "manhwa_recap",
+        "narration"
+      ],
+      "categories": [
+        "Гүн хоолой",
+        "Нууцлаг",
+        "Өгүүлэгч"
+      ],
+      "instruct": "male, middle-aged, very low pitch",
+      "seed": 11,
+      "reference_audio": "voices/d_er_mash_nam__s11/reference.wav",
+      "preview_audio": "voices/d_er_mash_nam__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 96.7,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.033,
+        "clipped": 0.0,
+        "silence_ratio": 0.394,
+        "reasons": [],
+        "nearest": "design__er_dund__s44.wav",
+        "nearest_sim": 0.531,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_mash_nam__s22",
+      "name_mn": "Маш бүдүүн эрэгтэй Б",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, middle-aged, very low pitch, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "manhwa_recap",
+        "narration"
+      ],
+      "categories": [
+        "Гүн хоолой",
+        "Нууцлаг",
+        "Өгүүлэгч"
+      ],
+      "instruct": "male, middle-aged, very low pitch",
+      "seed": 22,
+      "reference_audio": "voices/d_er_mash_nam__s22/reference.wav",
+      "preview_audio": "voices/d_er_mash_nam__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 96.7,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.033,
+        "clipped": 0.0,
+        "silence_ratio": 0.402,
+        "reasons": [],
+        "nearest": "design__er_mash_nam__s44.wav",
+        "nearest_sim": 0.786,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_ahmad__s11",
+      "name_mn": "Ахмад эмэгтэй А",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, elderly, low pitch, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "fairy_tale",
+        "calm_storytelling"
+      ],
+      "categories": [
+        "Үлгэр",
+        "Тайван"
+      ],
+      "instruct": "female, elderly, low pitch",
+      "seed": 11,
+      "reference_audio": "voices/d_em_ahmad__s11/reference.wav",
+      "preview_audio": "voices/d_em_ahmad__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 96.7,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.033,
+        "clipped": 0.0,
+        "silence_ratio": 0.349,
+        "reasons": [],
+        "nearest": "design__em_zuuulun__s11.wav",
+        "nearest_sim": 0.819,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_ahmad__s22",
+      "name_mn": "Ахмад эмэгтэй Б",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, elderly, low pitch, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "fairy_tale",
+        "calm_storytelling"
+      ],
+      "categories": [
+        "Үлгэр",
+        "Тайван"
+      ],
+      "instruct": "female, elderly, low pitch",
+      "seed": 22,
+      "reference_audio": "voices/d_em_ahmad__s22/reference.wav",
+      "preview_audio": "voices/d_em_ahmad__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 96.7,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.033,
+        "clipped": 0.0,
+        "silence_ratio": 0.387,
+        "reasons": [],
+        "nearest": "design__em_tsangi__s33.wav",
+        "nearest_sim": 0.826,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_guun__s33",
+      "name_mn": "Гүн эрэгтэй өгүүлэгч В",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, middle-aged, low pitch, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "narration",
+        "audiobook",
+        "manhwa_recap"
+      ],
+      "categories": [
+        "Өгүүлэгч",
+        "Аудио ном",
+        "Нууцлаг",
+        "Гүн хоолой"
+      ],
+      "instruct": "male, middle-aged, low pitch",
+      "seed": 33,
+      "reference_audio": "voices/d_er_guun__s33/reference.wav",
+      "preview_audio": "voices/d_er_guun__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 96.7,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.033,
+        "clipped": 0.0,
+        "silence_ratio": 0.325,
+        "reasons": [],
+        "nearest": "design__er_dund__s33.wav",
+        "nearest_sim": 0.762,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_guun__s44",
+      "name_mn": "Гүн эрэгтэй өгүүлэгч Г",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, middle-aged, low pitch, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "narration",
+        "audiobook",
+        "manhwa_recap"
+      ],
+      "categories": [
+        "Өгүүлэгч",
+        "Аудио ном",
+        "Нууцлаг",
+        "Гүн хоолой"
+      ],
+      "instruct": "male, middle-aged, low pitch",
+      "seed": 44,
+      "reference_audio": "voices/d_er_guun__s44/reference.wav",
+      "preview_audio": "voices/d_er_guun__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 96.7,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.033,
+        "clipped": 0.0,
+        "silence_ratio": 0.369,
+        "reasons": [],
+        "nearest": "design__er_guun__s22.wav",
+        "nearest_sim": 0.761,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_osvor__s44",
+      "name_mn": "Өсвөр насны охин Г",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, teenager, high pitch, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "shorts"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Эрч хүчтэй"
+      ],
+      "instruct": "female, teenager, high pitch",
+      "seed": 44,
+      "reference_audio": "voices/d_em_osvor__s44/reference.wav",
+      "preview_audio": "voices/d_em_osvor__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 96.7,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.033,
+        "clipped": 0.0,
+        "silence_ratio": 0.389,
+        "reasons": [],
+        "nearest": "design__em_osvor__s22.wav",
+        "nearest_sim": 0.769,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_mash_nam__s33",
+      "name_mn": "Маш бүдүүн эрэгтэй В",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, middle-aged, very low pitch, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "manhwa_recap",
+        "narration"
+      ],
+      "categories": [
+        "Гүн хоолой",
+        "Нууцлаг",
+        "Өгүүлэгч"
+      ],
+      "instruct": "male, middle-aged, very low pitch",
+      "seed": 33,
+      "reference_audio": "voices/d_er_mash_nam__s33/reference.wav",
+      "preview_audio": "voices/d_er_mash_nam__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 96.7,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.033,
+        "clipped": 0.0,
+        "silence_ratio": 0.362,
+        "reasons": [],
+        "nearest": "design__er_huuhed__s44.wav",
+        "nearest_sim": 0.631,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_mash_nam__s44",
+      "name_mn": "Маш бүдүүн эрэгтэй Г",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, middle-aged, very low pitch, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "manhwa_recap",
+        "narration"
+      ],
+      "categories": [
+        "Гүн хоолой",
+        "Нууцлаг",
+        "Өгүүлэгч"
+      ],
+      "instruct": "male, middle-aged, very low pitch",
+      "seed": 44,
+      "reference_audio": "voices/d_er_mash_nam__s44/reference.wav",
+      "preview_audio": "voices/d_er_mash_nam__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 96.7,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.033,
+        "clipped": 0.0,
+        "silence_ratio": 0.389,
+        "reasons": [],
+        "nearest": "design__er_mash_nam__s22.wav",
+        "nearest_sim": 0.786,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_huuhed__s22",
+      "name_mn": "Хүү (хүүхэд) Б",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, child, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "fairy_tale"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Үлгэр"
+      ],
+      "instruct": "male, child",
+      "seed": 22,
+      "reference_audio": "voices/d_er_huuhed__s22/reference.wav",
+      "preview_audio": "voices/d_er_huuhed__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 95.6,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.044,
+        "clipped": 0.0,
+        "silence_ratio": 0.365,
+        "reasons": [],
+        "nearest": "design__er_huuhed__s44.wav",
+        "nearest_sim": 0.837,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_ahmad__s44",
+      "name_mn": "Ахмад эрэгтэй Г",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, elderly, low pitch, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "fairy_tale",
+        "calm_storytelling"
+      ],
+      "categories": [
+        "Үлгэр",
+        "Тайван",
+        "Гүн хоолой"
+      ],
+      "instruct": "male, elderly, low pitch",
+      "seed": 44,
+      "reference_audio": "voices/d_er_ahmad__s44/reference.wav",
+      "preview_audio": "voices/d_er_ahmad__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 95.6,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.044,
+        "clipped": 0.0,
+        "silence_ratio": 0.359,
+        "reasons": [],
+        "nearest": "design__er_ahmad__s22.wav",
+        "nearest_sim": 0.724,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_guun__s22",
+      "name_mn": "Гүн эрэгтэй өгүүлэгч Б",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, middle-aged, low pitch, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "narration",
+        "audiobook",
+        "manhwa_recap"
+      ],
+      "categories": [
+        "Өгүүлэгч",
+        "Аудио ном",
+        "Нууцлаг",
+        "Гүн хоолой"
+      ],
+      "instruct": "male, middle-aged, low pitch",
+      "seed": 22,
+      "reference_audio": "voices/d_er_guun__s22/reference.wav",
+      "preview_audio": "voices/d_er_guun__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 94.5,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0549,
+        "clipped": 0.0,
+        "silence_ratio": 0.245,
+        "reasons": [],
+        "nearest": "design__er_guun__s44.wav",
+        "nearest_sim": 0.761,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_huuhed__s11",
+      "name_mn": "Хүү (хүүхэд) А",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, child, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "fairy_tale"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Үлгэр"
+      ],
+      "instruct": "male, child",
+      "seed": 11,
+      "reference_audio": "voices/d_er_huuhed__s11/reference.wav",
+      "preview_audio": "voices/d_er_huuhed__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 94.5,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0549,
+        "clipped": 0.0,
+        "silence_ratio": 0.358,
+        "reasons": [],
+        "nearest": "design__er_huuhed__s44.wav",
+        "nearest_sim": 0.754,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_dund_nam__s22",
+      "name_mn": "Нам хоолойтой эмэгтэй Б",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, middle-aged, low pitch, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "audiobook",
+        "narration"
+      ],
+      "categories": [
+        "Өгүүлэгч",
+        "Аудио ном",
+        "Тайван"
+      ],
+      "instruct": "female, middle-aged, low pitch",
+      "seed": 22,
+      "reference_audio": "voices/d_em_dund_nam__s22/reference.wav",
+      "preview_audio": "voices/d_em_dund_nam__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 94.5,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0549,
+        "clipped": 0.0,
+        "silence_ratio": 0.376,
+        "reasons": [],
+        "nearest": "design__em_zuuulun__s44.wav",
+        "nearest_sim": 0.828,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_ahmad_ondor__s22",
+      "name_mn": "Ахмад эрэгтэй (өндөр) Б",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, elderly, moderate pitch, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "fairy_tale",
+        "narration"
+      ],
+      "categories": [
+        "Үлгэр",
+        "Өгүүлэгч"
+      ],
+      "instruct": "male, elderly, moderate pitch",
+      "seed": 22,
+      "reference_audio": "voices/d_er_ahmad_ondor__s22/reference.wav",
+      "preview_audio": "voices/d_er_ahmad_ondor__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 94.5,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0549,
+        "clipped": 0.0,
+        "silence_ratio": 0.343,
+        "reasons": [],
+        "nearest": "design__er_ahmad__s33.wav",
+        "nearest_sim": 0.769,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_dund__s44",
+      "name_mn": "Дунд насны эрэгтэй Г",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, middle-aged, moderate pitch, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "news",
+        "education",
+        "narration"
+      ],
+      "categories": [
+        "Өгүүлэгч",
+        "Мэдээ",
+        "Сургалт"
+      ],
+      "instruct": "male, middle-aged, moderate pitch",
+      "seed": 44,
+      "reference_audio": "voices/d_er_dund__s44/reference.wav",
+      "preview_audio": "voices/d_er_dund__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 94.5,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0549,
+        "clipped": 0.0,
+        "silence_ratio": 0.376,
+        "reasons": [],
+        "nearest": "design__er_ahmad_ondor__s11.wav",
+        "nearest_sim": 0.837,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_dund__s44",
+      "name_mn": "Дунд насны эмэгтэй Г",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, middle-aged, moderate pitch, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "news",
+        "audiobook"
+      ],
+      "categories": [
+        "Мэдээ",
+        "Аудио ном",
+        "Тайван"
+      ],
+      "instruct": "female, middle-aged, moderate pitch",
+      "seed": 44,
+      "reference_audio": "voices/d_em_dund__s44/reference.wav",
+      "preview_audio": "voices/d_em_dund__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 94.5,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0549,
+        "clipped": 0.0,
+        "silence_ratio": 0.407,
+        "reasons": [],
+        "nearest": "design__em_zaluu__s22.wav",
+        "nearest_sim": 0.842,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_huuhed__s33",
+      "name_mn": "Хүү (хүүхэд) В",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, child, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "fairy_tale"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Үлгэр"
+      ],
+      "instruct": "male, child",
+      "seed": 33,
+      "reference_audio": "voices/d_er_huuhed__s33/reference.wav",
+      "preview_audio": "voices/d_er_huuhed__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 94.5,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0549,
+        "clipped": 0.0,
+        "silence_ratio": 0.353,
+        "reasons": [],
+        "nearest": "design__er_huuhed__s44.wav",
+        "nearest_sim": 0.831,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_huuhed__s44",
+      "name_mn": "Охин (хүүхэд) Г",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, child, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "fairy_tale"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Үлгэр"
+      ],
+      "instruct": "female, child",
+      "seed": 44,
+      "reference_audio": "voices/d_em_huuhed__s44/reference.wav",
+      "preview_audio": "voices/d_em_huuhed__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 94.5,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0549,
+        "clipped": 0.0,
+        "silence_ratio": 0.384,
+        "reasons": [],
+        "nearest": "design__em_huuhed__s22.wav",
+        "nearest_sim": 0.852,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_ahmad_ondor__s33",
+      "name_mn": "Ахмад эрэгтэй (өндөр) В",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, elderly, moderate pitch, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "fairy_tale",
+        "narration"
+      ],
+      "categories": [
+        "Үлгэр",
+        "Өгүүлэгч"
+      ],
+      "instruct": "male, elderly, moderate pitch",
+      "seed": 33,
+      "reference_audio": "voices/d_er_ahmad_ondor__s33/reference.wav",
+      "preview_audio": "voices/d_er_ahmad_ondor__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 94.5,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0549,
+        "clipped": 0.0,
+        "silence_ratio": 0.411,
+        "reasons": [],
+        "nearest": "design__er_ahmad_ondor__s44.wav",
+        "nearest_sim": 0.754,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_ahmad_ondor__s44",
+      "name_mn": "Ахмад эрэгтэй (өндөр) Г",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, elderly, moderate pitch, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "fairy_tale",
+        "narration"
+      ],
+      "categories": [
+        "Үлгэр",
+        "Өгүүлэгч"
+      ],
+      "instruct": "male, elderly, moderate pitch",
+      "seed": 44,
+      "reference_audio": "voices/d_er_ahmad_ondor__s44/reference.wav",
+      "preview_audio": "voices/d_er_ahmad_ondor__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 94.5,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0549,
+        "clipped": 0.0,
+        "silence_ratio": 0.402,
+        "reasons": [],
+        "nearest": "design__er_ahmad_ondor__s33.wav",
+        "nearest_sim": 0.754,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_zaluu__s22",
+      "name_mn": "Залуу эмэгтэй Б",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, young adult, moderate pitch, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "podcast",
+        "education",
+        "narration"
+      ],
+      "categories": [
+        "Өгүүлэгч",
+        "Подкаст",
+        "Сургалт"
+      ],
+      "instruct": "female, young adult, moderate pitch",
+      "seed": 22,
+      "reference_audio": "voices/d_em_zaluu__s22/reference.wav",
+      "preview_audio": "voices/d_em_zaluu__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 93.4,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0659,
+        "clipped": 0.0,
+        "silence_ratio": 0.419,
+        "reasons": [],
+        "nearest": "design__em_zaluu__s11.wav",
+        "nearest_sim": 0.862,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_huuhed__s11",
+      "name_mn": "Охин (хүүхэд) А",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, child, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "fairy_tale"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Үлгэр"
+      ],
+      "instruct": "female, child",
+      "seed": 11,
+      "reference_audio": "voices/d_em_huuhed__s11/reference.wav",
+      "preview_audio": "voices/d_em_huuhed__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 93.4,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0659,
+        "clipped": 0.0,
+        "silence_ratio": 0.35,
+        "reasons": [],
+        "nearest": "design__em_huuhed__s22.wav",
+        "nearest_sim": 0.878,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_ahmad__s33",
+      "name_mn": "Ахмад эрэгтэй В",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, elderly, low pitch, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "fairy_tale",
+        "calm_storytelling"
+      ],
+      "categories": [
+        "Үлгэр",
+        "Тайван",
+        "Гүн хоолой"
+      ],
+      "instruct": "male, elderly, low pitch",
+      "seed": 33,
+      "reference_audio": "voices/d_er_ahmad__s33/reference.wav",
+      "preview_audio": "voices/d_er_ahmad__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 93.4,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0659,
+        "clipped": 0.0,
+        "silence_ratio": 0.395,
+        "reasons": [],
+        "nearest": "design__er_ahmad_ondor__s22.wav",
+        "nearest_sim": 0.769,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_zaluu__s44",
+      "name_mn": "Залуу эмэгтэй Г",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, young adult, moderate pitch, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "podcast",
+        "education",
+        "narration"
+      ],
+      "categories": [
+        "Өгүүлэгч",
+        "Подкаст",
+        "Сургалт"
+      ],
+      "instruct": "female, young adult, moderate pitch",
+      "seed": 44,
+      "reference_audio": "voices/d_em_zaluu__s44/reference.wav",
+      "preview_audio": "voices/d_em_zaluu__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 93.4,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0659,
+        "clipped": 0.0,
+        "silence_ratio": 0.436,
+        "reasons": [],
+        "nearest": "design__em_dund__s22.wav",
+        "nearest_sim": 0.829,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_dund__s33",
+      "name_mn": "Дунд насны эмэгтэй В",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, middle-aged, moderate pitch, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "news",
+        "audiobook"
+      ],
+      "categories": [
+        "Мэдээ",
+        "Аудио ном",
+        "Тайван"
+      ],
+      "instruct": "female, middle-aged, moderate pitch",
+      "seed": 33,
+      "reference_audio": "voices/d_em_dund__s33/reference.wav",
+      "preview_audio": "voices/d_em_dund__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 93.4,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0659,
+        "clipped": 0.0,
+        "silence_ratio": 0.343,
+        "reasons": [],
+        "nearest": "design__em_zaluu__s33.wav",
+        "nearest_sim": 0.842,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_tsangi__s33",
+      "name_mn": "Эрч хүчтэй эмэгтэй В",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, young adult, high pitch, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "advertisement",
+        "character",
+        "shorts"
+      ],
+      "categories": [
+        "Эрч хүчтэй",
+        "Зар сурталчилгаа",
+        "Дүрийн хоолой"
+      ],
+      "instruct": "female, young adult, high pitch",
+      "seed": 33,
+      "reference_audio": "voices/d_em_tsangi__s33/reference.wav",
+      "preview_audio": "voices/d_em_tsangi__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 93.4,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0659,
+        "clipped": 0.0,
+        "silence_ratio": 0.398,
+        "reasons": [],
+        "nearest": "design__em_zaluu__s11.wav",
+        "nearest_sim": 0.84,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_zuuulun__s44",
+      "name_mn": "Зөөлөн эмэгтэй Г",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, young adult, low pitch, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "fairy_tale",
+        "calm_storytelling"
+      ],
+      "categories": [
+        "Зөөлөн хоолой",
+        "Үлгэр",
+        "Тайван"
+      ],
+      "instruct": "female, young adult, low pitch",
+      "seed": 44,
+      "reference_audio": "voices/d_em_zuuulun__s44/reference.wav",
+      "preview_audio": "voices/d_em_zuuulun__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 92.3,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0769,
+        "clipped": 0.0,
+        "silence_ratio": 0.361,
+        "reasons": [],
+        "nearest": "design__em_dund_nam__s22.wav",
+        "nearest_sim": 0.828,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_huuhed__s33",
+      "name_mn": "Охин (хүүхэд) В",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, child, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "fairy_tale"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Үлгэр"
+      ],
+      "instruct": "female, child",
+      "seed": 33,
+      "reference_audio": "voices/d_em_huuhed__s33/reference.wav",
+      "preview_audio": "voices/d_em_huuhed__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 92.3,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0769,
+        "clipped": 0.0,
+        "silence_ratio": 0.445,
+        "reasons": [],
+        "nearest": "design__em_huuhed__s44.wav",
+        "nearest_sim": 0.758,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_osvor__s33",
+      "name_mn": "Өсвөр насны охин В",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, teenager, high pitch, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "shorts"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Эрч хүчтэй"
+      ],
+      "instruct": "female, teenager, high pitch",
+      "seed": 33,
+      "reference_audio": "voices/d_em_osvor__s33/reference.wav",
+      "preview_audio": "voices/d_em_osvor__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 92.3,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0769,
+        "clipped": 0.0,
+        "silence_ratio": 0.394,
+        "reasons": [],
+        "nearest": "design__em_osvor__s44.wav",
+        "nearest_sim": 0.751,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_ahmad__s44",
+      "name_mn": "Ахмад эмэгтэй Г",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, elderly, low pitch, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "fairy_tale",
+        "calm_storytelling"
+      ],
+      "categories": [
+        "Үлгэр",
+        "Тайван"
+      ],
+      "instruct": "female, elderly, low pitch",
+      "seed": 44,
+      "reference_audio": "voices/d_em_ahmad__s44/reference.wav",
+      "preview_audio": "voices/d_em_ahmad__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 92.3,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0769,
+        "clipped": 0.0,
+        "silence_ratio": 0.084,
+        "reasons": [],
+        "nearest": "design__em_ahmad__s22.wav",
+        "nearest_sim": 0.747,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_dund_nam__s44",
+      "name_mn": "Нам хоолойтой эмэгтэй Г",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, middle-aged, low pitch, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "audiobook",
+        "narration"
+      ],
+      "categories": [
+        "Өгүүлэгч",
+        "Аудио ном",
+        "Тайван"
+      ],
+      "instruct": "female, middle-aged, low pitch",
+      "seed": 44,
+      "reference_audio": "voices/d_em_dund_nam__s44/reference.wav",
+      "preview_audio": "voices/d_em_dund_nam__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 92.3,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0769,
+        "clipped": 0.0,
+        "silence_ratio": 0.072,
+        "reasons": [],
+        "nearest": "design__em_ahmad__s33.wav",
+        "nearest_sim": 0.756,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_zaluu__s11",
+      "name_mn": "Залуу эмэгтэй А",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, young adult, moderate pitch, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "podcast",
+        "education",
+        "narration"
+      ],
+      "categories": [
+        "Өгүүлэгч",
+        "Подкаст",
+        "Сургалт"
+      ],
+      "instruct": "female, young adult, moderate pitch",
+      "seed": 11,
+      "reference_audio": "voices/d_em_zaluu__s11/reference.wav",
+      "preview_audio": "voices/d_em_zaluu__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 91.2,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0879,
+        "clipped": 0.0,
+        "silence_ratio": 0.36,
+        "reasons": [],
+        "nearest": "design__em_zaluu__s22.wav",
+        "nearest_sim": 0.862,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_dund__s22",
+      "name_mn": "Дунд насны эмэгтэй Б",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, middle-aged, moderate pitch, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "news",
+        "audiobook"
+      ],
+      "categories": [
+        "Мэдээ",
+        "Аудио ном",
+        "Тайван"
+      ],
+      "instruct": "female, middle-aged, moderate pitch",
+      "seed": 22,
+      "reference_audio": "voices/d_em_dund__s22/reference.wav",
+      "preview_audio": "voices/d_em_dund__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 90.1,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0989,
+        "clipped": 0.0,
+        "silence_ratio": 0.39,
+        "reasons": [],
+        "nearest": "design__em_zaluu__s22.wav",
+        "nearest_sim": 0.859,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_zuuulun__s22",
+      "name_mn": "Зөөлөн эмэгтэй Б",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, young adult, low pitch, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "fairy_tale",
+        "calm_storytelling"
+      ],
+      "categories": [
+        "Зөөлөн хоолой",
+        "Үлгэр",
+        "Тайван"
+      ],
+      "instruct": "female, young adult, low pitch",
+      "seed": 22,
+      "reference_audio": "voices/d_em_zuuulun__s22/reference.wav",
+      "preview_audio": "voices/d_em_zuuulun__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 90.1,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0989,
+        "clipped": 0.0,
+        "silence_ratio": 0.454,
+        "reasons": [],
+        "nearest": "design__em_zuuulun__s44.wav",
+        "nearest_sim": 0.744,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_ahmad_ondor__s11",
+      "name_mn": "Ахмад эрэгтэй (өндөр) А",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, elderly, moderate pitch, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "fairy_tale",
+        "narration"
+      ],
+      "categories": [
+        "Үлгэр",
+        "Өгүүлэгч"
+      ],
+      "instruct": "male, elderly, moderate pitch",
+      "seed": 11,
+      "reference_audio": "voices/d_er_ahmad_ondor__s11/reference.wav",
+      "preview_audio": "voices/d_er_ahmad_ondor__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 90.1,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0989,
+        "clipped": 0.0,
+        "silence_ratio": 0.354,
+        "reasons": [],
+        "nearest": "design__er_dund__s44.wav",
+        "nearest_sim": 0.837,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_zaluu__s33",
+      "name_mn": "Залуу эмэгтэй В",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, young adult, moderate pitch, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "podcast",
+        "education",
+        "narration"
+      ],
+      "categories": [
+        "Өгүүлэгч",
+        "Подкаст",
+        "Сургалт"
+      ],
+      "instruct": "female, young adult, moderate pitch",
+      "seed": 33,
+      "reference_audio": "voices/d_em_zaluu__s33/reference.wav",
+      "preview_audio": "voices/d_em_zaluu__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 90.1,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0989,
+        "clipped": 0.0,
+        "silence_ratio": 0.414,
+        "reasons": [],
+        "nearest": "design__em_dund__s33.wav",
+        "nearest_sim": 0.842,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_huuhed__s44",
+      "name_mn": "Хүү (хүүхэд) Г",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, child, seed 44) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "fairy_tale"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Үлгэр"
+      ],
+      "instruct": "male, child",
+      "seed": 44,
+      "reference_audio": "voices/d_er_huuhed__s44/reference.wav",
+      "preview_audio": "voices/d_er_huuhed__s44/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 90.1,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.0989,
+        "clipped": 0.0,
+        "silence_ratio": 0.371,
+        "reasons": [],
+        "nearest": "design__er_huuhed__s22.wav",
+        "nearest_sim": 0.837,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_zuuulun__s11",
+      "name_mn": "Зөөлөн эмэгтэй А",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, young adult, low pitch, seed 11) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "fairy_tale",
+        "calm_storytelling"
+      ],
+      "categories": [
+        "Зөөлөн хоолой",
+        "Үлгэр",
+        "Тайван"
+      ],
+      "instruct": "female, young adult, low pitch",
+      "seed": 11,
+      "reference_audio": "voices/d_em_zuuulun__s11/reference.wav",
+      "preview_audio": "voices/d_em_zuuulun__s11/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 89.0,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.1099,
+        "clipped": 0.0,
+        "silence_ratio": 0.332,
+        "reasons": [],
+        "nearest": "design__em_ahmad__s11.wav",
+        "nearest_sim": 0.819,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_huuhed__s22",
+      "name_mn": "Охин (хүүхэд) Б",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, child, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "fairy_tale"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Үлгэр"
+      ],
+      "instruct": "female, child",
+      "seed": 22,
+      "reference_audio": "voices/d_em_huuhed__s22/reference.wav",
+      "preview_audio": "voices/d_em_huuhed__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 89.0,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.1099,
+        "clipped": 0.0,
+        "silence_ratio": 0.388,
+        "reasons": [],
+        "nearest": "design__em_huuhed__s11.wav",
+        "nearest_sim": 0.878,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_zuuulun__s33",
+      "name_mn": "Зөөлөн эмэгтэй В",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, young adult, low pitch, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "fairy_tale",
+        "calm_storytelling"
+      ],
+      "categories": [
+        "Зөөлөн хоолой",
+        "Үлгэр",
+        "Тайван"
+      ],
+      "instruct": "female, young adult, low pitch",
+      "seed": 33,
+      "reference_audio": "voices/d_em_zuuulun__s33/reference.wav",
+      "preview_audio": "voices/d_em_zuuulun__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 89.0,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.1099,
+        "clipped": 0.0,
+        "silence_ratio": 0.315,
+        "reasons": [],
+        "nearest": "design__em_dund_nam__s33.wav",
+        "nearest_sim": 0.769,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_dund__s22",
+      "name_mn": "Дунд насны эрэгтэй Б",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, middle-aged, moderate pitch, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "news",
+        "education",
+        "narration"
+      ],
+      "categories": [
+        "Өгүүлэгч",
+        "Мэдээ",
+        "Сургалт"
+      ],
+      "instruct": "male, middle-aged, moderate pitch",
+      "seed": 22,
+      "reference_audio": "voices/d_er_dund__s22/reference.wav",
+      "preview_audio": "voices/d_er_dund__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 87.9,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.1209,
+        "clipped": 0.0,
+        "silence_ratio": 0.071,
+        "reasons": [],
+        "nearest": "design__er_guun__s44.wav",
+        "nearest_sim": 0.639,
+        "duplicate_of": "design__er_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_ahmad__s33",
+      "name_mn": "Ахмад эмэгтэй В",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, elderly, low pitch, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "fairy_tale",
+        "calm_storytelling"
+      ],
+      "categories": [
+        "Үлгэр",
+        "Тайван"
+      ],
+      "instruct": "female, elderly, low pitch",
+      "seed": 33,
+      "reference_audio": "voices/d_em_ahmad__s33/reference.wav",
+      "preview_audio": "voices/d_em_ahmad__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 87.9,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.1209,
+        "clipped": 0.0,
+        "silence_ratio": 0.099,
+        "reasons": [],
+        "nearest": "design__em_dund_nam__s44.wav",
+        "nearest_sim": 0.756,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_er_zaluu__s33",
+      "name_mn": "Залуу эрэгтэй В",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (male, young adult, moderate pitch, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "podcast",
+        "advertisement",
+        "shorts"
+      ],
+      "categories": [
+        "Эрч хүчтэй",
+        "Подкаст",
+        "Зар сурталчилгаа"
+      ],
+      "instruct": "male, young adult, moderate pitch",
+      "seed": 33,
+      "reference_audio": "voices/d_er_zaluu__s33/reference.wav",
+      "preview_audio": "voices/d_er_zaluu__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 86.8,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.1319,
+        "clipped": 0.0,
+        "silence_ratio": 0.255,
+        "reasons": [],
+        "nearest": "design__em_dund_nam__s11.wav",
+        "nearest_sim": 0.418,
+        "duplicate_of": null
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_dund_nam__s33",
+      "name_mn": "Нам хоолойтой эмэгтэй В",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, middle-aged, low pitch, seed 33) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "audiobook",
+        "narration"
+      ],
+      "categories": [
+        "Өгүүлэгч",
+        "Аудио ном",
+        "Тайван"
+      ],
+      "instruct": "female, middle-aged, low pitch",
+      "seed": 33,
+      "reference_audio": "voices/d_em_dund_nam__s33/reference.wav",
+      "preview_audio": "voices/d_em_dund_nam__s33/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 86.8,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.1319,
+        "clipped": 0.0,
+        "silence_ratio": 0.082,
+        "reasons": [],
+        "nearest": "design__em_zuuulun__s33.wav",
+        "nearest_sim": 0.769,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    },
+    {
+      "id": "d_em_osvor__s22",
+      "name_mn": "Өсвөр насны охин Б",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "designed",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "description": "OmniVoice voice design (female, teenager, high pitch, seed 22) — синтетик хоолой, бодит хүн биш",
+      "use_cases": [
+        "character",
+        "shorts"
+      ],
+      "categories": [
+        "Дүрийн хоолой",
+        "Эрч хүчтэй"
+      ],
+      "instruct": "female, teenager, high pitch",
+      "seed": 22,
+      "reference_audio": "voices/d_em_osvor__s22/reference.wav",
+      "preview_audio": "voices/d_em_osvor__s22/reference.wav",
+      "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+      "source": "MONGOL VOICE STUDIO voice_pack.py (энэ компьютер дээр үүсгэсэн)",
+      "consent_status": "synthetic",
+      "commercial_use": false,
+      "quality_score": 84.6,
+      "verification_status": "verified",
+      "gate": {
+        "cer_norm": 0.1538,
+        "clipped": 0.0,
+        "silence_ratio": 0.429,
+        "reasons": [],
+        "nearest": "design__em_osvor__s44.wav",
+        "nearest_sim": 0.769,
+        "duplicate_of": "design__em_ahmad__s11.wav"
+      },
+      "favorite": false
+    }
+  ]
+}

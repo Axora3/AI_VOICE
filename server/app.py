@@ -1,0 +1,1180 @@
+"""MONGOL VOICE STUDIO — local API + static frontend.
+
+Binds 127.0.0.1 only. No auth, no telemetry, no paid services.
+Run: <VoiceStudio venv python> -m server.app   (see Start-Studio.cmd)
+"""
+from __future__ import annotations
+
+import io
+import json
+import logging
+import os
+import re
+import shutil
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+os.environ.setdefault("TORCH_COMPILE_DISABLE", "1")
+
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile  # noqa: E402
+from fastapi.responses import FileResponse, JSONResponse, Response  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+from pydantic import BaseModel, Field  # noqa: E402
+
+from mn_layer.chunker import estimate_seconds  # noqa: E402
+from mn_layer.dictionary import PronunciationDictionary  # noqa: E402
+from mn_layer.tags import CATALOG, CATEGORIES, STATUS_MN, capability_matrix  # noqa: E402
+from server.config import load_config  # noqa: E402
+from server.db import DB, dumps, new_id, now  # noqa: E402
+from server.engine import ENGINE_INFO, OmniVoiceEngine  # noqa: E402
+from server.jobs import JobManager  # noqa: E402
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
+log = logging.getLogger("mvs")
+
+CFG = load_config()
+if CFG.get("voicestudio_root"):
+    # reuse the upstream `omnivoice` package (Apache-2.0) from the installed VoiceStudio runtime
+    sys.path.append(str(Path(CFG["voicestudio_root"]) / "project"))
+DATA = Path(CFG["data_dir"])
+for sub in ("outputs", "voices", "projects", "exports", "cache", "logs", "uploads"):
+    (DATA / sub).mkdir(parents=True, exist_ok=True)
+
+db = DB(DATA / "studio.db")
+engine = OmniVoiceEngine(CFG["omnivoice_model_dir"], device=CFG.get("device") or None,
+                         idle_unload_s=int(CFG.get("idle_unload_s", 900)), dtype=CFG.get("dtype") or None)
+gdict = PronunciationDictionary(DATA / "dictionary.json")
+jobs = JobManager(db, engine, DATA, gdict)
+
+app = FastAPI(title=CFG["app_name"], version="0.1.0",
+              description="MONGOL VOICE STUDIO local API (127.0.0.1 only, no auth).")
+
+MAX_BODY = 25 * 1024 * 1024
+IDENTITY_THRESHOLD = float(CFG.get("identity_threshold", 0.46))  # ECAPA cos  # calibrated: docs/VOICE_IDENTITY_REPORT.md
+ALLOWED_ORIGINS = {f"http://127.0.0.1:{CFG['port']}", f"http://localhost:{CFG['port']}"}
+SAFE_NAME = re.compile(r"[^\w\-. ]+", re.UNICODE)
+
+
+@app.middleware("http")
+async def guard(request: Request, call_next):
+    # request size limit
+    cl = request.headers.get("content-length")
+    if cl and cl.isdigit() and int(cl) > MAX_BODY:
+        return JSONResponse({"detail": "Хүсэлт хэт том"}, status_code=413)
+    # host check (DNS rebinding) + origin check for state-changing requests (CSRF from other sites)
+    host = (request.headers.get("host") or "").split(":")[0]
+    if host not in ("127.0.0.1", "localhost"):
+        return JSONResponse({"detail": "Зөвхөн localhost"}, status_code=403)
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        origin = request.headers.get("origin")
+        if origin and origin not in ALLOWED_ORIGINS:
+            return JSONResponse({"detail": "Гадны origin-оос хориглосон"}, status_code=403)
+    resp = await call_next(request)
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    return resp
+
+
+def safe_filename(name: str, default: str = "audio") -> str:
+    name = SAFE_NAME.sub("_", name or "").strip(" ._")[:80]
+    return name or default
+
+
+def inside(base: Path, rel: str) -> Path:
+    p = (base / rel).resolve()
+    if base.resolve() not in p.parents and p != base.resolve():
+        raise HTTPException(400, "Буруу зам")
+    return p
+
+
+def ffmpeg() -> str | None:
+    p = CFG.get("ffmpeg")
+    if p and Path(p).exists():
+        return p
+    return shutil.which("ffmpeg")
+
+
+# ================================================================ system
+@app.get("/api/health")
+def health():
+    st = engine.status()
+    return {"ok": True, "app": CFG["app_name"], "engine": ENGINE_INFO["id"], "engine_loaded": st.loaded,
+            "device": st.device, "dtype": st.dtype, "current_job": jobs.current, "queue": jobs.q.qsize(),
+            "offline": os.environ.get("HF_HUB_OFFLINE") == "1", "ffmpeg": bool(ffmpeg())}
+
+
+@app.get("/api/hardware")
+def hardware():
+    out = {"gpu": None}
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,memory.used,utilization.gpu,temperature.gpu",
+                            "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=5)
+        if r.returncode == 0 and r.stdout.strip():
+            n, mt, mu, u, t = [x.strip() for x in r.stdout.strip().splitlines()[0].split(",")]
+            out["gpu"] = {"name": n, "vram_total_mb": int(mt), "vram_used_mb": int(mu), "util": int(u), "temp_c": int(t)}
+    except Exception:
+        pass
+    try:
+        import psutil
+        vm = psutil.virtual_memory()
+        du = psutil.disk_usage(str(DATA))
+        out.update(cpu_percent=psutil.cpu_percent(interval=0.2), ram_total_gb=round(vm.total / 1e9, 1),
+                   ram_used_gb=round(vm.used / 1e9, 1), disk_free_gb=round(du.free / 1e9, 1))
+    except Exception:
+        pass
+    st = engine.status()
+    out["engine"] = {"loaded": st.loaded, "device": st.device, "dtype": st.dtype, "load_seconds": st.load_seconds}
+    return out
+
+
+@app.post("/api/engine/load")
+def engine_load():
+    engine.load()
+    return health()
+
+
+@app.post("/api/engine/unload")
+def engine_unload():
+    if jobs.current:
+        raise HTTPException(409, "Ажил явагдаж байна")
+    engine.unload()
+    return health()
+
+
+@app.get("/api/engines")
+def engines():
+    return [ENGINE_INFO]
+
+
+@app.get("/api/models")
+def models():
+    lic = json.loads((ROOT / "config" / "models.json").read_text(encoding="utf-8"))
+    for m in lic:
+        p = CFG.get(m.get("path_key", ""), "")
+        m["installed"] = bool(p and Path(p).exists())
+    return lic
+
+
+# ================================================================ text tools
+class TextIn(BaseModel):
+    text: str = Field(max_length=200_000)
+    project_id: str | None = None
+
+
+@app.post("/api/text/prepare")
+def text_prepare(body: TextIn):
+    p = jobs.prepare(body.text, body.project_id)
+    p["stats"] = {"chars": len(body.text), "words": len(body.text.split()),
+                  "estimated_seconds": estimate_seconds(p["normalized"])}
+    return p
+
+
+@app.get("/api/tags")
+def tags():
+    return {"categories": CATEGORIES, "status_labels": STATUS_MN, "matrix": capability_matrix(),
+            "tags": [{"tag": k, **v} for k, v in CATALOG.items()]}
+
+
+@app.post("/api/import/text")
+async def import_text(file: UploadFile = File(...)):
+    raw = await file.read(MAX_BODY + 1)
+    if len(raw) > MAX_BODY:
+        raise HTTPException(413, "Файл хэт том")
+    name = (file.filename or "").lower()
+    if name.endswith(".txt"):
+        text = raw.decode("utf-8-sig", errors="replace")
+    elif name.endswith(".srt"):
+        lines = raw.decode("utf-8-sig", errors="replace").splitlines()
+        text = "\n".join(l for l in lines if l.strip() and not l.strip().isdigit() and "-->" not in l)
+    elif name.endswith(".docx"):
+        try:
+            with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                xml = z.read("word/document.xml")
+        except (zipfile.BadZipFile, KeyError):
+            raise HTTPException(400, "DOCX файл уншигдсангүй")
+        ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+        root = ET.fromstring(xml)
+        paras = ["".join(t.text or "" for t in p.iter(f"{{{ns['w']}}}t")) for p in root.iter(f"{{{ns['w']}}}p")]
+        text = "\n\n".join(p for p in paras if p.strip())
+    else:
+        raise HTTPException(400, "Зөвхөн TXT, DOCX, SRT")
+    return {"text": text, "chars": len(text)}
+
+
+# ================================================================ dictionary
+class DictEntry(BaseModel):
+    word: str = Field(min_length=1, max_length=100)
+    say: str = Field(min_length=1, max_length=200)
+    case_sensitive: bool = False
+    whole_word: bool = True
+    note: str = Field("", max_length=200)
+
+
+def _dict_for(project_id: str | None) -> PronunciationDictionary:
+    if not project_id:
+        return gdict
+    if not re.fullmatch(r"[a-f0-9]{12}", project_id):
+        raise HTTPException(400, "Буруу project id")
+    return PronunciationDictionary(DATA / "projects" / project_id / "dictionary.json")
+
+
+@app.get("/api/dictionary")
+def dict_list(project_id: str | None = None):
+    return [e.__dict__ for e in _dict_for(project_id).entries.values()]
+
+
+@app.post("/api/dictionary")
+def dict_set(e: DictEntry, project_id: str | None = None):
+    d = _dict_for(project_id)
+    try:
+        d.set(e.word, e.say, case_sensitive=e.case_sensitive, whole_word=e.whole_word, note=e.note)
+    except ValueError as ex:
+        raise HTTPException(400, str(ex))
+    d.save()
+    return {"ok": True}
+
+
+@app.delete("/api/dictionary/{word}")
+def dict_delete(word: str, project_id: str | None = None):
+    d = _dict_for(project_id)
+    ok = d.delete(word)
+    d.save()
+    return {"ok": ok}
+
+
+@app.get("/api/dictionary/export")
+def dict_export(fmt: str = "json", project_id: str | None = None):
+    d = _dict_for(project_id)
+    if fmt == "csv":
+        return Response(d.dump_csv(), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": "attachment; filename=dictionary.csv"})
+    return Response(d.dump_json(), media_type="application/json",
+                    headers={"Content-Disposition": "attachment; filename=dictionary.json"})
+
+
+@app.post("/api/dictionary/import")
+async def dict_import(file: UploadFile = File(...), project_id: str | None = None):
+    raw = (await file.read(2_000_000)).decode("utf-8-sig", errors="replace")
+    d = _dict_for(project_id)
+    try:
+        n = d.load_csv(raw) if (file.filename or "").lower().endswith(".csv") else d.load_json(raw)
+    except Exception as ex:
+        raise HTTPException(400, f"Импорт амжилтгүй: {ex}")
+    d.save()
+    return {"imported": n}
+
+
+# ================================================================ voices
+VOICE_FIELDS = {"name_mn", "gender", "description", "use_cases", "categories", "favorite", "quality_score"}
+
+
+def _voice_out(v: dict) -> dict:
+    for k in ("use_cases", "categories"):
+        v[k] = json.loads(v[k] or "[]")
+    v["favorite"] = bool(v["favorite"])
+    v["commercial_use"] = bool(v["commercial_use"])
+    v["preview_url"] = f"/api/voices/{v['id']}/preview" if v.get("preview_audio") or v.get("ref_audio") else None
+    return v
+
+
+@app.get("/api/voices")
+def voices(q: str = "", gender: str = "", category: str = "", favorite: bool = False,
+           commercial_only: bool = False, include_quarantined: bool = False):
+    rows = [_voice_out(v) for v in db.q("SELECT * FROM voices ORDER BY favorite DESC, quality_score DESC, name_mn")]
+    out = []
+    for v in rows:
+        if v["kind"] == "design_preset":
+            continue
+        if not include_quarantined and v["verification"] == "quarantined":
+            continue
+        if q and q.lower() not in (v["name_mn"] + " " + (v["description"] or "")).lower():
+            continue
+        if gender and v["gender"] != gender:
+            continue
+        if category and category not in v["categories"] and category not in v["use_cases"]:
+            continue
+        if favorite and not v["favorite"]:
+            continue
+        if commercial_only and not v["commercial_use"]:
+            continue
+        out.append(v)
+    return out
+
+
+@app.get("/api/voices/{vid}/preview")
+def voice_preview(vid: str):
+    v = db.q("SELECT * FROM voices WHERE id=?", (vid,))
+    if not v:
+        raise HTTPException(404)
+    rel = v[0]["preview_audio"] or v[0]["ref_audio"]
+    if not rel:
+        raise HTTPException(404, "Preview байхгүй")
+    return FileResponse(inside(DATA, rel), media_type="audio/wav")
+
+
+class VoicePatch(BaseModel):
+    name_mn: str | None = Field(None, max_length=80)
+    gender: str | None = Field(None, max_length=20)
+    description: str | None = Field(None, max_length=500)
+    use_cases: list[str] | None = None
+    categories: list[str] | None = None
+    favorite: bool | None = None
+    quality_score: float | None = None
+
+
+@app.patch("/api/voices/{vid}")
+def voice_patch(vid: str, p: VoicePatch):
+    row = {k: (dumps(v) if isinstance(v, list) else int(v) if isinstance(v, bool) else v)
+           for k, v in p.model_dump(exclude_none=True).items() if k in VOICE_FIELDS}
+    if not row or not db.update("voices", {"id": vid}, row):
+        raise HTTPException(404)
+    return _voice_out(db.q("SELECT * FROM voices WHERE id=?", (vid,))[0])
+
+
+@app.delete("/api/voices/{vid}")
+def voice_delete(vid: str):
+    v = db.q("SELECT * FROM voices WHERE id=?", (vid,))
+    if not v:
+        raise HTTPException(404)
+    if v[0]["kind"] not in ("cloned", "designed"):
+        raise HTTPException(400, "Энэ хоолойг устгах боломжгүй")
+    db.x("DELETE FROM voices WHERE id=?", (vid,))
+    return {"ok": True}
+
+
+@app.post("/api/voices/clone")
+async def voice_clone(file: UploadFile = File(...), name_mn: str = "", ref_text: str = "",
+                      consent: str = "", gender: str = ""):
+    """Zero-shot clone from a reference clip. `consent` must be 'own' or 'owner_permission'."""
+    if consent not in ("own", "owner_permission"):
+        raise HTTPException(400, "Хоолойн эзэмшигчийн зөвшөөрлийг баталгаажуулна уу")
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in (".wav", ".mp3", ".flac", ".m4a", ".ogg", ".webm"):
+        raise HTTPException(400, "WAV, MP3, FLAC, M4A, OGG, WEBM файл оруулна уу")
+    raw = await file.read(MAX_BODY + 1)
+    if len(raw) > MAX_BODY:
+        raise HTTPException(413, "Файл хэт том")
+    vid = new_id()
+    vdir = DATA / "voices" / vid
+    vdir.mkdir(parents=True)
+    src = vdir / f"source{ext}"
+    src.write_bytes(raw)
+    ref = vdir / "reference.wav"
+    ff = ffmpeg()
+    if ext != ".wav" or ff:
+        if not ff:
+            raise HTTPException(500, "FFmpeg олдсонгүй")
+        # 24 kHz mono, trim leading/trailing silence, cap at 20 s (zero-shot needs a short clip)
+        r = subprocess.run([ff, "-nostdin", "-y", "-i", str(src), "-ac", "1", "-ar", "24000", "-t", "20",
+                            "-af", "silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=-1:stop_threshold=-45dB:stop_duration=0.6",
+                            str(ref)], capture_output=True, timeout=120)
+        if r.returncode != 0:
+            raise HTTPException(400, "Аудиог хөрвүүлж чадсангүй")
+    else:
+        shutil.copy(src, ref)
+    from server.audio_check import inspect
+    report = inspect(ref)
+    if report["duration_s"] < 3:
+        shutil.rmtree(vdir, ignore_errors=True)
+        raise HTTPException(400, "Reference хэт богино (3 секундээс дээш шаардлагатай)")
+    db.insert("voices", {"id": vid, "name_mn": name_mn or "Миний хоолой", "gender": gender or None, "language": "mn",
+                         "description": "Хэрэглэгчийн зөвшөөрөлтэй бичлэгээс zero-shot clone",
+                         "use_cases": "[]", "categories": "[]", "engine": "omnivoice", "kind": "cloned",
+                         "ref_audio": f"voices/{vid}/reference.wav", "ref_text": ref_text or None,
+                         "license": "Хоолой: хэрэглэгчийн өөрийн/зөвшөөрөлтэй; Model: CC-BY-NC",
+                         "source": "user upload", "consent": consent, "commercial_use": 0,
+                         "verification": "unverified", "created": now()})
+    # speaker embedding: warn if this reference is (nearly) the same speaker as an existing voice
+    report["similar_voices"] = []
+    try:
+        import numpy as np_
+        from server import speaker
+        others = db.q("SELECT id, name_mn, ref_audio FROM voices WHERE id!=? AND ref_audio IS NOT NULL", (vid,))
+        missing = [v for v in others if not (DATA / "voices" / v["id"] / "embedding.npy").exists()]
+        embs = speaker.embed_many([ref] + [inside(DATA, v["ref_audio"]) for v in missing])  # one CPU subprocess
+        e = embs[0]
+        for v, ev in zip(missing, embs[1:]):
+            if ev is not None:
+                np_.save(DATA / "voices" / v["id"] / "embedding.npy", ev)
+        if e is not None:
+            np_.save(DATA / "voices" / vid / "embedding.npy", e)
+            for v in others:
+                ep = DATA / "voices" / v["id"] / "embedding.npy"
+                if ep.exists():
+                    s = float(e @ np_.load(ep))
+                    if s >= IDENTITY_THRESHOLD:
+                        report["similar_voices"].append({"id": v["id"], "name_mn": v["name_mn"], "similarity": round(s, 3)})
+            report["similar_voices"].sort(key=lambda x: -x["similarity"])
+            if report["similar_voices"]:
+                report["warnings"].append("Сан дахь өөр хоолойтой ижил хүн байж магадгүй — давхардлыг шалгана уу")
+        else:
+            report["speaker_check"] = "unavailable: " + str(speaker.status()["error"])
+    except Exception as ex:  # embedding is advisory
+        log.warning("embedding failed: %s", ex)
+    return {"voice": _voice_out(db.q("SELECT * FROM voices WHERE id=?", (vid,))[0]), "inspection": report}
+
+
+CONSISTENCY_TEXTS = [
+    "Өнөөдөр бид шинэ төслийнхөө талаар ярилцах болно.",
+    "Чи энэ номыг уншсан уу? Үнэхээр сонирхолтой түүх байна.",
+    "Хотын гудамжаар бороо асгарч, хүмүүс гэр гэртээ яарав.",
+]
+
+
+@app.post("/api/voices/{vid}/consistency")
+def consistency_start(vid: str):
+    """Render 3 unseen sentences with this voice; GET returns WavLM similarity of each to the reference."""
+    v = db.q("SELECT * FROM voices WHERE id=?", (vid,))
+    if not v or not v[0]["ref_audio"]:
+        raise HTTPException(404, "Reference-тэй хоолой олдсонгүй")
+    ids = [jobs.create(text=t, voice=v[0], settings={"speed": 0.9, "num_step": 32}, name=f"Consistency {v[0]['name_mn']} #{i + 1}",
+                       seed=2024 + i) for i, t in enumerate(CONSISTENCY_TEXTS)]
+    p = DATA / "voices" / vid / "consistency.json"
+    p.write_text(json.dumps({"ids": ids}), encoding="utf-8")
+    return {"ids": ids}
+
+
+@app.get("/api/voices/{vid}/consistency")
+def consistency_result(vid: str):
+    if not re.fullmatch(r"[\w]{1,40}", vid):
+        raise HTTPException(400)
+    p = DATA / "voices" / vid / "consistency.json"
+    if not p.exists():
+        raise HTTPException(404, "Тест эхлүүлээгүй")
+    ids = json.loads(p.read_text(encoding="utf-8"))["ids"]
+    v = db.q("SELECT * FROM voices WHERE id=?", (vid,))[0]
+    from server import speaker
+    gens = []
+    for gid in ids:
+        g = db.q("SELECT status, output_path, error FROM generations WHERE id=?", (gid,))
+        gens.append((gid, g[0] if g else {"status": "missing", "output_path": None, "error": None}))
+    sims_by_id: dict[str, float | None] = {}
+    if all(g["status"] == "done" for _, g in gens):  # embed once, in one CPU subprocess
+        embs = speaker.embed_many([inside(DATA, v["ref_audio"])] + [inside(DATA, g["output_path"]) for _, g in gens])
+        ref = embs[0]
+        for (gid, _), e in zip(gens, embs[1:]):
+            sims_by_id[gid] = round(float(ref @ e), 3) if ref is not None and e is not None else None
+    out = [{"id": gid, "status": g["status"], "error": g.get("error"), "similarity": sims_by_id.get(gid),
+            "audio_url": f"/api/history/{gid}/audio" if g["output_path"] else None} for gid, g in gens]
+    sims = [o["similarity"] for o in out if o["similarity"] is not None]
+    res = {"items": out, "mean": round(sum(sims) / len(sims), 3) if sims else None, "threshold": IDENTITY_THRESHOLD,
+           "speaker_model": speaker.status()}
+    if len(sims) == len(out):
+        res["consistent"] = min(sims) >= IDENTITY_THRESHOLD
+        db.update("voices", {"id": vid}, {"embedding_sim": res["mean"]})
+    return res
+
+
+class DesignIn(BaseModel):
+    instruct: str = Field(min_length=1, max_length=120)
+    text: str = Field(min_length=1, max_length=500)
+    variants: int = Field(2, ge=1, le=4)
+
+
+@app.post("/api/voices/design")
+def voice_design(body: DesignIn):
+    """Voice design via OmniVoice instruct (gender/age/pitch/whisper). Each variant = different seed."""
+    from omnivoice.models.omnivoice import _resolve_instruct
+    try:
+        instruct = _resolve_instruct(body.instruct)
+    except ValueError as e:
+        raise HTTPException(400, f"Дэмжигдээгүй тайлбар: {e}")
+    pid = "preset_" + re.sub(r"[^a-z]+", "_", instruct.lower()).strip("_")[:40]
+    if not db.q("SELECT id FROM voices WHERE id=?", (pid,)):
+        db.insert("voices", {"id": pid, "name_mn": f"Design: {instruct}", "kind": "design_preset", "engine": "omnivoice",
+                             "instruct": instruct, "license": "Синтетик — CC-BY-NC", "consent": "synthetic",
+                             "commercial_use": 0, "verification": "unverified", "created": now()})
+    v = db.q("SELECT * FROM voices WHERE id=?", (pid,))[0]
+    import random
+    ids = [jobs.create(text=body.text, voice=v, settings={"speed": 0.9, "num_step": 32}, name=f"Design {instruct}",
+                       seed=random.randint(0, 2**31 - 1)) for _ in range(body.variants)]
+    return {"ids": ids}
+
+
+class FromGen(BaseModel):
+    generation_id: str
+    name_mn: str = Field(min_length=1, max_length=80)
+
+
+@app.post("/api/voices/from-generation")
+def voice_from_generation(body: FromGen):
+    g = db.q("SELECT * FROM generations WHERE id=?", (body.generation_id,))
+    if not g or not g[0]["output_path"]:
+        raise HTTPException(404)
+    g = g[0]
+    src_voice = db.q("SELECT * FROM voices WHERE id=?", (g["voice_id"],))
+    if not src_voice or src_voice[0]["kind"] != "design_preset":
+        raise HTTPException(400, "Зөвхөн voice design үр дүнг хадгална")
+    vid = new_id()
+    (DATA / "voices" / vid).mkdir(parents=True)
+    shutil.copy(inside(DATA, g["output_path"]), DATA / "voices" / vid / "reference.wav")
+    sv = src_voice[0]
+    gender = "эмэгтэй" if "female" in (sv["instruct"] or "") else "эрэгтэй" if "male" in (sv["instruct"] or "") else None
+    db.insert("voices", {"id": vid, "name_mn": body.name_mn, "gender": gender, "language": "mn",
+                         "description": f"OmniVoice voice design ({sv['instruct']}, seed {g['seed']}) — синтетик",
+                         "use_cases": "[]", "categories": "[]", "engine": "omnivoice", "kind": "designed",
+                         "instruct": sv["instruct"], "seed": g["seed"], "ref_audio": f"voices/{vid}/reference.wav",
+                         "ref_text": g["normalized_text"], "preview_audio": f"voices/{vid}/reference.wav",
+                         "license": "Синтетик (OmniVoice voice design) — CC-BY-NC, арилжааны бус",
+                         "source": f"generation {g['id']}", "consent": "synthetic", "commercial_use": 0,
+                         "verification": "unverified", "created": now()})
+    return _voice_out(db.q("SELECT * FROM voices WHERE id=?", (vid,))[0])
+
+
+# ================================================================ generation
+class GenIn(BaseModel):
+    text: str = Field(min_length=1, max_length=200_000)
+    voice_id: str
+    project_id: str | None = None
+    name: str | None = Field(None, max_length=120)
+    variants: int = Field(1, ge=1, le=4)
+    speed: float = Field(0.9, ge=0.6, le=1.5)
+    num_step: int = Field(32, ge=8, le=48)
+    guidance_scale: float = Field(2.0, ge=1.0, le=4.0)
+    seed: int | None = Field(None, ge=0, le=2**31 - 1)
+    sentence_pause_ms: int = Field(250, ge=0, le=3000)
+    paragraph_pause_ms: int = Field(700, ge=0, le=5000)
+    volume_db: float = Field(0.0, ge=-20, le=6)
+    max_chars: int = Field(260, ge=60, le=600)
+    pace_cps: float = Field(0.0, ge=0, le=25)
+    commercial: bool = False
+
+
+@app.post("/api/generate")
+def generate(body: GenIn):
+    v = db.q("SELECT * FROM voices WHERE id=?", (body.voice_id,))
+    if not v:
+        raise HTTPException(404, "Хоолой олдсонгүй")
+    v = v[0]
+    if body.commercial and (not v["commercial_use"] or not ENGINE_INFO["commercial_use"]):
+        raise HTTPException(403, "Арилжааны горим: энэ хоолой/model арилжааны хэрэглээнд зөвшөөрөгдөөгүй "
+                                 "(OmniVoice weights = CC-BY-NC). Арилжааны бус горимоор үүсгэнэ үү.")
+    settings = body.model_dump(exclude={"text", "voice_id", "project_id", "name", "variants", "seed"})
+    import random
+    base_seed = body.seed if body.seed is not None else random.randint(0, 2**31 - 1)
+    ids, first = [], None
+    for i in range(body.variants):
+        gid = jobs.create(text=body.text, voice=v, settings=settings, project_id=body.project_id,
+                          name=(body.name or None) and (body.name + (f" #{i+1}" if body.variants > 1 else "")),
+                          variant_of=first, seed=base_seed + i * 1000)
+        first = first or gid
+        ids.append(gid)
+    return {"ids": ids}
+
+
+def _gen_out(g: dict) -> dict:
+    g["settings"] = json.loads(g["settings"] or "{}")
+    g["audio_url"] = f"/api/history/{g['id']}/audio" if g.get("output_path") else None
+    g["favorite"] = bool(g["favorite"])
+    return g
+
+
+@app.get("/api/jobs/{gid}")
+def job(gid: str):
+    g = db.q("SELECT * FROM generations WHERE id=?", (gid,))
+    if not g:
+        raise HTTPException(404)
+    g = _gen_out(g[0])
+    g["chunks"] = db.q("SELECT idx,text,status,duration_s,error,pause_after_ms,speaker,voice_id,take FROM chunks "
+                       "WHERE generation_id=? ORDER BY idx", (gid,))
+    speakers = sorted({c["speaker"] for c in g["chunks"] if c["speaker"]})
+    g["tracks"] = [{"speaker": sp, "url": f"/api/history/{gid}/tracks/{i}"} for i, sp in enumerate(speakers)
+                   if (DATA / "outputs" / f"{gid}_track{i}.wav").exists()]
+    return g
+
+
+class DialogueLine(BaseModel):
+    speaker: str = Field(min_length=1, max_length=60)
+    text: str = Field(min_length=1, max_length=20_000)
+
+
+class Speaker(BaseModel):
+    voice_id: str
+    speed: float = Field(0.9, ge=0.6, le=1.5)
+    volume_db: float = Field(0.0, ge=-20, le=6)
+    pause_ms: int = Field(400, ge=0, le=5000)
+
+
+class DialogueIn(BaseModel):
+    lines: list[DialogueLine] = Field(min_length=1, max_length=2000)
+    speakers: dict[str, Speaker]
+    project_id: str | None = None
+    name: str | None = Field(None, max_length=120)
+    num_step: int = Field(32, ge=8, le=48)
+    guidance_scale: float = Field(2.0, ge=1.0, le=4.0)
+    seed: int | None = Field(None, ge=0, le=2**31 - 1)
+    sentence_pause_ms: int = Field(250, ge=0, le=3000)
+    volume_db: float = Field(0.0, ge=-20, le=6)
+    commercial: bool = False
+
+
+@app.post("/api/dialogue")
+def dialogue(body: DialogueIn):
+    if len(body.speakers) > 50:
+        raise HTTPException(400, "Хэт олон яригч")
+    for name, sp in body.speakers.items():
+        v = db.q("SELECT commercial_use, verification FROM voices WHERE id=?", (sp.voice_id,))
+        if not v:
+            raise HTTPException(404, f"'{name}' яригчийн хоолой олдсонгүй")
+        if body.commercial and (not v[0]["commercial_use"] or not ENGINE_INFO["commercial_use"]):
+            raise HTTPException(403, "Арилжааны горим: CC-BY-NC model/хоолой ашиглах боломжгүй.")
+    import random
+    seed = body.seed if body.seed is not None else random.randint(0, 2**31 - 1)
+    try:
+        gid = jobs.create_dialogue(lines=[l.model_dump() for l in body.lines],
+                                   speakers={k: v.model_dump() for k, v in body.speakers.items()},
+                                   settings=body.model_dump(include={"num_step", "guidance_scale", "sentence_pause_ms", "volume_db"}),
+                                   project_id=body.project_id, name=body.name, seed=seed)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"id": gid}
+
+
+@app.get("/api/history/{gid}/tracks/{i}")
+def track(gid: str, i: int, download: bool = False):
+    if not re.fullmatch(r"[a-f0-9]{12}", gid):
+        raise HTTPException(400)
+    p = DATA / "outputs" / f"{gid}_track{int(i)}.wav"
+    if not p.exists():
+        raise HTTPException(404)
+    return FileResponse(p, media_type="audio/wav", filename=f"{gid}_track{i}.wav" if download else None)
+
+
+@app.post("/api/jobs/{gid}/cancel")
+def job_cancel(gid: str):
+    jobs.request_cancel(gid)
+    return {"ok": True}
+
+
+class RetryIn(BaseModel):
+    chunks: list[int] | None = None
+    all: bool = False
+
+
+@app.post("/api/jobs/{gid}/retry")
+def job_retry(gid: str, body: RetryIn | None = None):
+    body = body or RetryIn()
+    if not db.q("SELECT id FROM generations WHERE id=?", (gid,)):
+        raise HTTPException(404)
+    jobs.enqueue(gid, only_failed=not body.all, chunk_idx=body.chunks)
+    return {"ok": True}
+
+
+# ================================================================ history
+@app.get("/api/history")
+def history(q: str = "", project_id: str = "", status: str = "", limit: int = 200):
+    sql, args = "SELECT * FROM generations WHERE 1=1", []
+    if q:
+        sql += " AND (name LIKE ? OR original_text LIKE ?)"
+        args += [f"%{q}%", f"%{q}%"]
+    if project_id:
+        sql += " AND project_id=?"
+        args.append(project_id)
+    if status:
+        sql += " AND status=?"
+        args.append(status)
+    sql += " ORDER BY created DESC LIMIT ?"
+    args.append(max(1, min(limit, 1000)))
+    return [_gen_out(g) for g in db.q(sql, tuple(args))]
+
+
+@app.get("/api/history/{gid}/audio")
+def history_audio(gid: str, fmt: str = "wav", download: bool = False):
+    g = db.q("SELECT * FROM generations WHERE id=?", (gid,))
+    if not g or not g[0]["output_path"]:
+        raise HTTPException(404)
+    g = g[0]
+    src = inside(DATA, g["output_path"])
+    fname = safe_filename(g["name"] or gid)
+    if fmt == "wav":
+        return FileResponse(src, media_type="audio/wav",
+                            filename=f"{fname}.wav" if download else None)
+    if fmt not in ("mp3", "flac"):
+        raise HTTPException(400, "wav, mp3, flac")
+    out = DATA / "exports" / f"{gid}.{fmt}"
+    if not out.exists() or out.stat().st_mtime < src.stat().st_mtime:
+        ff = ffmpeg()
+        if not ff:
+            raise HTTPException(500, "FFmpeg олдсонгүй")
+        codec = ["-codec:a", "libmp3lame", "-b:a", "192k"] if fmt == "mp3" else ["-codec:a", "flac"]
+        r = subprocess.run([ff, "-nostdin", "-y", "-i", str(src), *codec, str(out)], capture_output=True, timeout=600)
+        if r.returncode != 0:
+            raise HTTPException(500, "Экспорт амжилтгүй")
+    return FileResponse(out, media_type="audio/mpeg" if fmt == "mp3" else "audio/flac",
+                        filename=f"{fname}.{fmt}" if download else None)
+
+
+class GenPatch(BaseModel):
+    name: str | None = Field(None, max_length=120)
+    project_id: str | None = None
+    favorite: bool | None = None
+
+
+@app.patch("/api/history/{gid}")
+def history_patch(gid: str, p: GenPatch):
+    row = p.model_dump(exclude_none=True)
+    if "favorite" in row:
+        row["favorite"] = int(row["favorite"])
+    if not row or not db.update("generations", {"id": gid}, row):
+        raise HTTPException(404)
+    return _gen_out(db.q("SELECT * FROM generations WHERE id=?", (gid,))[0])
+
+
+class BulkDelete(BaseModel):
+    ids: list[str]
+
+
+@app.post("/api/history/delete")
+def history_delete(body: BulkDelete):
+    n = 0
+    for gid in body.ids[:500]:
+        g = db.q("SELECT output_path FROM generations WHERE id=?", (gid,))
+        if not g or gid == jobs.current:
+            continue
+        if g[0]["output_path"]:
+            p = inside(DATA, g[0]["output_path"])
+            p.unlink(missing_ok=True)
+        for ext in ("mp3", "flac"):
+            (DATA / "exports" / f"{gid}.{ext}").unlink(missing_ok=True)
+        if re.fullmatch(r"[a-f0-9]{12}", gid):
+            for tr in (DATA / "outputs").glob(f"{gid}_track*.wav"):
+                tr.unlink(missing_ok=True)
+        db.x("DELETE FROM chunks WHERE generation_id=?", (gid,))
+        n += db.x("DELETE FROM generations WHERE id=?", (gid,))
+    return {"deleted": n}
+
+
+@app.get("/api/history/{gid}/subtitles")
+def subtitles(gid: str, fmt: str = "srt"):
+    """Sentence/chunk-level timestamps from the ACTUAL rendered chunk durations + pauses.
+    This is chunk-level timing, not word-level alignment."""
+    g = job(gid)
+    if g["status"] != "done":
+        raise HTTPException(409, "Аудио бэлэн болоогүй")
+    t, cues = 0.0, []
+    for c in g["chunks"]:
+        d = float(c["duration_s"] or 0)
+        # engine nonverbal tokens ([sigh], [laughter]…) are sound events, not subtitle text
+        text = re.sub(r"\s*\[[a-z]+(?:-[a-z]+)?\]\s*", " ", c["text"]).strip()
+        cues.append({"start": round(t, 3), "end": round(t + d, 3), "text": text})
+        t += d + (c["pause_after_ms"] or 0) / 1000
+    if fmt == "json":
+        return {"level": "chunk", "note": "Chunk-level timing from rendered audio (word-level alignment not available)", "cues": cues}
+
+    def ts(x, sep):
+        h, r = divmod(x, 3600)
+        m, s = divmod(r, 60)
+        return f"{int(h):02}:{int(m):02}:{int(s):02}{sep}{int((s % 1) * 1000):03}"
+    if fmt == "vtt":
+        body = "WEBVTT\n\n" + "\n".join(f"{ts(c['start'], '.')} --> {ts(c['end'], '.')}\n{c['text']}\n" for c in cues)
+        return Response(body, media_type="text/vtt; charset=utf-8")
+    body = "\n".join(f"{i+1}\n{ts(c['start'], ',')} --> {ts(c['end'], ',')}\n{c['text']}\n" for i, c in enumerate(cues))
+    from urllib.parse import quote
+    fn = quote(f"{safe_filename(g['name'] or gid)}.srt")
+    return Response(body, media_type="application/x-subrip; charset=utf-8",
+                    headers={"Content-Disposition": f"attachment; filename=\"{gid}.srt\"; filename*=UTF-8''{fn}"})
+
+
+@app.get("/api/history/{gid}/bundle")
+def export_bundle(gid: str, commercial: bool = False):
+    """TOON ARCHIVE / video-editor bundle: master.wav, master.mp3, subtitles.srt/.vtt, scenes/*.wav,
+    scenes.json (Remotion / HyperFrames friendly timing), LICENSE.txt. License check is mandatory."""
+    g = job(gid)
+    if g["status"] != "done":
+        raise HTTPException(409, "Аудио бэлэн болоогүй")
+    voice_ids = {c["voice_id"] or g["voice_id"] for c in g["chunks"]}
+    vs = [db.q("SELECT name_mn, license, commercial_use FROM voices WHERE id=?", (v,)) for v in voice_ids]
+    vs = [v[0] for v in vs if v]
+    commercial_ok = ENGINE_INFO["commercial_use"] and all(v["commercial_use"] for v in vs)
+    if commercial and not commercial_ok:
+        raise HTTPException(403, "Арилжааны экспорт хориглогдсон: OmniVoice weights CC-BY-NC, хоолой арилжааны эрхгүй. "
+                                 "Monetized YouTube-д ашиглах боломжгүй.")
+    mp3 = history_audio(gid, fmt="mp3")  # ensures exports/<gid>.mp3 exists
+    srt = subtitles(gid, "srt").body
+    vtt = subtitles(gid, "vtt").body
+    cues = subtitles(gid, "json")["cues"]
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(inside(DATA, g["output_path"]), "master.wav")
+        z.write(mp3.path, "master.mp3")
+        z.writestr("subtitles.srt", srt)
+        z.writestr("subtitles.vtt", vtt)
+        chunk_rows = db.q("SELECT idx, audio_path, speaker FROM chunks WHERE generation_id=? ORDER BY idx", (gid,))
+        scenes = []
+        for c, cue, row in zip(g["chunks"], cues, chunk_rows):
+            fn = f"scenes/scene_{c['idx'] + 1:03d}.wav"
+            z.write(inside(DATA, row["audio_path"]), fn)
+            scenes.append({"id": c["idx"] + 1, "start": cue["start"], "end": cue["end"], "duration": round(cue["end"] - cue["start"], 3),
+                           "startFrame30": round(cue["start"] * 30), "durationInFrames30": max(1, round((cue["end"] - cue["start"]) * 30)),
+                           "text": cue["text"], "speaker": row["speaker"], "audio": fn})
+        meta = {"title": g["name"], "generation_id": gid, "duration": g["duration_s"], "sample_rate": 24000, "fps_hint": 30,
+                "timing_level": "chunk/sentence (rendered audio durations); word-level not available",
+                "engine": "OmniVoice (k2-fsa)", "license": {"commercial_use": commercial_ok, "model": "CC-BY-NC",
+                                                           "voices": [{"name": v["name_mn"], "license": v["license"]} for v in vs]},
+                "scenes": scenes}
+        z.writestr("scenes.json", json.dumps(meta, ensure_ascii=False, indent=2))
+        z.writestr("LICENSE.txt", ("АРИЛЖААНЫ БУС ХЭРЭГЛЭЭНД ЗӨВХӨН / NON-COMMERCIAL USE ONLY\n\n" if not commercial_ok else "") +
+                   "Generated with MONGOL VOICE STUDIO using OmniVoice by Han Zhu et al. (k2-fsa).\n"
+                   "Model weights: CC-BY-NC. Audio tokenizer: Boson AI Higgs Audio 2 and Meta Llama 3 terms (Built with Llama).\n")
+    from urllib.parse import quote
+    fn = quote(f"{safe_filename(g['name'] or gid)}_bundle.zip")
+    return Response(buf.getvalue(), media_type="application/zip",
+                    headers={"Content-Disposition": f"attachment; filename=\"{gid}_bundle.zip\"; filename*=UTF-8''{fn}"})
+
+
+# ================================================================ projects
+class ProjectIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    description: str = Field("", max_length=1000)
+
+
+@app.get("/api/projects")
+def projects(include_archived: bool = False):
+    sql = "SELECT p.*, (SELECT COUNT(*) FROM generations g WHERE g.project_id=p.id) AS generations FROM projects p"
+    if not include_archived:
+        sql += " WHERE archived=0"
+    return db.q(sql + " ORDER BY updated DESC")
+
+
+@app.post("/api/projects")
+def project_create(p: ProjectIn):
+    pid = new_id()
+    db.insert("projects", {"id": pid, "name": p.name, "description": p.description, "archived": 0,
+                           "settings": "{}", "created": now(), "updated": now()})
+    (DATA / "projects" / pid).mkdir(parents=True, exist_ok=True)
+    return db.q("SELECT * FROM projects WHERE id=?", (pid,))[0]
+
+
+class ProjectPatch(BaseModel):
+    name: str | None = Field(None, max_length=120)
+    description: str | None = Field(None, max_length=1000)
+    archived: bool | None = None
+
+
+@app.patch("/api/projects/{pid}")
+def project_patch(pid: str, p: ProjectPatch):
+    row = p.model_dump(exclude_none=True)
+    if "archived" in row:
+        row["archived"] = int(row["archived"])
+    row["updated"] = now()
+    if not db.update("projects", {"id": pid}, row):
+        raise HTTPException(404)
+    return db.q("SELECT * FROM projects WHERE id=?", (pid,))[0]
+
+
+@app.delete("/api/projects/{pid}")
+def project_delete(pid: str, delete_audio: bool = False):
+    """Deleting a project never deletes audio unless delete_audio=true is explicitly passed."""
+    if not db.q("SELECT id FROM projects WHERE id=?", (pid,)):
+        raise HTTPException(404)
+    gens = [g["id"] for g in db.q("SELECT id FROM generations WHERE project_id=?", (pid,))]
+    if delete_audio:
+        history_delete(BulkDelete(ids=gens))
+    else:
+        db.x("UPDATE generations SET project_id=NULL WHERE project_id=?", (pid,))
+    db.x("DELETE FROM projects WHERE id=?", (pid,))
+    return {"ok": True, "audio_deleted": delete_audio, "generations": len(gens)}
+
+
+# ================================================================ audio editor (non-destructive)
+class EditIn(BaseModel):
+    source_id: str = Field(pattern=r"^[a-f0-9]{12}$")
+    trim_start: float = Field(0.0, ge=0)
+    trim_end: float | None = Field(None, ge=0)
+    fade_in: float = Field(0.0, ge=0, le=10)
+    fade_out: float = Field(0.0, ge=0, le=10)
+    gain_db: float = Field(0.0, ge=-30, le=20)
+    tempo: float = Field(1.0, ge=0.5, le=2.0)
+    remove_silence: bool = False
+    loudnorm: bool = False          # EBU R128 two-pass-free single pass, -16 LUFS (podcast/YouTube)
+    limiter: bool = True
+    name: str | None = Field(None, max_length=120)
+
+
+def _ff(args: list[str], timeout: int = 600) -> None:
+    ff = ffmpeg()
+    if not ff:
+        raise HTTPException(500, "FFmpeg олдсонгүй")
+    r = subprocess.run([ff, "-nostdin", "-y", "-hide_banner", "-loglevel", "error", *args], capture_output=True, timeout=timeout)
+    if r.returncode != 0:
+        raise HTTPException(500, "FFmpeg алдаа: " + r.stderr.decode("utf-8", "replace")[-300:])
+
+
+def _new_audio_generation(src_rows: list[dict], out_rel: str, name: str, settings: dict) -> dict:
+    import soundfile as _sf
+    gid = out_rel.split("/")[-1].split(".")[0]
+    info = _sf.info(str(DATA / out_rel))
+    first = src_rows[0]
+    db.insert("generations", {"id": gid, "name": name, "project_id": first["project_id"], "voice_id": first["voice_id"],
+                              "engine": "edit", "original_text": "\n".join(r["original_text"] or "" for r in src_rows),
+                              "normalized_text": "\n".join(r["normalized_text"] or "" for r in src_rows),
+                              "settings": dumps(settings), "status": "done", "progress": 1, "output_path": out_rel,
+                              "duration_s": round(info.duration, 2), "file_size": (DATA / out_rel).stat().st_size,
+                              "gen_seconds": 0, "license": first["license"], "variant_of": first["id"],
+                              "created": now(), "updated": now()})
+    return _gen_out(db.q("SELECT * FROM generations WHERE id=?", (gid,))[0])
+
+
+@app.post("/api/edit")
+def edit_audio(e: EditIn):
+    """Creates a NEW history item; the source audio is never modified."""
+    src = db.q("SELECT * FROM generations WHERE id=?", (e.source_id,))
+    if not src or not src[0]["output_path"]:
+        raise HTTPException(404)
+    src = src[0]
+    dur = float(src["duration_s"] or 0)
+    end = min(e.trim_end, dur) if e.trim_end else dur
+    if end - e.trim_start < 0.1:
+        raise HTTPException(400, "Сонгосон хэсэг хэт богино")
+    filt = []
+    if e.remove_silence:
+        filt.append("silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=-1:stop_threshold=-45dB:stop_duration=0.5")
+    if e.tempo != 1.0:
+        filt.append(f"atempo={e.tempo:.3f}")  # pitch-preserving time stretch
+    if e.gain_db:
+        filt.append(f"volume={e.gain_db:.2f}dB")
+    if e.loudnorm:
+        filt.append("loudnorm=I=-16:TP=-1.5:LRA=11")
+    new_len = (end - e.trim_start) / e.tempo
+    if e.fade_in:
+        filt.append(f"afade=t=in:st=0:d={e.fade_in:.2f}")
+    if e.fade_out and not e.remove_silence:
+        filt.append(f"afade=t=out:st={max(0, new_len - e.fade_out):.2f}:d={e.fade_out:.2f}")
+    if e.limiter:
+        filt.append("alimiter=limit=0.89")
+    gid = new_id()
+    out_rel = f"outputs/{gid}.wav"
+    args = ["-ss", f"{e.trim_start:.3f}", "-to", f"{end:.3f}", "-i", str(inside(DATA, src["output_path"]))]
+    if filt:
+        args += ["-af", ",".join(filt)]
+    _ff(args + ["-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", str(DATA / out_rel)])
+    return _new_audio_generation([src], out_rel, e.name or f"{src['name']} (засвар)", {"edit": e.model_dump()})
+
+
+class MergeIn(BaseModel):
+    ids: list[str] = Field(min_length=2, max_length=50)
+    crossfade: float = Field(0.0, ge=0, le=3)
+    gap_ms: int = Field(300, ge=0, le=5000)
+    name: str | None = Field(None, max_length=120)
+
+
+@app.post("/api/merge")
+def merge_audio(m: MergeIn):
+    rows = []
+    for gid in m.ids:
+        r = db.q("SELECT * FROM generations WHERE id=?", (gid,))
+        if not r or not r[0]["output_path"]:
+            raise HTTPException(404, f"{gid} олдсонгүй")
+        rows.append(r[0])
+    gid = new_id()
+    out_rel = f"outputs/{gid}.wav"
+    args, labels = [], []
+    for i, r in enumerate(rows):
+        args += ["-i", str(inside(DATA, r["output_path"]))]
+    if m.crossfade > 0:
+        chain, prev = [], "[0:a]"
+        for i in range(1, len(rows)):
+            outl = f"[x{i}]"
+            chain.append(f"{prev}[{i}:a]acrossfade=d={m.crossfade:.2f}{outl}")
+            prev = outl
+        fc = ";".join(chain)
+        args += ["-filter_complex", fc, "-map", prev]
+    else:
+        parts = []
+        for i in range(len(rows)):
+            parts.append(f"[{i}:a]apad=pad_dur={m.gap_ms / 1000:.3f}[p{i}]" if i < len(rows) - 1 else f"[{i}:a]anull[p{i}]")
+            labels.append(f"[p{i}]")
+        args += ["-filter_complex", ";".join(parts) + ";" + "".join(labels) + f"concat=n={len(rows)}:v=0:a=1[out]", "-map", "[out]"]
+    _ff(args + ["-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", str(DATA / out_rel)])
+    return _new_audio_generation(rows, out_rel, m.name or f"Нэгтгэсэн ({len(rows)})", {"merge": m.model_dump()})
+
+
+# ================================================================ batch queue
+class QueueIn(BaseModel):
+    paused: bool
+
+
+@app.get("/api/queue")
+def queue_status():
+    rows = db.q("SELECT id,name,status,progress,duration_s,created FROM generations WHERE status IN ('queued','running','paused','failed') ORDER BY created")
+    return {"paused": jobs.paused, "current": jobs.current, "jobs": rows}
+
+
+@app.post("/api/queue")
+def queue_set(q: QueueIn):
+    jobs.paused = q.paused
+    return queue_status()
+
+
+class BatchIn(BaseModel):
+    items: list[dict] = Field(min_length=1, max_length=500)  # [{name, text}]
+    voice_id: str
+    project_id: str | None = None
+    speed: float = Field(0.9, ge=0.6, le=1.5)
+    num_step: int = Field(32, ge=8, le=48)
+    pace_cps: float = Field(0.0, ge=0, le=25)
+
+
+@app.post("/api/batch")
+def batch(b: BatchIn):
+    v = db.q("SELECT * FROM voices WHERE id=?", (b.voice_id,))
+    if not v:
+        raise HTTPException(404, "Хоолой олдсонгүй")
+    existing = {(r["name"], r["original_text"]) for r in db.q("SELECT name, original_text FROM generations WHERE status IN ('queued','running','paused')")}
+    ids, skipped = [], 0
+    for it in b.items:
+        text, name = str(it.get("text", "")).strip(), str(it.get("name", ""))[:120] or None
+        if not text:
+            continue
+        if (name, text) in existing:  # duplicate job prevention
+            skipped += 1
+            continue
+        existing.add((name, text))
+        ids.append(jobs.create(text=text, voice=v[0], settings={"speed": b.speed, "num_step": b.num_step, "pace_cps": b.pace_cps},
+                               project_id=b.project_id, name=name))
+    return {"ids": ids, "skipped_duplicates": skipped}
+
+
+# ================================================================ listening lab
+SAMPLES = ROOT / "samples"
+LAB_SETS = {"eval20": "eval20/results.json", "pace_ab": "pace_ab/results.json", "phase1": "phase1/results.json"}
+
+
+def _lab_items(set_name: str) -> list[dict]:
+    if set_name not in LAB_SETS:
+        raise HTTPException(404, "Ийм багц алга")
+    p = SAMPLES / LAB_SETS[set_name]
+    if not p.exists():
+        return []
+    data = json.loads(p.read_text(encoding="utf-8"))
+    return [i for i in data.get("items", []) if i.get("file")]
+
+
+@app.get("/api/lab/sets")
+def lab_sets():
+    return [{"id": k, "count": len(_lab_items(k))} for k in LAB_SETS]
+
+
+@app.get("/api/lab/items")
+def lab_items(set: str = "eval20"):
+    ratings = {r["file"]: r for r in db.q("SELECT * FROM lab_ratings WHERE set_name=?", (set,))}
+    out = []
+    for i in _lab_items(set):
+        out.append({k: i.get(k) for k in ("voice", "idx", "category", "text", "normalized", "asr_text", "cer", "wer",
+                                          "cer_norm", "wer_norm", "asr2_text", "cer2_norm", "duration_s", "gen_s", "rtf", "file")}
+                   | {"url": f"/api/lab/audio/{set}/{i['file']}", "rating": ratings.get(i["file"])})
+    return out
+
+
+@app.get("/api/lab/audio/{set_name}/{file}")
+def lab_audio(set_name: str, file: str):
+    if set_name not in LAB_SETS or not re.fullmatch(r"[\w\-.]+\.wav", file):
+        raise HTTPException(400)
+    return FileResponse(inside(SAMPLES / set_name, file), media_type="audio/wav")
+
+
+class LabRate(BaseModel):
+    set: str
+    file: str = Field(max_length=200)
+    voice: str = Field(max_length=80)
+    naturalness: int | None = Field(None, ge=1, le=5)
+    pronunciation: int | None = Field(None, ge=1, le=5)
+    rhythm: int | None = Field(None, ge=1, le=5)
+    emotion: int | None = Field(None, ge=1, le=5)
+    note: str = Field("", max_length=500)
+
+
+@app.post("/api/lab/rate")
+def lab_rate(r: LabRate):
+    if r.set not in LAB_SETS:
+        raise HTTPException(400)
+    db.x("INSERT OR REPLACE INTO lab_ratings VALUES (?,?,?,?,?,?,?,?,?)",
+         (r.set, r.file, r.voice, r.naturalness, r.pronunciation, r.rhythm, r.emotion, r.note, now()))
+    return {"ok": True}
+
+
+class LabAB(BaseModel):
+    set: str
+    idx: int
+    a_voice: str
+    b_voice: str
+    winner: str = Field(pattern="^(a|b|tie)$")
+
+
+@app.post("/api/lab/ab")
+def lab_ab(v: LabAB):
+    if v.set not in LAB_SETS:
+        raise HTTPException(400)
+    db.x("INSERT INTO lab_ab (set_name, idx, a_voice, b_voice, winner, created) VALUES (?,?,?,?,?,?)",
+         (v.set, v.idx, v.a_voice, v.b_voice, v.winner, now()))
+    return {"ok": True}
+
+
+@app.get("/api/lab/summary")
+def lab_summary(set: str = "eval20"):
+    items = _lab_items(set)
+    voices: dict[str, dict] = {}
+    for i in items:
+        v = voices.setdefault(i["voice"], {"voice": i["voice"], "n": 0, "cer": [], "cer_norm": [], "cer2_norm": [], "rtf": [], "dur": 0.0})
+        v["n"] += 1
+        for k in ("cer", "cer_norm", "cer2_norm", "rtf"):
+            if i.get(k) is not None:
+                v[k].append(i[k])
+        v["dur"] += i.get("duration_s") or 0
+    for r in db.q("SELECT * FROM lab_ratings WHERE set_name=?", (set,)):
+        v = voices.get(r["voice"])
+        if v:
+            for k in ("naturalness", "pronunciation", "rhythm", "emotion"):
+                if r[k]:
+                    v.setdefault(k, []).append(r[k])
+    for ab in db.q("SELECT * FROM lab_ab WHERE set_name=?", (set,)):
+        for side, vid in (("a", ab["a_voice"]), ("b", ab["b_voice"])):
+            v = voices.get(vid)
+            if not v:
+                continue
+            v["ab_games"] = v.get("ab_games", 0) + 1
+            if ab["winner"] == side:
+                v["ab_wins"] = v.get("ab_wins", 0) + 1
+            elif ab["winner"] == "tie":
+                v["ab_wins"] = v.get("ab_wins", 0) + 0.5
+    avg = lambda xs: round(sum(xs) / len(xs), 3) if xs else None  # noqa: E731
+    names = {v["id"]: v["name_mn"] for v in db.q("SELECT id, name_mn FROM voices")}
+    out = []
+    for v in voices.values():
+        out.append({"voice": v["voice"], "name_mn": names.get(v["voice"], v["voice"]), "clips": v["n"],
+                    "cer_raw": avg(v["cer"]), "cer_norm": avg(v["cer_norm"]), "cer2_norm": avg(v["cer2_norm"]), "rtf": avg(v["rtf"]),
+                    "audio_s": round(v["dur"], 1),
+                    **{k: avg(v.get(k, [])) for k in ("naturalness", "pronunciation", "rhythm", "emotion")},
+                    "ratings": len(v.get("naturalness", [])), "ab_games": v.get("ab_games", 0),
+                    "ab_winrate": round(v.get("ab_wins", 0) / v["ab_games"], 3) if v.get("ab_games") else None})
+    return sorted(out, key=lambda x: (x["cer2_norm"] is None, x["cer2_norm"] or 0))
+
+
+# ================================================================ static frontend
+@app.get("/")
+def index():
+    return FileResponse(ROOT / "frontend" / "index.html")
+
+
+app.mount("/static", StaticFiles(directory=str(ROOT / "frontend")), name="static")
+
+
+def main():
+    import uvicorn
+    from server.seed import seed_voices
+    seed_voices(db, DATA, ROOT)
+    host = "127.0.0.1"  # never expose: no authentication
+    uvicorn.run(app, host=host, port=int(CFG["port"]), log_level="info")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,13 @@
+{
+  "_comment": "config/studio.json болгон хуулж засна. Хоосон утга = автоматаар илрүүлнэ.",
+  "port": 3910,
+  "data_dir": "",
+  "device": "",
+  "dtype": "float32",
+  "idle_unload_s": 900,
+  "python": "",
+  "voicestudio_root": "",
+  "omnivoice_model_dir": "",
+  "whisper_model_dir": "",
+  "ffmpeg": ""
+}

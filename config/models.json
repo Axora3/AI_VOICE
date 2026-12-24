@@ -1,0 +1,76 @@
+[
+    {
+        "id":  "k2-fsa/OmniVoice",
+        "role":  "TTS",
+        "revision":  "c5fdb5ccb189668d56333f77ba2629f4cd7535f4",
+        "size_gb":  3.26,
+        "vram_gb":  3.2,
+        "ram_gb":  4,
+        "languages":  [
+                          "mn",
+                          "600+"
+                      ],
+        "license":  "CC-BY-NC (weights); Apache-2.0 (code); Higgs Audio 2 + Llama 3 (tokenizer)",
+        "commercial_use":  false,
+        "source":  "https://huggingface.co/k2-fsa/OmniVoice",
+        "status":  "installed (VoiceStudio cache, reused)",
+        "path_key":  "omnivoice_model_dir"
+    },
+    {
+        "id":  "Systran/faster-whisper-large-v3",
+        "role":  "ASR / QA",
+        "size_gb":  3.1,
+        "license":  "MIT",
+        "commercial_use":  true,
+        "source":  "https://huggingface.co/Systran/faster-whisper-large-v3",
+        "status":  "installed (VoiceStudio cache, reused) — CPU int8 (ctranslate2 4.4 needs cuDNN 8)",
+        "path_key":  "whisper_model_dir"
+    },
+    {
+        "id":  "Serveurperso/OmniVoice-GGUF",
+        "role":  "TTS (quantized)",
+        "size_gb":  0.95,
+        "license":  "CC-BY-NC-4.0",
+        "commercial_use":  false,
+        "source":  "https://huggingface.co/Serveurperso/OmniVoice-GGUF",
+        "status":  "not installed — BLOCKED_DEPENDENCY: omnivoice.cpp has no Windows binary; build needs VS Build Tools + CUDA/Vulkan SDK"
+    },
+    {
+        "id":  "khanddorj/omnivoice-khalkha-lora",
+        "role":  "TTS LoRA (single male Khalkha voice)",
+        "size_gb":  0.11,
+        "license":  "CC-BY-NC-4.0",
+        "commercial_use":  false,
+        "source":  "https://huggingface.co/khanddorj/omnivoice-khalkha-lora",
+        "status":  "not installed — awaiting user approval"
+    },
+    {
+        "id":  "bayartsogt/wav2vec2-large-xlsr-mongolian",
+        "role":  "ASR cross-check (CER)",
+        "size_gb":  1.27,
+        "license":  "Apache-2.0",
+        "commercial_use":  true,
+        "source":  "https://huggingface.co/bayartsogt/wav2vec2-large-xlsr-mongolian",
+        "status":  "installed (user-approved download), revision b615fb88"
+    },
+    {
+        "id":  "microsoft/wavlm-base-plus-sv",
+        "role":  "Speaker similarity (CPU)",
+        "revision":  "feb593a6c23c1cc3d9510425c29b0a14d2b07b1e",
+        "size_gb":  0.41,
+        "license":  "CC-BY-SA-3.0 (UniSpeech)",
+        "commercial_use":  true,
+        "source":  "https://huggingface.co/microsoft/wavlm-base-plus-sv",
+        "status":  "installed (user-approved download) — CPU only"
+    },
+    {
+        "id":  "speechbrain/spkrec-ecapa-voxceleb",
+        "role":  "Speaker identity (calibrated, CPU)",
+        "revision":  "0f99f2d0ebe89ac095bcc5903c4dd8f72b367286",
+        "size_gb":  0.09,
+        "license":  "Apache-2.0",
+        "commercial_use":  true,
+        "source":  "https://huggingface.co/speechbrain/spkrec-ecapa-voxceleb",
+        "status":  "installed — CPU only"
+    }
+]
