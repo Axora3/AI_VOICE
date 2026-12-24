@@ -486,7 +486,7 @@ def register(app: FastAPI, db, data: Path, hub, jobs, inside, dict_for, may_sell
         return {"score": b.score, "note": b.note.strip()}
 
     def quality_rows(engine: str, voice: str, project: str, since: float, until: float) -> list[dict]:
-        sql, a = "SELECT g.*, v.name_mn, v.kind, v.rights, v.commercial_use, v.engine AS vengine, w.score AS human, w.note AS human_note FROM generations g LEFT JOIN voices v ON v.id=g.voice_id LEFT JOIN gen_votes w ON w.gen_id=g.id WHERE g.status IN ('done','failed') AND g.engine!='edit'", []
+        sql, a = "SELECT g.*, v.name_mn, v.kind, v.rights, v.commercial_use, v.engine AS vengine, w.score AS human, w.note AS human_note FROM generations g LEFT JOIN voices v ON v.id=g.voice_id LEFT JOIN gen_votes w ON w.gen_id=g.id WHERE g.status IN ('done','failed') AND g.engine!='edit' AND COALESCE(g.settings,'') NOT LIKE '%\"hidden\": true%'", []
         for col, val in (("g.engine", engine), ("g.voice_id", voice), ("g.project_id", project)):
             if val:
                 sql += f" AND {col}=?"
@@ -519,11 +519,11 @@ def register(app: FastAPI, db, data: Path, hub, jobs, inside, dict_for, may_sell
         done = [r for r in rows if r["status"] == "done"]
         col = lambda k, rs=done: [r[k] for r in rs if r[k] is not None]
         total = lambda k: sum(col(k))
-        timed = [r for r in done if r["work_s"] and r["audio_s"]]
+        timed = [r for r in done if r["work_s"] and r["audio_s"] and not r["cache_hits"]]  # reused audio would make the speed look better than it is
         votes = col("human", rows)
         by_cer = [(r["cer"], r["audio_s"] or 0) for r in done if r["cer"] is not None]
-        return {"rows": rows, "summary": {"jobs": len(rows), "failed": len(rows) - len(done), "audio_s": round(total("audio_s"), 1), "work_s": round(sum(r["work_s"] for r in timed), 1),
-                                          "rtf": round(sum(r["work_s"] for r in timed) / sum(r["audio_s"] for r in timed), 3) if timed else None,  # real sums, not a mean of ratios
+        return {"rows": rows, "summary": {"jobs": len(rows), "failed": len(rows) - len(done), "audio_s": round(total("audio_s"), 1), "work_s": round(total("work_s"), 1),
+                                          "rtf_jobs": len(timed), "rtf": round(sum(r["work_s"] for r in timed) / sum(r["audio_s"] for r in timed), 3) if timed else None,  # real sums, not a mean of ratios
                                           "cer": round(sum(c * a for c, a in by_cer) / sum(a for _, a in by_cer), 4) if by_cer and sum(a for _, a in by_cer) else None, "cer_jobs": len(by_cer), "cache_saved_s": round(total("cache_saved_s"), 1),
                                           "retries": total("retries"), "human_n": len(votes), "human_mean": round(sum(votes) / len(votes), 2) if votes else None}}
 

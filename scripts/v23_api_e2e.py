@@ -258,7 +258,7 @@ if PART == "rest":
     # ---------------------------------------------------------------- suggestions, quality, checks
     s, r = call("POST", "/api/smart", {"text": T1, "voice_id": vid, "purpose": "recap", "locked": ["speed"], "settings": {"speed": 0.77}})
     check("suggestions give reasons and leave locked settings alone", s == 200 and "speed" not in r["settings"] and all(x["why"] for x in r["reasons"]) and r["sample"] and r["eta"]["audio_s"] > 3, r)
-    g = say("Чанарын хуудасны ажил.", verify=True)
+    g = say("Чанарын хуудасны ажил.", verify=True, seed=SEED)
     done(g)
     call("PUT", f"/api/history/{g}/vote", {"score": 4, "note": "ХУВИЙН ТЭМДЭГЛЭЛ"})
     s, r = call("GET", "/api/quality?engine=vits_mn")

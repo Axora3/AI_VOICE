@@ -29,7 +29,7 @@ function scan(src, f) {
 }
 for (const f of ["core.js", "studio.js", "train.js", "v22.js", "v23.js", "app.js"]) scan(readFileSync(new URL(f, dir), "utf8"), f);
 html(readFileSync(new URL("index.html", dir), "utf8").replace(/<script[\s\S]*?<\/script>/g, ""), "index.html");
-const SKIP = [/^Чи Монгол хэлний/, /^Илэрхийллийн түвшин:/, /^Дүрэм: утга/, /^Бичвэр: """/, /^\$1 /, /^\[завсарлах\]$/, /^Сайн байна уу/, /^curl /, /^Сон Жин Ү$/, /^Тэмүүлэн$/, /^Өвгөн$/, /^Өгүүлэгч: Тэр/]; // ChatGPT prompts and sample texts stay Mongolian
+const SKIP = [/^Чи Монгол хэлний/, /^Илэрхийллийн түвшин:/, /^Дүрэм: утга/, /^Бичвэр: """/, /^\$1 /, /^\[завсарлах\]$/, /^Сайн байна уу/, /^Чи энд юу хийж/, /^curl /, /^Сон Жин Ү$/, /^Тэмүүлэн$/, /^Өвгөн$/, /^Өгүүлэгч: Тэр/]; // ChatGPT prompts and sample texts stay Mongolian
 let list = [...found].filter(([s]) => !SKIP.some(r => r.test(s)));
 if (process.argv.includes("--missing")) { const w = {}; if (existsSync(new URL("i18n_en.js", dir))) new Function("window", readFileSync(new URL("i18n_en.js", dir), "utf8"))(w); list = list.filter(([s]) => !(s in (w.EN || {}))); }
 let last = ""; for (const [s, f] of list) { if (f !== last) console.log("## " + (last = f)); console.log(s); }

@@ -1,10 +1,10 @@
 // Screenshots and layout checks of every page with the installed Edge/Chrome (headless, throwaway profile, no download).
-// node scripts/ui_shots.mjs <isolated server url> <output folder>   -> *.jpg + report.json, exit 1 if any page has a layout problem or error
+// node scripts/ui_shots.mjs <isolated server url> <output folder> [0|1|2]   (one third of the sizes; run the three at once)   -> *.jpg + report.json, exit 1 if any page has a layout problem or error
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-const [url, out] = process.argv.slice(2); if (/:3910/.test(url)) throw new Error("use an isolated server");
+const [url, out, part] = process.argv.slice(2); if (/:3910/.test(url)) throw new Error("use an isolated server");
 const exe = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe"].find(existsSync);
 mkdirSync(out, { recursive: true });
 const proc = spawn(exe, ["--headless=new", "--remote-debugging-port=0", "--no-first-run", "--disable-gpu", "--mute-audio", "--user-data-dir=" + mkdtempSync(join(tmpdir(), "mvs_shots_")), "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
@@ -33,18 +33,20 @@ async function run(jobs) {
     await t.send("Page.navigate", { url: url + "/?" + w + theme + lang + "#studio" }); await ready(t);
     await t.js(`localStorage.clear(); localStorage.setItem('mvs.theme', '"${theme}"'); localStorage.setItem('mvs.lang', '"${lang}"'); localStorage.setItem('mvs.draft', JSON.stringify('Тэр орой хотын гудамжаар бороо асгарч байлаа. Залуу эр хуучин номын дэлгүүрийн өмнө зогсоод удаан бодлогоширов.\\n\\n[шивнэх] Тэр номыг олох ёстой...\\n\\n2026 онд 15,000₮-өөр зарагдсан YouTube бичлэгийн тухай түүх эндээс эхэлнэ.')); 1`);
     await t.js("window.__old = 1"); await t.send("Page.reload"); await ready(t);
-    for (const r of await t.js("Object.keys(TITLES)")) {
+    const t0 = Date.now(), slow = []; for (const r of await t.js("Object.keys(TITLES)")) { const t1 = Date.now();
       await t.js(`go('${r}')`); for (let i = 0; i < 30; i++) { await sleep(120); if (!await t.js("!!document.querySelector('.loading')")) break; } await sleep(180);
-      const bad = await t.js(CHECK), name = `${r}_${w}x${h}${theme === "light" ? "_light" : ""}${lang === "en" ? "_en" : ""}.jpg`; report.push({ page: r, w, h, theme, lang, problems: bad });
+      const bad = await t.js(CHECK), name = `${r}_${w}x${h}${theme === "light" ? "_light" : ""}${lang === "en" ? "_en" : ""}.jpg`; report.push({ page: r, w, h, theme, lang, problems: bad }); if (Date.now() - t1 > 2500) slow.push(`${r} ${Date.now() - t1} ms`);
       if (shots === true || shots?.includes(r)) writeFileSync(join(out, name), Buffer.from((await t.send("Page.captureScreenshot", { format: "jpeg", quality: 82 })).data, "base64"));
     }
+    console.log(`${w}x${h} ${theme} ${lang}: ${((Date.now() - t0) / 1000).toFixed(0)} s`, slow.join(", "));
   }
   if (t.errors.length) report.push({ page: "script errors", problems: [...new Set(t.errors)] });
 }
 const J = (i, theme = "dark", lang = "mn", shots = ["studio", "voices"]) => ({ w: SIZES[i][0], h: SIZES[i][1], theme, lang, shots });
 try {
-  await Promise.all([run([J(1, "dark", "mn", true), J(0), J(2)]), run([J(8, "dark", "mn", true), J(3), J(4)]), run([J(5), J(6), J(7), J(1, "light", "mn", ["studio", "voices", "editor", "settings"]), J(1, "dark", "en", ["studio", "voices"])])]);
+  const GROUPS = [[J(1, "dark", "mn", true), J(0), J(2)], [J(8, "dark", "mn", true), J(3), J(4), J(1, "dark", "en", ["studio", "voices", "train"])], [J(5), J(6), J(7), J(1, "light", "mn", ["studio", "voices", "editor", "settings", "timeline", "train", "quality"])]];
+  await Promise.all((part ? [GROUPS[+part]] : GROUPS).map(run));
 } finally { proc.kill(); }
-writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 1)); const bad = report.filter(r => r.problems.length);
+writeFileSync(join(out, `report${part ?? ""}.json`), JSON.stringify(report, null, 1)); const bad = report.filter(r => r.problems.length);
 for (const r of bad) console.log(r.page, r.w ? `${r.w}x${r.h} ${r.theme} ${r.lang}` : "", r.problems.slice(0, 5).join("; "));
 console.log(`${report.length} page checks, ${bad.length} with problems`); process.exit(bad.length ? 1 : 0);

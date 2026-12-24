@@ -110,7 +110,7 @@ function go(r) {
   renderNav(); $("#pageTitle").textContent = TITLES[r]; document.title = TITLES[r] + " | Mongol Voice Studio";
   $("#page").className = "page" + (r === "studio" ? " studio" : ""); $("#page").scrollTop = 0; $("#page").innerHTML = `<p class="empty loading" role="status">Ачаалж байна…</p>`;
   const nav = S.loading = S.nav = (S.nav || 0) + 1;
-  Promise.resolve(PAGES[r]()).finally(() => { if (S.loading === nav) S.loading = 0; }).catch(e => { $("#page").innerHTML = `<div class="empty"><p>Хуудсыг ачаалж чадсангүй: ${esc(e.message)}</p><button class="btn" style="margin-top:16px" onclick="go('${r}')">Дахин ачаалах</button></div>`; });
+  Promise.resolve(PAGES[r]()).finally(() => { if (S.loading === nav) S.loading = 0; }).catch(e => { if (S.nav === nav) $("#page").innerHTML = `<div class="empty"><p>Хуудсыг ачаалж чадсангүй: ${esc(e.message)}</p><button class="btn" style="margin-top:16px" onclick="go('${r}')">Дахин ачаалах</button></div>`; });
 }
 window.addEventListener("hashchange", () => { const r = location.hash.slice(1); if (r && r !== S.route) go(r); });
 document.addEventListener("click", e => { const a = e.target.closest("a[data-r]"); if (a) { e.preventDefault(); go(a.dataset.r); } });

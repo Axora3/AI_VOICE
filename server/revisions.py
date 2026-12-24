@@ -87,6 +87,11 @@ def take(db, gid: str, idx: int, rel: str, c: dict, source: str = "") -> None:
     db.x("INSERT INTO chunk_takes VALUES (?,?,?,?,?,?,?,?,?,?)", (gid, idx, n, rel, source or ("user" if c.get("take") else "first"), c["text"], c.get("shown"), c["synth_text"], c.get("take") or 0, now()))
 
 
+def known(db, gid: str, idx: int, rel: str) -> None:
+    """The recogniser has already heard this very file in another narration. The user's own verdict stays with the narration it was given for."""
+    db.x("INSERT OR IGNORE INTO chunk_checks SELECT ?,?,audio_path,score,wer,heard,flags,asr,NULL,at FROM chunk_checks WHERE audio_path=? AND score IS NOT NULL LIMIT 1", (gid, idx, rel))
+
+
 def checked(db, gid: str, idx: int, rel: str, r: dict) -> None:
     db.x("INSERT INTO chunk_checks (gen_id,idx,audio_path,score,wer,heard,flags,asr,at) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(gen_id,idx,audio_path) DO UPDATE SET score=excluded.score, wer=excluded.wer, heard=excluded.heard, flags=excluded.flags, asr=excluded.asr, at=excluded.at",
          (gid, idx, rel, r["score"], r["wer"], r["heard"], dumps(r["flags"]), r.get("asr"), now()))

@@ -518,6 +518,7 @@ class JobManager:
                 elif path.exists() and not fx:
                     item = self.db.q("SELECT sec FROM cache_items WHERE key=?", (key,))
                     self.db.x("UPDATE cache_items SET hits=hits+1 WHERE key=?", (key,))
+                    revisions.known(self.db, gid, c["idx"], rel)
                     self.eta.grow(gid, cache_hits=1, cache_saved_s=item[0]["sec"] if item and item[0]["sec"] else 0)
                 if not path.exists():
                     self._speak(g, c, s, vid, vargs, key, path)
