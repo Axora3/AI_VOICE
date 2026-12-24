@@ -424,3 +424,11 @@ def test_a_part_that_sounds_different_is_marked():
     r = consistency.compare(parts)
     what = {i: {m["what"] for m in ms} for i, ms in r["marks"].items()}
     assert what == {7: {"pitch"}, 12: {"level"}, 15: {"timbre"}} and [x["name"] for x in r["thirds"]] == ["Эхлэл", "Дунд", "Төгсгөл"]
+
+
+def test_no_request_model_is_hidden_inside_a_function():
+    """FastAPI cannot see such a class when annotations are postponed: the body is then taken for a query parameter and every call fails."""
+    import re
+    from pathlib import Path
+    for f in (Path(__file__).resolve().parents[1] / "server").glob("*.py"):
+        assert not re.search(r"^[ \t]+class \w+\((?:\w+\.)?BaseModel\)", f.read_text(encoding="utf-8"), re.M), f.name

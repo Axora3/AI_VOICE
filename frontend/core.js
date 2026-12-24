@@ -7,6 +7,7 @@ const h = (html) => { const t = document.createElement("template"); t.innerHTML 
 
 // ---------------------------------------------------------------- icons (one stroke set, 16px)
 const P = {
+  lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3", unlock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 6.8-1.2", clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2", bars: "M5 20V10M12 20V4M19 20v-7", list: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2",
   moon: "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z",
   check: "M5 12l5 5 9-11", down: "M6 9l6 6 6-6", more: "M5 11v2M5 12h.01M12 11v2M19 11v2", search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
   undo: "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3", redo: "M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3", full: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
@@ -65,7 +66,7 @@ function toast(msg, err = false) {
 // ---------------------------------------------------------------- state
 const LS = (k, d) => { try { return JSON.parse(localStorage.getItem("mvs." + k)) ?? d; } catch { return d; } };
 const SS = (k, v) => localStorage.setItem("mvs." + k, JSON.stringify(v));
-const DEFAULTS = { pace_cps: 0, speed: 0.9, num_step: 32, guidance_scale: 2.0, seed: "", variants: 1, sentence_pause_ms: 250, paragraph_pause_ms: 700, volume_db: 0, max_chars: 260, commercial: false, name: "", preset: "", format: "wav", language: "mn", temperature: 5, pitch: 0, lufs: "", verify: false };
+const DEFAULTS = { pace_cps: 0, speed: 0.9, num_step: 32, guidance_scale: 2.0, seed: "", variants: 1, sentence_pause_ms: 250, paragraph_pause_ms: 700, volume_db: 0, max_chars: 260, commercial: false, name: "", preset: "", format: "wav", language: "mn", temperature: 5, pitch: 0, lufs: "", verify: false, retakes: 1, reuse: true };
 const S = {
   route: LS("route", "studio"), voices: [], voiceId: LS("voiceId", null), settings: { ...DEFAULTS, ...LS("settings", {}) },
   project: LS("project", ""), tags: null, activeJobs: new Set(LS("activeJobs", [])), lastResult: LS("lastGroup", []),
@@ -90,8 +91,8 @@ const bindMode = el => $$("[data-mode]", el).forEach(b => b.onclick = () => setM
 const NAV = [
   ["Дуу хоолой", [["studio", "mic", "Хоолойн студи"], ["voices", "lib", "Хоолойн сан"], ["history", "hist", "Үүсгэлтийн түүх"], ["lab", "star", "Сонсголын лаборатори"]]],
   ["Бүтээх", [["clone", "copy", "Хоолой хувилах"], ["design", "spark", "Хоолой бүтээх"], ["train", "train", "Хоолой сургах"], ["multi", "users", "Олон яригч"], ["batch", "batch", "Багцаар үүсгэх"]]],
-  ["Боловсруулах", [["editor", "edit", "Аудио засварлагч"], ["subs", "sub", "Хадмалын студи"], ["dub", "dub", "Дуу оруулгын студи"], ["toon", "film", "TOON ARCHIVE"]]],
-  ["Ажлын талбар", [["projects", "folder", "Миний төслүүд"], ["dict", "book", "Дуудлагын толь"]]],
+  ["Боловсруулах", [["timeline", "wave", "Өгүүлэмжийн timeline"], ["editor", "edit", "Аудио засварлагч"], ["subs", "sub", "Хадмалын студи"], ["dub", "dub", "Дуу оруулгын студи"], ["toon", "film", "TOON ARCHIVE"]]],
+  ["Ажлын талбар", [["projects", "folder", "Миний төслүүд"], ["dict", "book", "Дуудлагын толь"], ["quality", "bars", "Чанарын хуудас"], ["checks", "list", "Миний 5 шалгалт"]]],
   ["Систем", [["models", "box", "Загварын удирдлага"], ["device", "chip", "Төхөөрөмж"], ["settings", "gear", "Тохиргоо"], ["help", "help", "Тусламж"], ["dev", "code", "Хөгжүүлэгчдэд"]]],
 ];
 const TITLES = Object.fromEntries(NAV.flatMap(g => g[1].map(i => [i[0], i[2]])));
@@ -105,7 +106,7 @@ function renderNav() {
 function go(r) {
   if (!TITLES[r]) r = "studio";
   S.route = r; SS("route", r); if (location.hash.slice(1) !== r) history.replaceState(null, "", "#" + r);
-  document.body.classList.remove("nav-open", "zen"); closePop(); PV.stop(); window._activePlayer?.pause(); window._activePlayer = null;
+  document.body.classList.remove("nav-open", "zen"); closePop(); PV.stop(); window._activePlayer?.pause(); window._activePlayer = null; $$("dialog[open]").forEach(d => d.close());
   renderNav(); $("#pageTitle").textContent = TITLES[r]; document.title = TITLES[r] + " | Mongol Voice Studio";
   $("#page").className = "page" + (r === "studio" ? " studio" : ""); $("#page").scrollTop = 0; $("#page").innerHTML = `<p class="empty loading" role="status">Ачаалж байна…</p>`;
   const nav = S.loading = S.nav = (S.nav || 0) + 1;
@@ -134,14 +135,14 @@ function openPop(anchor, html, cls = "") {
 async function pollStatus() {
   try {
     const [hw, he] = await Promise.all([api("/api/hardware", { bg: 1 }), api("/api/health", { bg: 1 })]); S.hw = { ...hw, he }; if (he.notice && he.notice.at !== S.noticeAt) { S.noticeAt = he.notice.at; if (Date.now() / 1000 - he.notice.at < 60) toast(he.notice.text, true); }
-    const n = (he.current_job ? 1 : 0) + he.queue, e = hw.engine;
-    $("#engPill").innerHTML = `<i class="dot ${n ? "warn" : "ok"}"></i><span>${n ? `${n} ажил явж байна` : e.loaded ? "Бэлэн" : "Бэлэн, загвар ачаалаагүй"}</span>`;
-    $("#gpuPill").innerHTML = hw.gpu ? `${I("chip", 16)}<span>${(hw.gpu.vram_used_mb / 1024).toFixed(1)} / ${(hw.gpu.vram_total_mb / 1024).toFixed(0)} GB</span>` : `${I("chip", 16)}<span>CPU горим</span>`;
+    const n = (he.current_job ? 1 : 0) + he.queue, e = hw.engine, held = Object.values(he.gpu_line?.holds || {})[0]; missedNotice();
+    $("#engPill").innerHTML = `<i class="dot ${n || held ? "warn" : "ok"}"></i><span>${held ? "Түр зогссон" : he.gpu_line?.owner === "training" ? "Хоолой сургаж байна" : n ? `${n} ажил явж байна` : e.loaded ? "Бэлэн" : "Бэлэн, загвар ачаалаагүй"}</span>`;
+    $("#gpuPill").innerHTML = hw.gpu ? `${I("chip", 16)}<span style="${hw.gpu_hot || hw.gpu_warn ? "color:var(--warn)" : ""}">${hw.gpu.vram_used_mb == null ? "GPU" : `${(hw.gpu.vram_used_mb / 1024).toFixed(1)} / ${(hw.gpu.vram_total_mb / 1024).toFixed(0)} GB`}${hw.gpu.temp_c == null ? "" : `, ${hw.gpu.temp_c}°C`}</span>` : `${I("chip", 16)}<span>CPU горим</span>`;
   } catch { S.hw = null; $("#engPill").innerHTML = `<i class="dot err"></i><span>Сервер холбогдохгүй байна</span>`; }
 }
 function statusPop(a) {
   const w = S.hw; if (!w) return openPop(a, `<p>Сервер ажиллахгүй байна. Start-Studio.cmd файлыг ажиллуулна уу.</p>`, "info");
-  openPop(a, `<dl><dt>Загвар</dt><dd>${w.engine.loaded ? "OmniVoice, " + esc(w.engine.dtype) : "Анхны үүсгэлтэд ачаална"}</dd><dt>Төхөөрөмж</dt><dd>${w.gpu ? esc(w.gpu.name.replace("NVIDIA GeForce ", "")) : "CPU"}</dd>${w.gpu ? `<dt>GPU ачаалал</dt><dd>${w.gpu.util}%, ${w.gpu.temp_c}°C</dd>` : ""}<dt>Санах ой</dt><dd>${w.ram_used_gb ?? "?"} / ${w.ram_total_gb ?? "?"} GB</dd><dt>Дискний сул зай</dt><dd>${w.disk_free_gb ?? "?"} GB</dd><dt>Дараалал</dt><dd>${w.he.queue + (w.he.current_job ? 1 : 0)}</dd><dt>Интернэт</dt><dd>Шаардахгүй</dd></dl><div class="row" style="margin-top:14px"><a class="btn sm" data-r="device" href="#device">Дэлгэрэнгүй</a><a class="btn sm" data-r="batch" href="#batch">Дараалал харах</a></div>`, "info");
+  openPop(a, `<dl><dt>Загвар</dt><dd>${w.engine.loaded ? "OmniVoice, " + esc(w.engine.dtype) : "Анхны үүсгэлтэд ачаална"}</dd><dt>Төхөөрөмж</dt><dd>${w.gpu ? esc(w.gpu.name.replace("NVIDIA GeForce ", "")) : "CPU"}</dd>${w.gpu ? `<dt>GPU ачаалал</dt><dd>${w.gpu.util == null ? "Мэдээлэл алга" : w.gpu.util + "%"}, ${w.gpu.temp_c == null ? "температур уншигдахгүй" : w.gpu.temp_c + "°C"}</dd>` : ""}<dt>Санах ой</dt><dd>${w.ram_used_gb ?? "?"} / ${w.ram_total_gb ?? "?"} GB</dd><dt>Дискний сул зай</dt><dd>${w.disk_free_gb ?? "?"} GB</dd><dt>Дараалал</dt><dd>${w.he.queue + (w.he.current_job ? 1 : 0)}</dd><dt>Интернэт</dt><dd>Шаардахгүй</dd></dl>${Object.values(w.he.gpu_line?.holds || {}).map(x => `<p class="small" style="color:var(--warn);margin-top:10px">${esc(x)}</p>`).join("")}<div class="row" style="margin-top:14px"><a class="btn sm" data-r="device" href="#device">Дэлгэрэнгүй</a><a class="btn sm" data-r="batch" href="#batch">Дараалал харах</a></div>`, "info");
 }
 
 // ---------------------------------------------------------------- right panel
@@ -197,7 +198,7 @@ function studioRight(el) {
     <div class="lab"><label for="preset">Уншлагын хэв маяг</label></div><select id="preset"><option value="">Өөрийн тохиргоо</option>${styleOptions(s.preset)}</select><div class="row" style="align-items:flex-start;gap:6px"><p class="help" id="sty" style="flex:1;margin-top:6px">${styleLine(s)}</p>${s.preset ? `<button class="icon-btn ${favStyles().includes(s.preset) ? "on" : ""}" id="stf" aria-label="Дуртай хэв маяг болгох" title="Дуртай хэв маяг болгох">${I("star", 16)}</button>` : ""}</div>
     ${rng("speed", "Хурд", 0.6, 1.5, 0.05)}
     ${can("num_step") ? `<div class="lab">Чанар ${tip("Чанартай нь 32 алхам. Хурдан нь 16 алхам, хоёр дахин хурдан үүсгэнэ, нооргоо сонсоход тохиромжтой.")}</div><div class="seg full" id="qual">${Object.entries(QUALITY).map(([n, q]) => `<button data-q="${q}" aria-pressed="${s.num_step === q}">${n}</button>`).join("")}</div>` : ""}
-    <label class="row small" style="margin-top:16px"><input type="checkbox" id="vrf" ${s.verify ? "checked" : ""}> Сонсож шалгаад дахин унших ${tip("Өгүүлбэр бүрийг яриа таних загвараар сонсож, үг алдсан бол дахин уншаад хамгийн тодыг нь үлдээнэ. Ойролцоогоор 2-4 дахин удаан.")}</label>
+    <label class="row small" style="margin-top:16px"><input type="checkbox" id="vrf" ${s.verify ? "checked" : ""}> Сонсож шалгаад дахин унших ${tip("Хэсэг бүрийг яриа таних загвараар сонсоно. Зөвхөн сэжигтэйг нь дахин уншаад, тодыг нь үлдээнэ.")}</label><label class="row small muted" id="rtk" style="margin:8px 0 0 26px" ${s.verify ? "" : "hidden"}>Дахин унших дээд тоо <select id="rtn" style="width:auto;min-height:32px;padding:2px 28px 2px 10px">${[0, 1, 2].map(n => `<option ${+s.retakes === n ? "selected" : ""}>${n}</option>`).join("")}</select></label><label class="row small" style="margin-top:10px"><input type="checkbox" id="rus" ${s.reuse ? "checked" : ""}> Өөрчлөгдөөгүй хэсгийг хэвээр ашиглах ${tip("Бичвэрээ бага зэрэг засаад дахин үүсгэхэд зөвхөн өөрчилсөн хэсэг шинээр уншигдана. Бичвэр хэвээр байвал бүгдийг шинээр уншина.")}</label>
     <h3>Хадгалах</h3><div class="lab"><label for="fname">Аудионы нэр</label></div><input type="text" id="fname" maxlength="120" value="${esc(s.name)}" placeholder="Бичвэрийн эхлэлээр нэрлэнэ">
     <div class="lab"><label for="rproj">Төсөл</label></div><select id="rproj">${$("#projectSel").innerHTML}</select>
     <div class="lab">Татах формат</div><div class="seg full" id="fmt">${["wav", "mp3", "flac"].map(f => `<button data-f="${f}" aria-pressed="${s.format === f}">${f.toUpperCase()}</button>`).join("")}</div>
@@ -223,7 +224,7 @@ function studioRight(el) {
   $("#fname").oninput = e => { s.name = e.target.value; save(); }; $("#seed").oninput = e => { s.seed = e.target.value; save(); };
   $("#rproj").value = S.project; $("#rproj").onchange = e => { S.project = $("#projectSel").value = e.target.value; SS("project", S.project); };
   $$("[data-f]", el).forEach(b => b.onclick = () => { s.format = b.dataset.f; save(); $$("[data-f]", el).forEach(x => x.setAttribute("aria-pressed", x === b)); });
-  $("#vrf").onchange = e => { s.verify = e.target.checked; save(); };
+  $("#vrf").onchange = e => { s.verify = e.target.checked; $("#rtk").hidden = !s.verify; save(); schedulePrep(); }; $("#rtn").onchange = e => { s.retakes = +e.target.value; save(); schedulePrep(); }; $("#rus").onchange = e => { s.reuse = e.target.checked; save(); };
   if ($("#lng")) $("#lng").onchange = e => { s.language = e.target.value; save(); schedulePrep(); }; $("#lufs").onchange = e => { s.lufs = e.target.value; save(); };
   if ($("#stf")) $("#stf").onclick = () => { const f = favStyles(); SS("favStyles", f.includes(s.preset) ? f.filter(x => x !== s.preset) : [...f, s.preset]); studioRight(el); };
   bindMode(el); $("#adv").ontoggle = e => SS("adv", e.target.open);
@@ -234,7 +235,7 @@ async function miniHistory(el) {
   el.innerHTML = hs.length ? hs.map((g, i) => `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--bd)">${g.audio_url ? `<button class="icon-btn" data-u="${g.audio_url}" aria-label="Сонсох">${I("play", 16)}</button>` : `<span class="icon-btn">${I("hist", 16)}</span>`}<div style="min-width:0;flex:1"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.name)}</div><div class="small dim">${statusMn(g.status)}${g.duration_s ? ", " + fmtT(g.duration_s) : ""}</div></div>${g.audio_url ? `<button class="btn sm ghost" data-open="${g.id}">Нээх</button>` : ""}</div>`).join("") : `<p class="empty">Үүсгэсэн аудио энд харагдана.</p>`;
   $$("[data-u]", el).forEach(b => b.onclick = () => PV.toggle(b.dataset.u, b)); $$("[data-open]", el).forEach(b => b.onclick = () => showResult([b.dataset.open]));
 }
-const statusMn = s => ({ queued: "Дараалалд", running: "Үүсгэж байна", done: "Бэлэн", failed: "Алдаа гарсан", cancelled: "Цуцалсан", paused: "Түр зогссон" }[s] || s);
+const statusMn = s => ({ queued: "Дараалалд", running: "Үүсгэж байна", done: "Бэлэн", failed: "Алдаа гарсан", cancelled: "Цуцалсан", paused: "Түр зогссон", scheduled: "Хуваарьтай" }[s] || s);
 function voicePicker(anchor, onpick) {
   const el = openPop(anchor, `<div style="padding:10px"><input type="search" placeholder="Хоолой хайх" aria-label="Хоолой хайх"></div><div class="list"></div><div style="padding:8px;border-top:1px solid var(--bd)"><a class="btn sm ghost" data-r="voices" href="#voices">Хоолойн сан нээх</a></div>`); if (!el) return;
   const inp = $("input", el), list = $(".list", el), rec = recents(), rk = v => { const i = rec.indexOf(v.id); return i < 0 ? 99 : i; }, order = usable().sort((a, b) => rk(a) - rk(b) || b.favorite - a.favorite || (b.voice_role === "identity") - (a.voice_role === "identity"));
@@ -256,7 +257,7 @@ async function studioPage() {
   if (S.route !== "studio") return;
   setRight(studioRight);
   $("#page").innerHTML = `<div class="etool" role="toolbar" aria-label="Бичвэрийн хэрэгсэл">
-      <button class="btn sm ghost" id="tagBtn" title="Ctrl+K">${I("tag", 16)} Өнгө аяс</button><button class="btn sm ghost" id="aiB">${I("spark", 16)} AI туслах</button><button class="btn sm ghost" id="cmpB">${I("book", 16)} Уншлагын хувилбар</button>
+      <button class="btn sm ghost" id="tagBtn" title="Ctrl+K">${I("tag", 16)} Өнгө аяс</button><button class="btn sm ghost" id="aiB">${I("spark", 16)} AI туслах</button><button class="btn sm ghost" id="smB">${I("gear", 16)} Ухаалаг тохиргоо</button><button class="btn sm ghost" id="prB">${I("vol", 16)} Дуудлага шалгах</button><button class="btn sm ghost" id="cmpB">${I("book", 16)} Уншлагын хувилбар</button>
       <span class="sp"></span><button class="icon-btn" id="undoB" title="Буцаах (Ctrl+Z)" aria-label="Буцаах">${I("undo", 18)}</button><button class="icon-btn" id="redoB" title="Дахих (Ctrl+Y)" aria-label="Дахих">${I("redo", 18)}</button>
       <button class="icon-btn" id="zenB" title="Бүтэн дэлгэцээр бичих (F9)" aria-label="Бүтэн дэлгэцээр бичих">${I("full", 18)}</button><button class="icon-btn" id="moreB" title="Бусад" aria-label="Бусад үйлдэл">${I("more", 18)}</button><input type="file" id="imp" accept=".txt,.docx,.srt" hidden></div>
     <div class="find" id="find" hidden><input type="search" id="fq" placeholder="Хайх үг" aria-label="Хайх үг"><input type="text" id="fr" placeholder="Солих үг" aria-label="Солих үг"><span class="small muted" id="fn" role="status"></span><button class="btn sm" id="fnext">Дараагийн</button><button class="btn sm" id="fall">Бүгдийг солих</button><button class="icon-btn" id="fx" aria-label="Хайлтыг хаах">${I("x", 16)}</button></div>
@@ -265,14 +266,14 @@ async function studioPage() {
     <div class="estat" id="stats"></div><div class="dock" id="dock"></div>
     <div class="gbar"><button class="vchip" id="vchip" aria-label="Хоолой солих"></button><button class="btn ghost" id="spk">${I("users", 16)} Яригч нэмэх</button><span class="sp"></span>
       <div class="row"><span class="small muted" id="vlab">Хувилбар</span><div class="seg" role="group" aria-labelledby="vlab">${[1, 2, 3, 4].map(n => `<button data-n="${n}" aria-pressed="${+S.settings.variants === n}">${n}</button>`).join("")}</div></div>
-      <button class="btn primary go" id="genB">${I("wave", 18)} Яриа үүсгэх <span class="kbd">Ctrl Enter</span></button></div>`;
+      <button class="icon-btn" id="schB" title="Дараа үүсгэх" aria-label="Дараа үүсгэх">${I("clock", 20)}</button><button class="btn primary go" id="genB">${I("wave", 18)} Яриа үүсгэх <span class="kbd">Ctrl Enter</span></button></div>`;
   const ed = $("#ed"); ed.value = LS("draft", "Сайн байна уу? Өнөөдөр бид Монголын түүхийн нэгэн сонирхолтой үйл явдлын тухай ярих болно."); let last = ed.value;
   const set = v => { ed.value = last = v; SS("draft", v); paint(); schedulePrep(); };
   S.setText = v => { S.undo.push(ed.value); S.redo = []; set(v); };
   ed.oninput = () => { if (S.undo.length > 300) S.undo.shift(); S.undo.push(last); S.redo = []; last = ed.value; SS("draft", ed.value); paint(); schedulePrep(); };
   ed.onscroll = () => $("#hl").scrollTop = ed.scrollTop;
   $("#undoB").onclick = () => { if (S.undo.length) { S.redo.push(ed.value); set(S.undo.pop()); } }; $("#redoB").onclick = () => { if (S.redo.length) { S.undo.push(ed.value); set(S.redo.pop()); } };
-  $("#tagBtn").onclick = () => tagPicker(ed, $("#tagBtn")); $("#aiB").onclick = () => $("#aibox") ? $("#aibox").remove() : aiAssistant(ed); $("#cmpB").onclick = readingDialog;
+  $("#tagBtn").onclick = () => tagPicker(ed, $("#tagBtn")); $("#aiB").onclick = () => $("#aibox") ? $("#aibox").remove() : aiAssistant(ed); $("#cmpB").onclick = readingDialog; $("#smB").onclick = smartDialog; $("#prB").onclick = pronDialog; $("#schB").onclick = () => ed.value.trim() ? scheduleDialog(w => generate(ed.value, {}, w)) : toast("Уншуулах бичвэрээ бичнэ үү", true);
   const zen = () => { document.body.classList.toggle("zen"); paint(); ed.focus(); }; $("#zenB").onclick = zen;
   $("#imp").onchange = async e => { const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append("file", f); try { const r = await api("/api/import/text", { method: "POST", body: fd }); S.setText(r.text); toast(`${f.name} файлыг нээлээ`); } catch (er) { toast(er.message, true); } e.target.value = ""; };
   $("#moreB").onclick = () => {
@@ -307,7 +308,8 @@ async function prep() {
   if (!$("#ed")) return; const t = $("#ed").value;
   try {
     const p = prepLast = await prepNow(); if (!$("#stats") || $("#ed").value !== t) return; const st = p.stats;
-    $("#stats").innerHTML = t.trim() ? `<span>${st.words.toLocaleString("mn")} үг</span><span>${st.chars.toLocaleString("mn")} тэмдэгт</span><span>Аудио ойролцоогоор ${fmtT(st.estimated_seconds)}</span>${S.rtf ? `<span>Үүсгэхэд ойролцоогоор ${fmtT(st.estimated_seconds * S.rtf * S.settings.variants)}</span>` : ""}<span class="sp"></span>${p.warnings.length ? `<button class="link small warnlink" id="wb">${p.warnings.length} анхааруулга</button>` : ""}<span>Ноорог хадгалагдсан</span>` : `<span>Бичвэр хоосон байна</span>`;
+    $("#stats").innerHTML = t.trim() ? `<span>${st.words.toLocaleString("mn")} үг</span><span>${st.chars.toLocaleString("mn")} тэмдэгт</span><span>Аудио ойролцоогоор ${fmtT(st.estimated_seconds)}</span><span id="eta0"></span><span class="sp"></span>${p.warnings.length ? `<button class="link small warnlink" id="wb">${p.warnings.length} анхааруулга</button>` : ""}<span>Ноорог хадгалагдсан</span>` : `<span>Бичвэр хоосон байна</span>`;
+    if (t.trim() && S.voiceId) api("/api/estimate", { method: "POST", body: { text: t, voice_id: S.voiceId, project_id: S.project || null, settings: { ...S.settings, lufs: S.settings.lufs || null, seed: null, name: null } } }).then(e => { const x = $("#eta0"), n = +S.settings.variants; if (x && $("#ed")?.value === t) { x.textContent = `${e.wait_s > 5 ? `Хүлээх ${span(e.wait_s, e.wait_s)}, ` : ""}Үүсгэхэд ${span(e.low_s * n, e.high_s * n)}`; x.title = BASIS[e.basis]; } }).catch(() => { });
     if ($("#wb")) $("#wb").onclick = () => openPop($("#wb"), p.warnings.slice(0, 12).map(w => `<p style="margin-bottom:8px">${esc(w)}</p>`).join(""), "info");
   } catch (e) { if ($("#stats")) $("#stats").innerHTML = `<span style="color:var(--err)">Сервертэй холбогдож чадсангүй: ${esc(e.message)}</span>`; }
 }
@@ -319,11 +321,12 @@ async function readingDialog() {
 }
 const fmtT = s => { s = Math.round(s); const m = Math.floor(s / 60); return m ? `${m} мин ${s % 60} сек` : `${s} сек`; };
 
-async function generate(text, over = {}) {
+async function generate(text, over = {}, when = {}) {
   if (!text.trim()) return toast("Уншуулах бичвэрээ бичнэ үү", true); if (!S.voiceId) return toast("Хоолой сонгоно уу", true);
-  const s = { ...S.settings, ...over }, body = { text, voice_id: S.voiceId, project_id: S.project || null, name: s.name || null, variants: +s.variants, speed: +s.speed, num_step: +s.num_step, guidance_scale: +s.guidance_scale, seed: s.seed === "" ? null : +s.seed, sentence_pause_ms: +s.sentence_pause_ms, paragraph_pause_ms: +s.paragraph_pause_ms, volume_db: +s.volume_db, max_chars: +s.max_chars, pace_cps: +s.pace_cps || 0, commercial: !!s.commercial, pitch: +s.pitch || 0, verify: !!s.verify, ...(s.lufs ? { lufs: +s.lufs } : {}), ...(can("num_step") ? { temperature: +s.temperature, language: s.language } : {}) };
+  const s = { ...S.settings, ...over }, body = { text, voice_id: S.voiceId, project_id: S.project || null, name: s.name || null, variants: +s.variants, speed: +s.speed, num_step: +s.num_step, guidance_scale: +s.guidance_scale, seed: s.seed === "" ? null : +s.seed, sentence_pause_ms: +s.sentence_pause_ms, paragraph_pause_ms: +s.paragraph_pause_ms, volume_db: +s.volume_db, max_chars: +s.max_chars, pace_cps: +s.pace_cps || 0, commercial: !!s.commercial, pitch: +s.pitch || 0, verify: !!s.verify, retakes: +(s.retakes ?? 1), ...when, ...(s.lufs ? { lufs: +s.lufs } : {}), ...(can("num_step") ? { temperature: +s.temperature, language: s.language } : {}) };
   const b = $("#genB"); if (b) b.disabled = true;
-  try { const r = await api("/api/generate", { method: "POST", body }); usedVoice(S.voiceId); S.group = r.ids; r.ids.forEach(id => S.activeJobs.add(id)); SS("activeJobs", [...S.activeJobs]); $("#dock")?.scrollTo(0, 0); renderJobs(); pollStatus(); } catch (e) { toast(e.message, true); } finally { if (b) b.disabled = false; }
+  if (s.reuse && s.seed === "" && +s.variants === 1 && S.lastResult[0]) { const o = await api("/api/jobs/" + S.lastResult[0]).catch(() => null); if (o && o.voice_id === S.voiceId && o.original_text !== text) body.reuse_from = o.id; } // only parts whose words and settings are the same come back
+  try { const r = await api("/api/generate", { method: "POST", body }); usedVoice(S.voiceId); if (when.start) { toast("Хуваарьт орлоо. «Багцаар үүсгэх» хуудсанд харагдана"); return; } S.group = r.ids; r.ids.forEach(id => S.activeJobs.add(id)); SS("activeJobs", [...S.activeJobs]); $("#dock")?.scrollTo(0, 0); renderJobs(); pollStatus(); } catch (e) { if (when.start) throw e; toast(e.message, true); } finally { if (b) b.disabled = false; }
 }
 let jobTimer;
 async function renderJobs() {
@@ -331,18 +334,17 @@ async function renderJobs() {
   const js = (await Promise.all([...S.activeJobs].map(id => api("/api/jobs/" + id).catch(() => null)))).filter(Boolean); if (!$("#jobs")) return;
   const live = js.filter(j => j.status !== "done"), cur = live.find(j => j.status === "running") || live[0]; box.hidden = !live.length;
   box.innerHTML = live.map(j => {
-    const done = j.chunks.filter(c => c.status === "done"), next = j.chunks.find(c => c.status !== "done"), t0 = S.eta?.[j.id]; if (j.status === "running" && done.length && !t0) (S.eta = S.eta || {})[j.id] = [Date.now(), done.length];
-    const rate = t0 && done.length > t0[1] ? (Date.now() - t0[0]) / (done.length - t0[1]) : null, left = rate ? rate * (j.chunks.length - done.length) / 1000 : null, act = ["queued", "running"].includes(j.status);
-    return `<div class="job" style="margin-bottom:14px"><div class="row"><b style="flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(j.name)}</b><span class="small muted" style="font-variant-numeric:tabular-nums">${j.status === "running" ? `${done.length} / ${j.chunks.length} хэсэг${j.elapsed_s ? ", " + fmtT(j.elapsed_s) + " өнгөрлөө" : ""}${left ? `, ${fmtT(left)} орчим үлдлээ` : ""}` : statusMn(j.status)}</span>
+    const done = j.chunks.filter(c => c.status === "done"), next = j.chunks.find(c => c.status !== "done"), held = j.status === "paused" && Object.keys(S.hw?.he?.gpu_line?.holds || {}).length && j.error, act = ["queued", "running"].includes(j.status) || held;
+    return `<div class="job" style="margin-bottom:14px"><div class="row"><b style="flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(j.name)}</b><span class="small muted" style="font-variant-numeric:tabular-nums">${j.status === "running" ? `${done.length} / ${j.chunks.length} хэсэг${j.elapsed_s ? ", " + fmtT(j.elapsed_s) + " өнгөрлөө" : ""}${j.left ? `. Үлдсэн ${span(j.left.low_s, j.left.high_s)}` : ""}` : j.status === "queued" && j.left ? leftText(j.left) : statusMn(j.status)}</span>
       ${act ? `<button class="btn sm" data-cancel="${j.id}">Цуцлах</button>` : `<button class="btn sm primary" data-retry="${j.id}">Үргэлжлүүлэх</button><button class="icon-btn" data-dismiss="${j.id}" aria-label="Жагсаалтаас хасах">${I("x", 16)}</button>`}</div>
-      <div class="prog" role="progressbar" aria-valuenow="${Math.round(j.progress * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${j.progress * 100}%"></i></div>${j === cur && j.status === "running" && next ? `<div class="now">${S.hw?.engine?.loaded === false && !done.length ? "Загварыг ачаалж байна, 25 секунд орчим" : "Уншиж байна: " + esc(next.text)}</div>` : ""}${j.error ? `<div class="errbox">${esc(j.error)}</div>` : ""}</div>`;
+      <div class="prog" role="progressbar" aria-valuenow="${Math.round(j.progress * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${j.progress * 100}%"></i></div>${j === cur && j.status === "running" && next ? `<div class="now">${S.hw?.engine?.loaded === false && !done.length ? "Загварыг ачаалж байна, 25 секунд орчим" : "Уншиж байна: " + esc(next.shown || next.text)}</div>` : ""}${j.error ? `<div class="${held ? "warnbox" : "errbox"}">${esc(j.error)}</div>` : ""}</div>`;
   }).join("");
   $$("[data-cancel]", box).forEach(b => b.onclick = async () => { b.disabled = true; await api(`/api/jobs/${b.dataset.cancel}/cancel`, { method: "POST" }); renderJobs(); });
   $$("[data-retry]", box).forEach(b => b.onclick = async () => { await api(`/api/jobs/${b.dataset.retry}/retry`, { method: "POST", body: {} }); renderJobs(); });
   $$("[data-dismiss]", box).forEach(b => b.onclick = () => { S.activeJobs.delete(b.dataset.dismiss); SS("activeJobs", [...S.activeJobs]); renderJobs(); });
   const fin = js.filter(j => j.status === "done").map(j => j.id);
-  if (fin.length) { fin.forEach(id => { S.activeJobs.delete(id); delete S.eta?.[id]; }); const g = (S.group || []).filter(id => !S.activeJobs.has(id)); showResult(g.length && fin.some(id => g.includes(id)) ? g : fin); loadSpeed(); }
-  SS("activeJobs", [...S.activeJobs]); if (live.some(j => ["queued", "running"].includes(j.status))) jobTimer = setTimeout(renderJobs, 900);
+  if (fin.length) { fin.forEach(id => { S.activeJobs.delete(id); }); const g = (S.group || []).filter(id => !S.activeJobs.has(id)); showResult(g.length && fin.some(id => g.includes(id)) ? g : fin); loadSpeed(); }
+  SS("activeJobs", [...S.activeJobs]); if (live.some(j => ["queued", "running"].includes(j.status) || j.status === "paused" && j.error)) jobTimer = setTimeout(renderJobs, 900);
 }
 
 // ---------------------------------------------------------------- result dock: one player, variants switch at the same moment (A/B)
@@ -382,8 +384,8 @@ function player(g, opt = {}) {
 }
 function playerMenu(btn, g, opt) {
   const gen = ["omnivoice", "vits_mn", "mixed"].includes(g.engine), dl = x => `/api/history/${g.id}/audio?fmt=${x}&download=1`;
-  const m = openPop(btn, `${["wav", "mp3", "flac"].filter(x => x !== S.settings.format).map(x => `<a href="${dl(x)}">${I("dl", 16)} ${x.toUpperCase()} татах</a>`).join("")}<a href="${dl("wav")}&rate=48000">${I("dl", 16)} WAV 48 кГц, видеонд</a><button data-m="name">${I("edit", 16)} Нэр солих</button><button data-m="proj">${I("folder", 16)} Төсөлд хадгалах</button><button data-m="edit">${I("cut", 16)} Засварлагчаар нээх</button>${gen ? `<button data-m="sub">${I("sub", 16)} Хадмал гаргах</button><button data-m="again">${I("refresh", 16)} Өөрөөр дахин үүсгэх</button>` : ""}<button data-m="del" class="danger">${I("trash", 16)} Устгах</button>`, "menu"); if (!m) return;
-  const run = { name: async () => { const n = prompt("Аудионы нэр", g.name); if (n?.trim()) { await api("/api/history/" + g.id, { method: "PATCH", body: { name: n.trim().slice(0, 120) } }); opt.onchange?.(); } }, edit: () => { SS("editSel", g.id); go("editor"); }, sub: () => { SS("subSel", g.id); go("subs"); },
+  const m = openPop(btn, `${["wav", "mp3", "flac"].filter(x => x !== S.settings.format).map(x => `<a href="${dl(x)}">${I("dl", 16)} ${x.toUpperCase()} татах</a>`).join("")}<a href="${dl("wav")}&rate=48000">${I("dl", 16)} WAV 48 кГц, видеонд</a><button data-m="name">${I("edit", 16)} Нэр солих</button><button data-m="proj">${I("folder", 16)} Төсөлд хадгалах</button><button data-m="edit">${I("cut", 16)} Засварлагчаар нээх</button>${gen ? `<button data-m="tl">${I("wave", 16)} Хэсэгчлэн засах</button><button data-m="sub">${I("sub", 16)} Хадмал гаргах</button><button data-m="again">${I("refresh", 16)} Өөрөөр дахин үүсгэх</button>` : ""}<button data-m="del" class="danger">${I("trash", 16)} Устгах</button>`, "menu"); if (!m) return;
+  const run = { name: async () => { const n = prompt("Аудионы нэр", g.name); if (n?.trim()) { await api("/api/history/" + g.id, { method: "PATCH", body: { name: n.trim().slice(0, 120) } }); opt.onchange?.(); } }, edit: () => { SS("editSel", g.id); go("editor"); }, sub: () => { SS("subSel", g.id); go("subs"); }, tl: () => { SS("tlSel", g.id); go("timeline"); },
     again: async () => { await api(`/api/jobs/${g.id}/retry`, { method: "POST", body: { chunks: g.chunks.map(c => c.idx) } }); S.activeJobs.add(g.id); S.group = [g.id]; SS("activeJobs", [...S.activeJobs]); S.route === "studio" ? renderJobs() : toast("Дахин үүсгэж байна"); },
     proj: () => { const ps = S.projects || []; if (!ps.length) return toast("Эхлээд «Миний төслүүд» хэсэгт төсөл үүсгэнэ үү", true); setTimeout(() => { const q = openPop(btn, ps.map(p => `<button data-p="${p.id}">${I("folder", 16)} ${esc(p.name)}</button>`).join(""), "menu"); if (q) $$("[data-p]", q).forEach(b => b.onclick = async () => { await api("/api/history/" + g.id, { method: "PATCH", body: { project_id: b.dataset.p } }); toast("Төсөлд хадгаллаа"); }); }); },
     del: async () => { if (confirm("Энэ аудиог устгах уу? Буцаах боломжгүй.")) { await api("/api/history/delete", { method: "POST", body: { ids: [g.id] } }); opt.onclose?.(); opt.onchange?.(); toast("Устгалаа"); } } };

@@ -51,7 +51,7 @@ def suggest(text: str, voice: dict, engine: dict, current: dict, purpose: str, l
     points = sum(hard(x) for x in split_sentences(text))
     dense = points / max(1, len(text) / 100)
     base = {**current, **out}
-    options = [{"num_step": n, "eta": estimate({**base, "num_step": n, "verify": False})} for n in ((16, 24, 32) if steps_ok else (0,))]
+    options = [{"num_step": n, "eta": estimate({**base, **({"num_step": n} if n else {}), "verify": False})} for n in ((16, 24, 32) if steps_ok else (0,))]
     if steps_ok:
         slow = options[-1]["eta"]
         if purpose == "draft":

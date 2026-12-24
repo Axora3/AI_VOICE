@@ -63,9 +63,8 @@ def compare(parts: list[dict]) -> dict:
                 size = abs(d) if k in ("level", "timbre") else abs(d) / max(mid, 1e-9)
                 if size > LIMIT[k] and abs(d) > 3 * spread and not (k == "timbre" and d > 0):
                     marks.setdefault(p["idx"], []).append({"what": k, "text": WHY[k][d > 0], "value": p[k], "usual": round(mid, 2)})
-    end = max((p["start"] for p in parts), default=0) + 1e-6
-    thirds = []
-    for name, a, b in (("Эхлэл", 0, 1 / 3), ("Дунд", 1 / 3, 2 / 3), ("Төгсгөл", 2 / 3, 1.01)):
-        q = [p for p in parts if a <= p["start"] / end < b]
+    thirds, n = [], len(parts)
+    for i, name in enumerate(("Эхлэл", "Дунд", "Төгсгөл")):
+        q = parts[i * n // 3:(i + 1) * n // 3]
         thirds.append({"name": name, "parts": len(q)} | {k: round(float(np.median(x)), 2) if (x := [p[k] for p in q if p.get(k) is not None]) else None for k in ("level", "pace", "pitch", "timbre")})
     return {"marks": marks, "thirds": thirds, "parts": len(parts), "with_timbre": sum(p.get("emb") is not None for p in parts)}

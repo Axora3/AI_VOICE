@@ -140,7 +140,7 @@ async function historyPage() {
 
 // ---------------------------------------------------------------- clone page
 function clonePage() {
-  setRight(null); let rec = null, wav = null, url = null;
+  setRight(null); let rec = null, wav = null, url = null, micName = "";
   $("#page").innerHTML = `<div style="max-width:760px"><h2>Хоолой хувилах</h2><p class="muted">5–15 секундийн цэвэр бичлэг хангалттай. Бичлэг энэ компьютероос гарахгүй.</p>
     <h3>1. Бичлэг</h3><div class="card"><div class="row wrap"><button class="btn primary" id="crec">${I("mic", 16)} Бичлэг эхлэх</button><label class="btn">${I("upload", 16)} Файл сонгох<input type="file" id="cf" accept=".wav,.mp3,.flac,.m4a,.ogg,.webm" hidden></label><span class="sp"></span><label class="row small muted">Микрофон <select id="cdev" style="width:auto;max-width:220px"><option value="">Анхдагч</option></select></label></div>
       <div class="meter" style="max-width:none;margin:16px 0 8px"><i id="cm"></i></div><div class="small muted" id="cst" role="status">Нам гүм өрөөнд, ердийн ярианы хэмнэлээр уншаарай.</div><audio id="cau" controls style="width:100%;margin-top:12px" hidden></audio><label class="row small" style="margin-top:12px"><input type="checkbox" id="cdn"> Тогтмол чимээг багасгах (сэнс, шуугиан)</label></div>
@@ -153,17 +153,17 @@ function clonePage() {
   $("#cdev").onchange = stopAll; $("#cf").onchange = e => { const f = e.target.files[0]; if (f) use(f, f.name); };
   $("#crec").onclick = async () => {
     const b = $("#crec"); if (rec?.on) { clearInterval(rec.t); const w = rec.stop(), s = (w.size - 44) / 2 / rec.ctx.sampleRate; b.innerHTML = `${I("mic", 16)} Дахин бичих`; b.classList.remove("live"); return use(w, `${s.toFixed(1)} секунд бичлээ${rec.peak > .985 ? ". Дуу хэт чанга байсан тул холдож дахин бичээрэй" : rec.peak < .05 ? ". Дуу хэт сул байна, ойртож дахин бичээрэй" : s < 4 ? ". Арай урт бичвэл сайн" : ". Сонсоод үзээрэй"}`); }
-    try { if (!rec) { const r = new PcmRecorder(); await r.open($("#cdev").value); rec = r; r.level = m => { const i = $("#cm"); if (!i) return r.close(); i.style.width = Math.min(100, m * 100) + "%"; i.className = m > .98 ? "clip" : m > .7 ? "hot" : ""; if (r.on) r.peak = Math.max(r.peak || 0, m); }; const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput"), v = $("#cdev").value; $("#cdev").innerHTML = `<option value="">Анхдагч</option>` + ds.map(d => `<option value="${esc(d.deviceId)}" ${d.deviceId === v ? "selected" : ""}>${esc(d.label)}</option>`).join(""); }
+    try { if (!rec) { const r = new PcmRecorder(); await r.open($("#cdev").value); rec = r; micName = r.stream.getAudioTracks()[0]?.label || ""; r.level = m => { const i = $("#cm"); if (!i) return r.close(); i.style.width = Math.min(100, m * 100) + "%"; i.className = m > .98 ? "clip" : m > .7 ? "hot" : ""; if (r.on) r.peak = Math.max(r.peak || 0, m); }; const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput"), v = $("#cdev").value; $("#cdev").innerHTML = `<option value="">Анхдагч</option>` + ds.map(d => `<option value="${esc(d.deviceId)}" ${d.deviceId === v ? "selected" : ""}>${esc(d.label)}</option>`).join(""); }
       PV.stop(); $("#cau").pause(); rec.peak = 0; rec.start(); const t0 = Date.now(); rec.t = setInterval(() => { if (!$("#cst")) return stopAll(); const s = (Date.now() - t0) / 1000; $("#cst").textContent = `Бичиж байна, ${s.toFixed(0)} сек`; if (s > 20) $("#crec").click(); }, 250); b.innerHTML = "Зогсоох"; b.classList.add("live");
     } catch (e) { stopAll(); toast(e.name === "NotAllowedError" ? "Микрофон ашиглах зөвшөөрөл өгөөгүй байна" : e.name === "NotFoundError" ? "Микрофон олдсонгүй" : e.message, true); }
   };
   $("#cgo").onclick = async () => {
     const cons = $("input[name=cons]:checked")?.value; if (!wav) return toast("Эхлээд бичлэг хийх эсвэл файл сонгоно уу", true); if (!$("#ct").value.trim()) return toast("Бичлэгт хэлсэн үгээ бичнэ үү", true); if (!cons) return toast("Хэний хоолой болохыг сонгоно уу", true);
-    const fd = new FormData(); fd.append("file", wav instanceof File ? wav : new File([wav], "recording.wav")); const b = $("#cgo"); b.disabled = true; b.textContent = "Шалгаж байна…";
+    const fd = new FormData(), src = wav instanceof File ? "" : FAKE_MIC.test(micName) ? "simulated" : "microphone"; fd.append("file", wav instanceof File ? wav : new File([wav], "recording.wav")); const b = $("#cgo"); b.disabled = true; b.textContent = "Шалгаж байна…";
     try {
-      const { voice: v, inspection: i } = await api("/api/voices/clone?" + new URLSearchParams({ name_mn: $("#cn").value, ref_text: $("#ct").value, consent: cons, gender: $("#cg").value, denoise: $("#cdn").checked }), { method: "POST", body: fd }); stopAll(); S.voiceId = v.id; SS("voiceId", v.id);
+      const { voice: v, inspection: i } = await api("/api/voices/clone?" + new URLSearchParams({ name_mn: $("#cn").value, ref_text: $("#ct").value, consent: cons, gender: $("#cg").value, denoise: $("#cdn").checked, source: src }), { method: "POST", body: fd }); stopAll(); S.voiceId = v.id; SS("voiceId", v.id);
       $("#cres").innerHTML = `<div class="card"><b>${esc(v.name_mn)} хадгалагдлаа</b><p class="small muted">${i.duration_s} секунд, чимээний зай ${i.snr_estimate_db} dB</p>${i.warnings.length ? `<div class="warnbox" style="margin-top:12px">${i.warnings.map(esc).join("<br>")}</div>` : ""}<div class="row wrap" style="margin-top:16px"><button class="btn primary" id="cuse">Студид ашиглах</button><button class="btn" id="ccons">Гурван өгүүлбэрээр турших</button><span class="small muted" id="cconsr" role="status"></span></div><div class="samples" id="csam" style="margin-top:12px"></div></div>`;
-      $("#cuse").onclick = () => go("studio"); $("#ccons").onclick = async e => { e.currentTarget.disabled = true; await api(`/api/voices/${v.id}/consistency`, { method: "POST" }); const poll = async () => { const r = await api(`/api/voices/${v.id}/consistency`); if (!$("#cconsr")) return; const fail = r.items.find(x => x.status === "failed"); $("#cconsr").textContent = fail ? fail.error : r.consistent === undefined ? "Уншуулж байна…" : r.consistent ? "Таны хоолойтой төстэй гарсан. Сонсоод баталгаажуулаарай" : "Хоолой тогтворгүй гарлаа. Илүү цэвэр бичлэгээр дахин оролдоно уу"; if (r.consistent === undefined && !fail) return setTimeout(poll, 1500); $("#csam").innerHTML = r.items.filter(x => x.audio_url).map((x, k) => `<div>${playBtn()}<span>${k + 1}-р өгүүлбэр</span></div>`).join(""); $$("#csam [data-pv]").forEach((b, k) => b.onclick = () => PV.toggle(r.items[k].audio_url, b)); }; poll(); };
+      $("#cuse").onclick = () => go("studio"); $("#ccons").onclick = async e => { e.currentTarget.disabled = true; await api(`/api/voices/${v.id}/consistency`, { method: "POST" }); const poll = async () => { const r = await api(`/api/voices/${v.id}/consistency`); if (!$("#cconsr")) return; const fail = r.items.find(x => x.status === "failed"); $("#cconsr").textContent = fail ? fail.error : r.consistent === undefined ? "Уншуулж байна…" : r.consistent ? "Таны хоолойтой төстэй гарсан. Сонсоод баталгаажуулаарай" : "Хоолой тогтворгүй гарлаа. Илүү цэвэр бичлэгээр дахин оролдоно уу"; if (r.consistent === undefined && !fail) return setTimeout(poll, 1500); $("#csam").innerHTML = r.items.filter(x => x.audio_url).map((x, k) => `<div>${playBtn()}<span>${k + 1}-р өгүүлбэр</span></div>`).join(""); $$("#csam [data-pv]").forEach((b, k) => b.onclick = () => { PV.toggle(r.items[k].audio_url, b); if (src === "microphone") api("/api/checks/clone", { method: "PUT", body: { data: { heard: true } } }).catch(() => { }); }); }; poll(); };
     } catch (e) { toast(e.message, true); } finally { b.disabled = false; b.textContent = "Хоолой хадгалах"; }
   };
 }
@@ -232,10 +232,11 @@ async function devicePage() {
   setRight(null); const [hw, c, s32, s16] = await Promise.all([api("/api/hardware"), api("/api/compute"), api("/api/speed?num_step=32"), api("/api/speed?num_step=16")]), g = hw.gpu, gb = x => (x / 1024).toFixed(1);
   const bar = (l, v, m, t) => `<div style="margin-bottom:18px"><div class="row"><span style="flex:1">${l}</span><span class="small muted">${t}</span></div><div class="prog" style="margin-top:8px"><i style="width:${Math.min(100, v / m * 100)}%"></i></div></div>`;
   $("#page").innerHTML = `<div style="max-width:760px"><h2>Төхөөрөмж</h2><p class="muted">${g ? esc(g.name) : "NVIDIA GPU олдсонгүй. Яриаг CPU дээр үүсгэнэ."}</p>
-    <div class="card" style="margin-top:20px">${g ? bar("GPU санах ой", g.vram_used_mb, g.vram_total_mb, `${gb(g.vram_used_mb)} / ${gb(g.vram_total_mb)} GB`) + bar("GPU ачаалал", g.util, 100, `${g.util}%, ${g.temp_c}°C`) : ""}${hw.ram_total_gb ? bar("Санах ой", hw.ram_used_gb, hw.ram_total_gb, `${hw.ram_used_gb} / ${hw.ram_total_gb} GB`) + bar("Процессор", hw.cpu_percent, 100, hw.cpu_percent + "%") : ""}<div class="row"><span style="flex:1">Дискний сул зай</span><span class="small muted">${hw.disk_free_gb ?? "?"} GB</span></div></div>
-    <h3>Юун дээр үүсгэх вэ?</h3><div class="card"><div class="seg" role="group" aria-label="Төхөөрөмж">${[["", "Автомат"], ["cuda", "GPU"], ["cpu", "CPU"]].map(([k, l]) => `<button data-dev="${k}" aria-pressed="${c.device === k}" ${k === "cuda" && !g ? "disabled" : ""}>${l}</button>`).join("")}</div><p class="help" style="margin-top:12px">Автомат нь GPU-д 3 GB сул зай байвал GPU, эс бөгөөс CPU сонгоно. Санах ой дүүрвэл ажлыг хэсэгчлэн, эцэст нь CPU дээр үргэлжлүүлнэ. CPU олон дахин удаан.</p><label class="row" style="margin-top:16px"><input type="checkbox" id="lowm" ${c.low_memory ? "checked" : ""}> GPU-ийн санах ой хэмнэх</label><p class="help">Дууг сэргээх хэсгийг CPU руу шилжүүлнэ. 0.25 GB хэмнэж, 1.5 дахин удаан болно. GPU бараг дүүрсэн үед л хэрэгтэй.</p>
+    <div class="card" style="margin-top:20px">${g ? bar("GPU санах ой", g.vram_used_mb || 0, g.vram_total_mb || 1, g.vram_used_mb == null ? "Мэдээлэл алга" : `${gb(g.vram_used_mb)} / ${gb(g.vram_total_mb)} GB`) + bar("GPU ачаалал", g.util, 100, g.util == null ? "Мэдээлэл алга" : `${g.util}%`) : ""}${hw.ram_total_gb ? bar("Санах ой", hw.ram_used_gb, hw.ram_total_gb, `${hw.ram_used_gb} / ${hw.ram_total_gb} GB`) + bar("Процессор", hw.cpu_percent, 100, hw.cpu_percent + "%") : ""}<div class="row"><span style="flex:1">Дискний сул зай</span><span class="small muted">${hw.disk_free_gb ?? "?"} GB</span></div></div>
+    <div id="gpub"></div><h3>Юун дээр үүсгэх вэ?</h3><div class="card"><div class="seg" role="group" aria-label="Төхөөрөмж">${[["", "Автомат"], ["cuda", "GPU"], ["cpu", "CPU"]].map(([k, l]) => `<button data-dev="${k}" aria-pressed="${c.device === k}" ${k === "cuda" && !g ? "disabled" : ""}>${l}</button>`).join("")}</div><p class="help" style="margin-top:12px">Автомат нь GPU-д 3 GB сул зай байвал GPU, эс бөгөөс CPU сонгоно. Санах ой дүүрвэл ажлыг хэсэгчлэн, эцэст нь CPU дээр үргэлжлүүлнэ. CPU олон дахин удаан.</p><label class="row" style="margin-top:16px"><input type="checkbox" id="lowm" ${c.low_memory ? "checked" : ""}> GPU-ийн санах ой хэмнэх</label><p class="help">Дууг сэргээх хэсгийг CPU руу шилжүүлнэ. 0.25 GB хэмнэж, 1.5 дахин удаан болно. GPU бараг дүүрсэн үед л хэрэгтэй.</p>
       ${c.active !== c.device ? `<div class="warnbox" style="margin-top:12px">${esc(c.notice?.text || "Одоо CPU дээр ажиллаж байна.")} Дахин сонгож буцаана уу.</div>` : ""}<label class="f" for="idl">Ашиглаагүй үед санах ойг чөлөөлөх</label><select id="idl" style="max-width:240px">${[5, 15, 30, 60].concat([5, 15, 30, 60].includes(c.idle_unload_min) ? [] : [c.idle_unload_min]).map(m => `<option value="${m}" ${m === c.idle_unload_min ? "selected" : ""}>${m} минутын дараа</option>`).join("")}</select></div>
     <h3>Энэ компьютер дээр хэмжсэн хурд</h3><div class="card">${s32.rtf ? `<p>1 минут яриа үүсгэхэд дээд чанараар ${fmtT(s32.rtf * 60)}, хурдан горимоор ${fmtT(s16.rtf * 60)} орчим болно.</p><p class="help">Сүүлийн ${s32.samples} ажлын дундаж.</p>` : `<p class="muted">Хэдэн аудио үүсгэсний дараа бодит хурд энд гарна.</p>`}</div></div>`;
+  gpuBox($("#gpub")).catch(e => toast(e.message, true));
   const save = async p => { try { Object.assign(c, await api("/api/compute", { method: "PUT", body: { device: c.device, idle_unload_min: c.idle_unload_min, low_memory: !!c.low_memory, ...p } })); toast("Хадгаллаа"); devicePage(); } catch (e) { toast(e.message, true); } };
   $$("[data-dev]").forEach(b => b.onclick = () => save({ device: b.dataset.dev })); $("#idl").onchange = e => save({ idle_unload_min: +e.target.value }); $("#lowm").onchange = e => save({ low_memory: e.target.checked });
 }
@@ -280,17 +281,18 @@ async function batchPage() {
   <select id="bv" style="width:auto;max-width:240px" aria-label="Хоолой">${usable().map(v => `<option value="${v.id}" ${v.id === S.voiceId ? "selected" : ""}>${esc(v.name_mn)}</option>`).join("")}</select>
   <label class="small muted row">Алхам <input type="number" id="bs" value="${S.settings.num_step}" min="8" max="48" style="width:64px"></label></div>
   <textarea id="bt" rows="8" style="margin-top:8px" placeholder="Нэгдүгээр хэсэг...\n---\nХоёрдугаар хэсэг..."></textarea>
-  <div class="row" style="margin-top:8px"><button class="btn primary" id="bgo">Дараалалд нэмэх</button><span id="bcount" class="small dim"></span></div></div>
-  <h3>Дараалал</h3><div class="row" style="margin-bottom:8px"><button class="btn sm" id="qp" aria-label="Дарааллыг зогсоох, үргэлжлүүлэх"></button><span class="small dim" id="qinfo"></span></div><div class="scroll-x"><table class="t"><thead><tr><th>Нэр</th><th>Төлөв</th><th>Явц</th><th></th></tr></thead><tbody id="qb"></tbody></table></div></div>`;
+  <div class="row" style="margin-top:8px"><button class="btn primary" id="bgo">Дараалалд нэмэх</button><button class="btn" id="bsch">${I("clock", 16)} Дараа үүсгэх</button><span id="bcount" class="small dim"></span></div></div>
+  <div id="bsc"></div><h3>Дараалал</h3><div class="row" style="margin-bottom:8px"><button class="btn sm" id="qp" aria-label="Дарааллыг зогсоох, үргэлжлүүлэх"></button><span class="small dim" id="qinfo"></span></div><div class="scroll-x"><table class="t"><thead><tr><th>Нэр</th><th>Төлөв</th><th>Явц</th><th></th></tr></thead><tbody id="qb"></tbody></table></div></div>`;
   let files = [];
   $("#bf").onchange = async e => {
     for (const f of e.target.files) { const fd = new FormData(); fd.append("file", f); try { const r = await api("/api/import/text", { method: "POST", body: fd }); files.push({ name: f.name.replace(/\.\w+$/, ""), text: r.text }); } catch (er) { toast(`${f.name}: ${er.message}`, true); } }
     $("#bcount").textContent = `${files.length} файл бэлэн`; e.target.value = "";
   };
-  $("#bgo").onclick = async () => {
+  $("#bsch").onclick = () => scheduleDialog(w => add(w)); $("#bgo").onclick = () => add({});
+  const add = async when => {
     const parts = $("#bt").value.split(/^\s*---\s*$/m).map(s => s.trim()).filter(Boolean).map((t, i) => ({ name: `Хэсэг ${i + 1}`, text: t }));
     const items = [...files, ...parts]; if (!items.length) return toast("Бичвэр алга", true);
-    try { const r = await api("/api/batch", { method: "POST", body: { items, voice_id: $("#bv").value, project_id: S.project || null, num_step: +$("#bs").value, speed: +S.settings.speed, pace_cps: +S.settings.pace_cps || 0 } });
+    try { const r = await api("/api/batch", { method: "POST", body: { items, voice_id: $("#bv").value, project_id: S.project || null, num_step: +$("#bs").value, speed: +S.settings.speed, pace_cps: +S.settings.pace_cps || 0, ...when } });
       toast(`${r.ids.length} ажил нэмэгдлээ${r.skipped_duplicates ? `, ${r.skipped_duplicates} давхардал алгаслаа` : ""}`); files = []; $("#bcount").textContent = ""; poll(); } catch (e) { toast(e.message, true); }
   };
   async function poll() {
@@ -298,12 +300,13 @@ async function batchPage() {
     const q = await api("/api/queue"); if (!$("#qb")) return;  // the user left while it was loading
     $("#qp").textContent = q.paused ? "Дарааллыг үргэлжлүүлэх" : "Дарааллыг түр зогсоох";
     $("#qp").onclick = async () => { await api("/api/queue", { method: "POST", body: { paused: !q.paused } }); poll(); };
-    $("#qinfo").textContent = q.paused ? "Одоогийн хэсэг дуусаад зогсоно" : `${q.jobs.length} ажил`;
-    $("#qb").innerHTML = q.jobs.map(j => `<tr><td>${esc(j.name)}</td><td class="small">${statusMn(j.status)}</td><td style="width:200px"><div class="prog"><i style="width:${j.progress * 100}%"></i></div></td>
+    scheduleRows($("#bsc"), q, poll); const hold = Object.values(q.line.holds)[0], tot = q.jobs.reduce((a, j) => a + (["queued", "running"].includes(j.status) && j.left ? j.left.mid_s : 0), 0);
+    $("#qinfo").textContent = q.paused ? "Одоогийн хэсэг дуусаад зогсоно" : hold || `${q.jobs.length} ажил${tot ? `, нийт ${span(tot, tot)} орчим` : ""}${q.line.owner && q.line.owner !== "speech" ? `. ${q.line.owner_text}` : ""}`;
+    $("#qb").innerHTML = q.jobs.map(j => `<tr><td>${esc(j.name)}</td><td class="small">${statusMn(j.status)}${j.left ? `<div class="dim">${leftText(j.left)}</div>` : ""}</td><td style="width:200px"><div class="prog"><i style="width:${j.progress * 100}%"></i></div></td>
       <td class="row">${["queued", "running"].includes(j.status) ? `<button class="btn sm" data-c="${j.id}">Цуцлах</button>` : `<button class="btn sm" data-r="${j.id}">Дахин оролдох</button>`}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">Дараалал хоосон</td></tr>`;
     $$("[data-c]", $("#qb")).forEach(b => b.onclick = async () => { await api(`/api/jobs/${b.dataset.c}/cancel`, { method: "POST" }); poll(); });
     $$("[data-r]", $("#qb")).forEach(b => b.onclick = async () => { await api(`/api/jobs/${b.dataset.r}/retry`, { method: "POST", body: {} }); poll(); });
-    setTimeout(poll, 2000);
+    clearTimeout(poll.t); poll.t = setTimeout(poll, 2000);
   }
   poll();
 }
@@ -507,7 +510,7 @@ async function multiPage() {
 }
 
 const PAGES = { studio: studioPage, voices: voicesPage, history: historyPage, clone: clonePage, design: designPage, projects: projectsPage, dict: dictPage,
-  models: modelsPage, multi: multiPage, lab: labPage, toon: toonPage, batch: batchPage, editor: editorPage, device: devicePage, settings: settingsPage, help: helpPage, dev: devPage, subs: subsPage, train: trainPage, dub: dubPage };
+  models: modelsPage, multi: multiPage, lab: labPage, toon: toonPage, batch: batchPage, editor: editorPage, device: devicePage, settings: settingsPage, help: helpPage, dev: devPage, subs: subsPage, train: trainPage, dub: dubPage, timeline: timelinePage, quality: qualityPage, checks: checksPage };
 
 // ---------------------------------------------------------------- theme, layout, start
 function applyTheme() {

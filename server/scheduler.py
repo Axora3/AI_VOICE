@@ -8,6 +8,8 @@ import threading
 import time
 from datetime import datetime
 
+from pydantic import BaseModel, Field
+
 from .db import now
 
 GRACE_S = 90
@@ -85,14 +87,14 @@ class Scheduler:
         return self.db.q("SELECT s.*, g.name, g.status FROM schedule s JOIN generations g ON g.id=s.gen_id WHERE s.state IN ('waiting','missed') ORDER BY s.kind='idle', s.run_at, s.created")
 
 
+class Edit(BaseModel):
+    kind: str = Field(pattern="^(at|idle)$")
+    run_at: float | None = None
+    policy: str = Field("ask", pattern="^(ask|skip|run)$")
+
+
 def register(app, sch: Scheduler) -> None:
     from fastapi import HTTPException
-    from pydantic import BaseModel, Field
-
-    class Edit(BaseModel):
-        kind: str = Field(pattern="^(at|idle)$")
-        run_at: float | None = None
-        policy: str = Field("ask", pattern="^(ask|skip|run)$")
 
     def out():
         return {"zone": zone(), "now": now(), "items": sch.rows()}

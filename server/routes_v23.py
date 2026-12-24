@@ -307,15 +307,20 @@ def register(app: FastAPI, db, data: Path, hub, jobs, inside, dict_for, may_sell
             jobs.finish(gid)
         return timeline(gid)
 
-    @app.post("/api/timeline/{gid}/{way}")
-    def undo_redo(gid: str, way: str):
-        if way not in ("undo", "redo"):
-            raise HTTPException(404)
+    @app.post("/api/timeline/{gid}/undo")
+    def undo(gid: str):
+        return step(gid, -1)
+
+    @app.post("/api/timeline/{gid}/redo")
+    def redo(gid: str):
+        return step(gid, 1)
+
+    def step(gid: str, by: int) -> dict:
         g = gen(gid)
         if g["status"] in ("queued", "running", "paused"):
             raise HTTPException(409, "Энэ аудио үүсэж байна")
         try:
-            revisions.move(db, gid, -1 if way == "undo" else 1)
+            revisions.move(db, gid, by)
         except LookupError as e:
             raise HTTPException(409, str(e))
         jobs.finish(gid)
@@ -620,8 +625,8 @@ def register(app: FastAPI, db, data: Path, hub, jobs, inside, dict_for, may_sell
             if c["rule"] in SILENT:
                 continue
             add(c["original"], c["replacement"], c["rule"], c["rule"] not in ("guess",))
-        rest = " ".join(x["synth"] for x in d["segments"])
-        for w in re.findall(r"[A-Za-z][A-Za-z'’-]+", re.sub(r"\[[a-z-]+\]", " ", rest)):
+        unknown = [m[1] for x in d["warnings"] if (m := re.search(r"Танигдаагүй латин үг[^:]*: (\S+)", x))]
+        for w in unknown:
             add(w, spell_latin(w), "guess", False, "Толинд байхгүй тул үсгээр нь таамаглана")
         for x in strange(b.text):
             old = next((i for i in items if i["word"] == x["word"]), None)
@@ -683,6 +688,8 @@ def register(app: FastAPI, db, data: Path, hub, jobs, inside, dict_for, may_sell
             raise HTTPException(400)
         old = db.q("SELECT state FROM user_checks WHERE id=?", (cid,))
         d = b.data
+        if cid == "record" and MIC_FAKE.search(str(d.get("device") or "fake")):
+            return {"ok": False}  # practice with a simulated microphone proves nothing
         if cid == "mic":
             d = d | {"simulated": bool(MIC_FAKE.search(str(d.get("device") or "")))}
         db.x("INSERT OR REPLACE INTO user_checks VALUES (?,?,?)", (cid, dumps((json.loads(old[0]["state"]) if old else {}) | d), now()))

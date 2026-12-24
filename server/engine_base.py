@@ -1,11 +1,13 @@
 """What every speech engine must offer, and the hub that picks the engine of a voice and keeps one large GPU model at a time."""
 from __future__ import annotations
 
+import threading
 import time
 from dataclasses import dataclass
 
 import numpy as np
 
+IMPORTS = threading.RLock()  # transformers loads its parts on first use and is not safe when two threads do that at once
 TEST_SENTENCE = "Сайн байна уу. Энэ бол дуу хоолойн шалгалт."
 
 

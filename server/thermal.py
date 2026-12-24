@@ -13,6 +13,8 @@ import time
 from collections import deque
 from pathlib import Path
 
+from pydantic import BaseModel
+
 FIELDS = ("name", "memory.total", "memory.used", "utilization.gpu", "temperature.gpu", "power.draw", "power.limit", "fan.speed")
 RANGE = {"temp_c": (1, 125), "util": (0, 100), "power_w": (0.1, 1000), "power_limit_w": (1, 1000), "fan_pct": (0, 100), "vram_total_mb": (1, 1e6), "vram_used_mb": (0, 1e6)}
 LOST_AFTER = 3     # readings in a row without a temperature
@@ -243,17 +245,17 @@ class Monitor:
         return rows[::k]
 
 
+class Conf(BaseModel):
+    enabled: bool
+    auto_resume: bool
+    warn: float
+    pause: float
+    resume: float
+    cool_s: float
+
+
 def register(app, mon: Monitor) -> None:
     from fastapi import HTTPException
-    from pydantic import BaseModel
-
-    class Conf(BaseModel):
-        enabled: bool
-        auto_resume: bool
-        warn: float
-        pause: float
-        resume: float
-        cool_s: float
 
     @app.get("/api/gpu")
     def gpu():

@@ -13,7 +13,7 @@ import time
 
 import numpy as np
 
-from server.engine_base import EngineStatus, TTSEngine
+from server.engine_base import IMPORTS, EngineStatus, TTSEngine
 from server.recovery import LOW_VRAM_GB, NEED_VRAM_GB
 
 log = logging.getLogger("mvs.engine")
@@ -105,9 +105,10 @@ class OmniVoiceEngine(TTSEngine):
                 return
             self._unload_locked()  # the GPU is free again
         self._fell_back = False
-        import torch
-        from omnivoice.models.omnivoice import OmniVoice
-        from omnivoice.utils.dtype import tts_dtype_name
+        with IMPORTS:
+            import torch
+            from omnivoice.models.omnivoice import OmniVoice
+            from omnivoice.utils.dtype import tts_dtype_name
 
         self._device = self._pick_device()
         # Measured on GTX 1660 (samples/bench): float32 RTF 1.48 vs float16 RTF 5.60 at 32 steps.

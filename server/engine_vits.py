@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from server.engine_base import EngineStatus, TTSEngine
+from server.engine_base import IMPORTS, EngineStatus, TTSEngine
 
 log = logging.getLogger("mvs.vits")
 HOME = Path.home() / ".cache" / "mongol-voice-studio" / "vits"
@@ -77,8 +77,9 @@ class VitsEngine(TTSEngine):
             return self._mix(variant, int(m[1]) / 100)
         if not (self.home / variant / "model.safetensors").exists():
             raise RuntimeError("Монгол VITS загвар суугаагүй байна. scripts/fetch_vits.py ажиллуулна уу.")
-        import torch
-        from transformers import VitsModel
+        with IMPORTS:
+            import torch
+            from transformers import VitsModel
         t = time.perf_counter()
         m = VitsModel.from_pretrained(str(self.home / variant), dtype=torch.float32, local_files_only=True).to(self.device).eval()
         m.noise_scale, m.noise_scale_duration = NOISE, NOISE_DUR

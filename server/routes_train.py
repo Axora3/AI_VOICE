@@ -197,12 +197,12 @@ def register(app: FastAPI, db, data: Path, ffmpeg=lambda: "ffmpeg", demucs=None,
     # ---------------------------------------------------------------- takes
     @app.put("/api/train/takes/{tid}")
     async def take_put(tid: str, sid: str, request: Request, profile: str = "default", text: str = ""):
+        raw = await request.body()  # first: an answer before the body is read looks like a lost connection in the browser
         prof(profile)
         if not re.fullmatch(r"[0-9a-f-]{12,40}", tid):
             raise HTTPException(400, "Буруу дугаар")
         if not rec.profile(profile)["consent"]:
             raise HTTPException(403, "Эхлээд энэ нь таны өөрийн хоолой гэдгийг баталгаажуулна уу")
-        raw = await request.body()
         if not wav_ok(raw):
             raise HTTPException(400, "Бичлэг бүтэн ирсэнгүй. 16-bit mono WAV хэрэгтэй, дахин уншина уу")
         t = await run_in_threadpool(guard, lambda: rec.save(profile, sid, raw, text, tid, *q))

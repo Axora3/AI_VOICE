@@ -183,3 +183,10 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px s
 .secs>h2{margin-bottom:24px}
 .wiz button{padding:6px 11px}.card>b:first-child+p{margin:4px 0 14px}
 @media(max-width:760px){.btn.primary kbd,.btn.primary .kbd{display:none}}
+
+/* V2.3 */
+.tlrow{display:grid;grid-template-columns:auto 52px minmax(0,1fr) 92px auto;gap:10px;align-items:start;padding:10px 8px;border-bottom:1px solid var(--bd);border-radius:var(--r2)}.tlrow.pick{background:var(--acs)}.tlrow textarea{min-height:0;resize:vertical;padding:6px 10px;line-height:1.5}.tlgap input{margin-top:2px;min-height:34px}.tlnum{font-variant-numeric:tabular-nums;padding-top:4px}
+.prow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(140px,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--bd)}
+.cknum{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--bd2);color:var(--t2);flex:none;font-weight:600}.cknum.ok{color:var(--ok);border-color:var(--ok)}
+.rec canvas.wave{max-width:560px;margin-inline:auto}.link{overflow-wrap:anywhere}
+@media(max-width:700px){.tlrow{grid-template-columns:auto 48px minmax(0,1fr)}.tlrow>.tlgap{grid-column:2/3}.tlrow>.tlgap,.tlrow>.row{grid-row:2}.tlrow>.tlgap{grid-column:1/3}.prow{grid-template-columns:minmax(0,1fr)}}

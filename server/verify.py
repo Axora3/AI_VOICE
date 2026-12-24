@@ -91,7 +91,9 @@ class Checker:
         import torchaudio
         with self._lock:
             if self._m is None:
-                from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
+                from .engine_base import IMPORTS
+                with IMPORTS:
+                    from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
                 self._p = Wav2Vec2Processor.from_pretrained(MODEL, revision=REV, local_files_only=True)
                 self._m = Wav2Vec2ForCTC.from_pretrained(MODEL, revision=REV, local_files_only=True).eval()
                 threading.Thread(target=self._watch, daemon=True).start()

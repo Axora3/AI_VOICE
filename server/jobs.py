@@ -460,7 +460,8 @@ class JobManager:
                     log.exception("job %s failed", gid)
                     self.db.update("generations", {"id": gid}, {"status": "failed", "error": str(e)[:500], "updated": now()})
                 finally:
-                    self.eta.grow(gid, wall_s=time.time() - self.started)
+                    if self.db.q("SELECT status FROM generations WHERE id=?", (gid,))[0]["status"] != "done":
+                        self.eta.grow(gid, wall_s=time.time() - self.started)
                     if again:
                         self.waiting = gid  # keeps its place at the head of the line
                     self.current = None
@@ -643,16 +644,17 @@ class JobManager:
                     tr[start:end] = np.clip(wav[: end - start] * g_lin, -1, 1)
             sf.write(str(self.data / f"outputs/{gid}_track{si}.wav"), tr, SR, subtype="PCM_16")
         prev = self.db.q("SELECT gen_seconds FROM generations WHERE id=?", (gid,))[0]["gen_seconds"] or 0
+        sec = time.perf_counter() - t0
+        self.eta.add("finish", sec, gen_id=gid, engine="all", audio=len(y) / SR)
+        st = self.eta.stats(gid)
+        p = self.monitor.peak(st["started"]) if self.monitor and st.get("started") else {}
+        self.eta.grow(gid, finish_s=sec, wall_s=time.time() - self.started if self.current == gid else 0)
+        self.eta.set(gid, finished=time.time(), chunks=len(chunks), max_temp_c=p.get("max_temp_c"), peak_vram_mb=p.get("peak_vram_mb"))
+        revisions.commit(self.db, gid, file_sha(self.data / rel))
+        # last: whoever sees "done" also sees the numbers and the history
         self.db.update("generations", {"id": gid}, {
             "status": "done", "progress": 1.0, "output_path": rel, "duration_s": round(len(y) / SR, 2),
             "file_size": (self.data / rel).stat().st_size, "gen_seconds": round(prev + elapsed, 1), "updated": now()})
-        sec = time.perf_counter() - t0
-        self.eta.add("finish", sec, gen_id=gid, engine="all", audio=len(y) / SR)
-        self.eta.grow(gid, finish_s=sec)
-        st = self.eta.stats(gid)
-        p = self.monitor.peak(st["started"]) if self.monitor and st.get("started") else {}
-        self.eta.set(gid, finished=time.time(), chunks=len(chunks), max_temp_c=p.get("max_temp_c"), peak_vram_mb=p.get("peak_vram_mb"))
-        revisions.commit(self.db, gid, file_sha(self.data / rel))
         if elapsed:
             self.on_done(gid, self.data / rel)
 

@@ -34,6 +34,15 @@ def steps_for(clips: int) -> int:
     return STEPS or max(100, min(400, 3 * clips))
 
 
+class Start(BaseModel):
+    count: int | None = Field(None, ge=1, le=5000)          # the first N approved clips in the plan's order
+    sids: list[str] | None = Field(None, max_length=5000)   # or exactly these
+
+
+class CompareIn(BaseModel):
+    runs: list[str] = Field(min_length=1, max_length=6)
+
+
 def register(app: FastAPI, db: DB, data: Path, hub, jobs, usable) -> None:
     """usable(profile, count, sids) -> (consent, rows, plan version); see routes_train."""
     base = data / "training" / "lora"
@@ -103,10 +112,6 @@ def register(app: FastAPI, db: DB, data: Path, hub, jobs, usable) -> None:
     def run_get():
         r = newest()
         return {"min_clips": MIN_CLIPS, "run": read(r) if r else None}
-
-    class Start(BaseModel):
-        count: int | None = Field(None, ge=1, le=5000)          # the first N approved clips in the plan's order
-        sids: list[str] | None = Field(None, max_length=5000)   # or exactly these
 
     @app.post("/api/train/run")
     def run_start(resume: bool = False, profile: str = "default", run: str = "", body: Start | None = None):
@@ -293,9 +298,6 @@ def register(app: FastAPI, db: DB, data: Path, hub, jobs, usable) -> None:
             err = [read_error(texts[i], heard[v * n + i]) for i in range(n)] if heard else None
             out.append({"similarity": round(float(np.mean([np.mean(H @ x) for x in e])), 3) if len(H) and e else None, "word_error": round(float(np.mean(err)), 3) if err else None})
         return out
-
-    class CompareIn(BaseModel):
-        runs: list[str] = Field(min_length=1, max_length=6)
 
     @app.post("/api/train/compare")
     def compare(b: CompareIn):

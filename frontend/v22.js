@@ -43,34 +43,6 @@ function compareTray() {
   const t = h(`<div id="cmptray" role="region" aria-label="Харьцуулах хоолой">${c.map(id => `<span class="chip">${esc(voice(id).name_mn)}<button class="icon-btn" data-rm="${id}" aria-label="${esc(voice(id).name_mn)} хасах">${I("x", 14)}</button></span>`).join("")}<span class="sp"></span><button class="btn sm ghost" data-clr>Цэвэрлэх</button><button class="btn sm primary" data-go ${c.length < 2 ? "disabled" : ""}>Харьцуулах</button></div>`);
   $("#page").append(t); $$("[data-rm]", t).forEach(b => b.onclick = () => { toggleCompare(b.dataset.rm); document.dispatchEvent(new Event("cmpchange")); }); $("[data-clr]", t).onclick = () => { SS("cmp", []); compareTray(); document.dispatchEvent(new Event("cmpchange")); }; $("[data-go]", t).onclick = () => compareDialog(c);
 }
-function compareDialog(ids) {
-  PV.stop(); let blind = false, made = [], order = [...ids], picked = null; const past = LS("cmpHist", []);
-  const d = h(`<dialog class="wide-d" aria-label="Хоолой харьцуулах"><div class="row"><h2 style="margin:0">Хоолой харьцуулах</h2><span class="sp"></span><button class="icon-btn" data-x aria-label="Хаах">${I("x", 18)}</button></div>
-    <label class="f" for="cmt">Бүх хоолойгоор уншуулах өгүүлбэр</label><textarea id="cmt" rows="2" maxlength="300">${esc(LS("cmpText", "Тэр орой хотын гудамжаар бороо асгарч, гэрлүүд нэг нэгээрээ унтарч эхлэв."))}</textarea>
-    <div class="row wrap" style="margin:12px 0"><button class="btn primary" id="cmgo">Уншуулах</button><label class="row small"><input type="checkbox" id="cmb"> Нэрийг нууж сонсох</label><span class="small muted" role="status" id="cms"></span></div><div class="vgrid" id="cml"></div>
-    ${past.length ? `<h3>Өмнө харьцуулсан</h3><div class="row wrap">${past.map((p, i) => `<button class="btn sm" data-past="${i}">${p.map(x => esc(voice(x)?.name_mn || "Устгасан хоолой")).join(", ")}</button>`).join("")}</div>` : ""}</dialog>`);
-  document.body.append(d); d.showModal(); $("[data-x]", d).onclick = () => d.close();
-  d.onclose = () => { PV.stop(); d.remove(); if (made.length) api("/api/history/delete", { method: "POST", body: { ids: made.map(m => m.gid) } }).catch(() => { }); };
-  const name = (id, i) => blind && !picked ? `${"АБВГ"[i]} хоолой` : voice(id).name_mn;
-  const draw = () => {
-    $("#cml", d).innerHTML = order.map((id, i) => { const m = made.find(x => x.id === id), hide = blind && !picked; return `<div class="card ${picked === id ? "pick" : ""}"><div class="row">${hide ? "" : voicePrint(voice(id), 36)}<b style="flex:1;overflow:hidden;text-overflow:ellipsis">${esc(name(id, i))}</b></div><div class="row wrap" style="margin-top:12px">${m?.url ? `<button class="btn sm" data-p="${i}">${I("play", 16)} Сонсох</button>` : `<span class="small muted">${m ? m.err || "Үүсгэж байна…" : hide ? "" : "Жишээг нь:"}</span>${!m && !hide && voice(id).preview_url ? `<button class="btn sm" data-pv0="${i}">${I("play", 16)} Сонсох</button>` : ""}`}
-      ${m?.url ? `<button class="btn sm ${picked === id ? "on" : ""}" data-best="${i}">${picked === id ? "Сонгосон" : "Энэ нь илүү"}</button>` : ""}</div>${picked === id ? `<div class="row wrap" style="margin-top:10px"><button class="btn sm primary" data-use="${i}">Студид ашиглах</button><button class="btn sm" data-fav="${i}">Дуртайд нэмэх</button></div>` : ""}</div>`; }).join("");
-    $$("[data-p]", d).forEach(b => b.onclick = () => PV.toggle(made.find(x => x.id === order[+b.dataset.p]).url, b)); $$("[data-pv0]", d).forEach(b => b.onclick = () => PV.toggle(voice(order[+b.dataset.pv0]).preview_url, b));
-    $$("[data-best]", d).forEach(b => b.onclick = () => { picked = order[+b.dataset.best]; draw(); }); $$("[data-use]", d).forEach(b => b.onclick = () => { setVoice(picked); usedVoice(picked); d.close(); go("studio"); });
-    $$("[data-fav]", d).forEach(b => b.onclick = async () => { await api("/api/voices/" + picked, { method: "PATCH", body: { favorite: true } }); voice(picked).favorite = true; toast("Дуртайд нэмлээ"); });
-  };
-  $("#cmb", d).onchange = e => { blind = e.target.checked; picked = null; if (blind) order = order.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]); else order = [...ids]; draw(); };
-  $$("[data-past]", d).forEach(b => b.onclick = () => { const p = past[+b.dataset.past].filter(voice); d.close(); if (p.length > 1) { SS("cmp", p); compareDialog(p); } else toast("Эдгээр хоолой санд алга", true); });
-  $("#cmgo", d).onclick = async e => {
-    const text = $("#cmt", d).value.trim(), b = e.currentTarget; if (!text) return; b.disabled = true; picked = null; SS("cmpText", text); if (made.length) api("/api/history/delete", { method: "POST", body: { ids: made.map(m => m.gid) } }).catch(() => { }); made = [];
-    SS("cmpHist", [ids, ...past.filter(p => p.join() !== ids.join())].slice(0, 6));
-    try { for (const id of order) { const r = await api("/api/generate", { method: "POST", body: { text, voice_id: id, name: "Харьцуулалт", num_step: Math.min(+S.settings.num_step, 24), speed: .9, seed: 7 } }); made.push({ id, gid: r.ids[0] }); } draw();
-      while (d.isConnected && made.some(m => !m.url && !m.err)) { await new Promise(r => setTimeout(r, 900)); let ch = false; for (const m of made.filter(m => !m.url && !m.err)) { const j = await api("/api/jobs/" + m.gid); if (j.status === "done") { m.url = j.audio_url; ch = true; } else if (["failed", "cancelled"].includes(j.status)) { m.err = j.error || "Цуцалсан"; ch = true; } } if (ch && d.isConnected) draw(); if (d.isConnected) $("#cms", d).textContent = `${made.filter(m => m.url).length} / ${made.length} бэлэн`; }
-    } catch (x) { toast(x.message, true); } finally { b.disabled = false; }
-  };
-  draw();
-}
-
 // ---------------------------------------------------------------- voice details: edit, emotion recordings
 function editVoice(v, done) {
   const d = h(`<dialog class="ask" aria-label="Хоолойн мэдээлэл засах"><h2>Мэдээлэл засах</h2><label class="f" for="ev1">Нэр</label><input type="text" id="ev1" maxlength="80" value="${esc(v.name_mn)}"><label class="f" for="ev2">Хүйс</label><select id="ev2">${["", "эрэгтэй", "эмэгтэй"].map(g => `<option value="${g}" ${(v.gender || "") === g ? "selected" : ""}>${g || "Заахгүй"}</option>`).join("")}</select>
@@ -81,9 +53,10 @@ function editVoice(v, done) {
 }
 async function emotionBox(el, v) {
   S.tags = S.tags || await api("/api/tags"); const have = v.emotions || [], opt = S.tags.tags.filter(t => t.omnivoice === "reference" && !have.includes(t.tag));
-  el.innerHTML = `<h3>Өнгө аясын жишээ</h3><p class="small muted">Энэ хүний ууртай, гунигтай гэх мэт ярьсан 3–10 секундийн бичлэг нэмбэл тэр тэмдэглэгээ энэ хоолойд бодитоор ажиллана.</p>${have.map(t => `<div class="row" style="margin-top:8px"><span class="chip">${esc(t)}</span><span class="sp"></span><button class="icon-btn" data-ed="${esc(t)}" aria-label="${esc(t)} жишээг устгах">${I("trash", 16)}</button></div>`).join("")}
+  el.innerHTML = `<h3>Өнгө аясын жишээ</h3><p class="small muted">Энэ хүний ууртай, гунигтай гэх мэт ярьсан 3–10 секундийн бичлэг нэмбэл тэр тэмдэглэгээ энэ хоолойд бодитоор ажиллана.</p>${have.map(t => `<div class="row" style="margin-top:8px"><span class="chip">${esc(t)}</span><span class="sp"></span><button class="btn sm" data-ec="${esc(t)}">Ердийнтэй харьцуулах</button><button class="icon-btn" data-ed="${esc(t)}" aria-label="${esc(t)} жишээг устгах" title="Жишээг устгах">${I("trash", 16)}</button></div>`).join("")}
     <div class="card" style="margin-top:12px;padding:14px"><select id="em1" aria-label="Өнгө аяс">${opt.map(t => `<option>${esc(t.tag)}</option>`).join("")}</select><textarea id="em2" rows="2" style="margin-top:8px" placeholder="Бичлэгт хэлсэн үг" aria-label="Бичлэгт хэлсэн үг"></textarea><label class="btn sm" style="margin-top:8px">${I("upload", 16)} Бичлэг сонгох<input type="file" id="em3" accept=".wav,.mp3,.flac,.m4a,.ogg,.webm" hidden></label></div>`;
   $$("[data-ed]", el).forEach(b => b.onclick = async () => { await api(`/api/voices/${v.id}/emotions/${encodeURIComponent(b.dataset.ed)}`, { method: "DELETE" }); v.emotions = have.filter(x => x !== b.dataset.ed); emotionBox(el, v); });
+  $$("[data-ec]", el).forEach(b => b.onclick = () => compareDialog(null, [{ voice_id: v.id, tag: "", plain: 1 }, { voice_id: v.id, tag: b.dataset.ec }], "Чи энд юу хийж байгаа юм бэ? Би чамайг ирэхгүй гэж бодсон."));
   $("#em3", el).onchange = async e => { const f = e.target.files[0], t = $("#em1", el).value, x = $("#em2", el).value.trim(); e.target.value = ""; if (!x) return toast("Эхлээд бичлэгт хэлсэн үгээ бичнэ үү", true); const fd = new FormData(); fd.append("file", f); try { await api(`/api/voices/${v.id}/emotions?` + new URLSearchParams({ tag: t, ref_text: x }), { method: "POST", body: fd }); v.emotions = [...have, t]; toast(`[${t}] энэ хоолойд ажиллах боллоо`); emotionBox(el, v); } catch (er) { toast(er.message, true); } };
 }
 
