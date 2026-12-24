@@ -230,6 +230,8 @@ def register(app: FastAPI, hub, jobs) -> Assistant:
             return {"text": split_long(b.text), "seconds": 0, "model": "rules", "kept": 0}
         if b.mode == "dialog":
             return dialogue(b.text) | {"seconds": 0, "model": "rules", "kept": 0}
+        if a.model and not a.exe:
+            raise HTTPException(409, "Туслахын ажиллуулах файл (llama-server.exe) алга болсон байна. Антивирус хассан байж магадгүй. Антивирусынхаа «Quarantine» жагсаалтыг шалгаж, сэргээх эсэхээ өөрөө шийднэ үү")
         if not a.installed:
             raise HTTPException(409, "Локал туслах суугаагүй байна. scripts/fetch_llm.py ажиллуулбал 2.8 GB татна.")
         from .gpu import Busy
