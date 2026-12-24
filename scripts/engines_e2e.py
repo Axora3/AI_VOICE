@@ -46,6 +46,7 @@ check("commercial mode refuses a CC-BY-NC voice", s == 403, (s, r))
 s, r = call("POST", "/api/dialogue", {"lines": [{"speaker": "А", "text": "Сайн уу."}], "speakers": {"А": {"voice_id": om[0]["id"]}}, "commercial": True})
 check("commercial mode refuses it in a dialogue too", s == 403, (s, r))
 n = int(time.time()) % 900 + 100
+call("PUT", "/api/prefs", {"acknowledge_rights": True})  # test server only
 s, r = call("POST", "/api/generate", {"text": f"[инээх] Би {n} хуудас уншлаа. [завсарлах] Goku маш хүчтэй.", "voice_id": mn[0]["id"], "commercial": True, "seed": 5})
 g = wait(r["ids"][0])
 check("Mongolian VITS speaks, no GPU model loaded for it", g["status"] == "done" and g["engine"] == "vits_mn" and g["duration_s"] > 2, (g["status"], g["error"]))
@@ -78,5 +79,6 @@ if a["installed"]:
     check("speech takes the GPU back from the assistant", g["status"] == "done" and not call("GET", "/api/assist")[1]["loaded"] and call("GET", "/api/health")[1]["device"] == "cuda", (g["status"], g["error"]))
 else:
     print("SKIP assistant: not installed")
+call("PUT", "/api/prefs", {"acknowledge_rights": False})
 print("all passed" if not fails else f"FAILED: {fails}")
 sys.exit(bool(fails))

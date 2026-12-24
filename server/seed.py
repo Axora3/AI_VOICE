@@ -135,7 +135,10 @@ def seed_vits(db: DB, data: Path, root: Path) -> int:
         vdir, vid = data / "voices" / b["id"], b["id"]
         fields = {"voice_role": b["role"], "identity_id": "id_" + b["identity"].removeprefix("d_"), "embedding_sim": b["self_sim"], "quality_score": round((1 - b["cer"]) * 100, 1),
                   "verification": "verified" if b["pass"] else "quarantined", "verified_at": b["checked"], "engine_voice": b["key"], "rights": "review_required", "f0": b["f0"]}
-        if db.q("SELECT 1 FROM voices WHERE id=?", (vid,)):
+        have = db.q("SELECT engine_voice FROM voices WHERE id=?", (vid,))
+        if have:
+            if have[0]["engine_voice"] != b["key"]:  # better weights for the same speaker: the preview must match what is spoken now
+                shutil.copy(p.parent / "library" / b["file"], vdir / "reference.wav")
             db.update("voices", {"id": vid}, fields)
             continue
         if vdir.exists():
@@ -146,7 +149,7 @@ def seed_vits(db: DB, data: Path, root: Path) -> int:
             "id": vid, "name_mn": f"Монгол {g} {next_number(db, f'Монгол {g}'):02d}", "gender": g, "language": "mn",
             "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
             "use_cases": dumps([]), "categories": dumps(["Төрөлх Монгол"]), "engine": "vits_mn", "kind": "native", "preview_audio": f"voices/{vid}/reference.wav",
-            "license": "Загвар Apache-2.0, сургалтын бичлэг CC0 гэж мэдээлсэн. Арилжаанд ашиглахын өмнө шалгах шаардлагатай", "source": "Bokhbat/mongolian-vits-tts" + (", almas/mn-tts round2" if b["key"].startswith("round2") else "") + ". Common Voice Монгол",
+            "license": "Загвар Apache-2.0, сургалтын бичлэг CC0 гэж мэдээлсэн. Арилжаанд ашиглахын өмнө шалгах шаардлагатай", "source": "Bokhbat/mongolian-vits-tts" + ("" if b["key"].startswith("base") else ", almas/mn-tts round2") + ". Common Voice Монгол",
             "consent": "common_voice_cc0", "commercial_use": 1, "created": now(), **fields})
         n += 1
     return n

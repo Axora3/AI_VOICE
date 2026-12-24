@@ -1130,5 +1130,8 @@ window.EN = {
   "[{}] Тэр хаалгыг нээхэд дотор нь хэн ч байсангүй.": "[{}] Тэр хаалгыг нээхэд дотор нь хэн ч байсангүй.",
   "Жишээ:": "Example:",
   "Хадгалж байна…": "Saving…",
+  "NLLB загвар, арилжааны бус. Хоосон мөрийг л бөглөнө": "NLLB model, non-commercial. Fills only empty lines",
+  "Сонсож шалгаад дахин унших {}": "Listen and read again {}",
+  "Өгүүлбэр бүрийг яриа таних загвараар сонсож, үг алдсан бол дахин уншаад хамгийн тодыг нь үлдээнэ. Ойролцоогоор 2-4 дахин удаан.": "Every sentence is heard by a speech recogniser. If words are lost it is read again and the clearest take is kept. About 2 to 4 times slower.",
   "{} аудио": "{} audio files"
 };

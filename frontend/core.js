@@ -62,7 +62,7 @@ function toast(msg, err = false) {
 // ---------------------------------------------------------------- state
 const LS = (k, d) => { try { return JSON.parse(localStorage.getItem("mvs." + k)) ?? d; } catch { return d; } };
 const SS = (k, v) => localStorage.setItem("mvs." + k, JSON.stringify(v));
-const DEFAULTS = { pace_cps: 0, speed: 0.9, num_step: 32, guidance_scale: 2.0, seed: "", variants: 1, sentence_pause_ms: 250, paragraph_pause_ms: 700, volume_db: 0, max_chars: 260, commercial: false, name: "", preset: "", format: "wav", language: "mn", temperature: 5, pitch: 0, lufs: "" };
+const DEFAULTS = { pace_cps: 0, speed: 0.9, num_step: 32, guidance_scale: 2.0, seed: "", variants: 1, sentence_pause_ms: 250, paragraph_pause_ms: 700, volume_db: 0, max_chars: 260, commercial: false, name: "", preset: "", format: "wav", language: "mn", temperature: 5, pitch: 0, lufs: "", verify: false };
 const S = {
   route: LS("route", "studio"), voices: [], voiceId: LS("voiceId", null), settings: { ...DEFAULTS, ...LS("settings", {}) },
   project: LS("project", ""), tags: null, activeJobs: new Set(LS("activeJobs", [])), lastResult: LS("lastGroup", []),
@@ -193,6 +193,7 @@ function studioRight(el) {
     <div class="lab"><label for="preset">Уншлагын хэв маяг</label></div><select id="preset"><option value="">Өөрийн тохиргоо</option>${styleOptions(s.preset)}</select><div class="row" style="align-items:flex-start;gap:6px"><p class="help" id="sty" style="flex:1;margin-top:6px">${styleLine(s)}</p>${s.preset ? `<button class="icon-btn ${favStyles().includes(s.preset) ? "on" : ""}" id="stf" aria-label="Дуртай хэв маяг болгох" title="Дуртай хэв маяг болгох">${I("star", 16)}</button>` : ""}</div>
     ${rng("speed", "Хурд", 0.6, 1.5, 0.05)}
     ${can("num_step") ? `<div class="lab">Чанар ${tip("Чанартай нь 32 алхам. Хурдан нь 16 алхам, хоёр дахин хурдан үүсгэнэ, нооргоо сонсоход тохиромжтой.")}</div><div class="seg full" id="qual">${Object.entries(QUALITY).map(([n, q]) => `<button data-q="${q}" aria-pressed="${s.num_step === q}">${n}</button>`).join("")}</div>` : ""}
+    <label class="row small" style="margin-top:16px"><input type="checkbox" id="vrf" ${s.verify ? "checked" : ""}> Сонсож шалгаад дахин унших ${tip("Өгүүлбэр бүрийг яриа таних загвараар сонсож, үг алдсан бол дахин уншаад хамгийн тодыг нь үлдээнэ. Ойролцоогоор 2-4 дахин удаан.")}</label>
     <h3>Хадгалах</h3><div class="lab"><label for="fname">Аудионы нэр</label></div><input type="text" id="fname" maxlength="120" value="${esc(s.name)}" placeholder="Бичвэрийн эхлэлээр нэрлэнэ">
     <div class="lab"><label for="rproj">Төсөл</label></div><select id="rproj">${$("#projectSel").innerHTML}</select>
     <div class="lab">Татах формат</div><div class="seg full" id="fmt">${["wav", "mp3", "flac"].map(f => `<button data-f="${f}" aria-pressed="${s.format === f}">${f.toUpperCase()}</button>`).join("")}</div>
@@ -218,6 +219,7 @@ function studioRight(el) {
   $("#fname").oninput = e => { s.name = e.target.value; save(); }; $("#seed").oninput = e => { s.seed = e.target.value; save(); };
   $("#rproj").value = S.project; $("#rproj").onchange = e => { S.project = $("#projectSel").value = e.target.value; SS("project", S.project); };
   $$("[data-f]", el).forEach(b => b.onclick = () => { s.format = b.dataset.f; save(); $$("[data-f]", el).forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  $("#vrf").onchange = e => { s.verify = e.target.checked; save(); };
   if ($("#lng")) $("#lng").onchange = e => { s.language = e.target.value; save(); schedulePrep(); }; $("#lufs").onchange = e => { s.lufs = e.target.value; save(); };
   if ($("#stf")) $("#stf").onclick = () => { const f = favStyles(); SS("favStyles", f.includes(s.preset) ? f.filter(x => x !== s.preset) : [...f, s.preset]); studioRight(el); };
   bindMode(el); $("#adv").ontoggle = e => SS("adv", e.target.open);
@@ -315,7 +317,7 @@ const fmtT = s => { s = Math.round(s); const m = Math.floor(s / 60); return m ? 
 
 async function generate(text, over = {}) {
   if (!text.trim()) return toast("Уншуулах бичвэрээ бичнэ үү", true); if (!S.voiceId) return toast("Хоолой сонгоно уу", true);
-  const s = { ...S.settings, ...over }, body = { text, voice_id: S.voiceId, project_id: S.project || null, name: s.name || null, variants: +s.variants, speed: +s.speed, num_step: +s.num_step, guidance_scale: +s.guidance_scale, seed: s.seed === "" ? null : +s.seed, sentence_pause_ms: +s.sentence_pause_ms, paragraph_pause_ms: +s.paragraph_pause_ms, volume_db: +s.volume_db, max_chars: +s.max_chars, pace_cps: +s.pace_cps || 0, commercial: !!s.commercial, pitch: +s.pitch || 0, ...(s.lufs ? { lufs: +s.lufs } : {}), ...(can("num_step") ? { temperature: +s.temperature, language: s.language } : {}) };
+  const s = { ...S.settings, ...over }, body = { text, voice_id: S.voiceId, project_id: S.project || null, name: s.name || null, variants: +s.variants, speed: +s.speed, num_step: +s.num_step, guidance_scale: +s.guidance_scale, seed: s.seed === "" ? null : +s.seed, sentence_pause_ms: +s.sentence_pause_ms, paragraph_pause_ms: +s.paragraph_pause_ms, volume_db: +s.volume_db, max_chars: +s.max_chars, pace_cps: +s.pace_cps || 0, commercial: !!s.commercial, pitch: +s.pitch || 0, verify: !!s.verify, ...(s.lufs ? { lufs: +s.lufs } : {}), ...(can("num_step") ? { temperature: +s.temperature, language: s.language } : {}) };
   const b = $("#genB"); if (b) b.disabled = true;
   try { const r = await api("/api/generate", { method: "POST", body }); usedVoice(S.voiceId); S.group = r.ids; r.ids.forEach(id => S.activeJobs.add(id)); SS("activeJobs", [...S.activeJobs]); $("#dock")?.scrollTo(0, 0); renderJobs(); pollStatus(); } catch (e) { toast(e.message, true); } finally { if (b) b.disabled = false; }
 }

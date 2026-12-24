@@ -82,3 +82,12 @@ def test_speakers_are_clustered_in_order_of_appearance():
     who = [0, 1, 0, 2, 1, 1, 0, 2]
     E = np.array([c[w] + 0.05 * r.standard_normal(64) for w in who])
     assert cluster(E / np.linalg.norm(E, axis=1, keepdims=True)) == who
+
+
+def test_the_clearest_take_is_kept_and_a_clear_one_stops_the_search():
+    from server.verify import best_take, distance
+    errs = {0: 0.4, 1: 0.2, 2: 0.3, 3: 0.25}
+    assert best_take(lambda k: k, errs.get, 4) == (1, 0.2, 4)
+    assert best_take(lambda k: k, {0: 0.4, 1: 0.05}.get, 4) == (1, 0.05, 2)
+    assert best_take(lambda k: k, lambda w: None, 4) == (0, None, 1) and best_take(lambda k: k, errs.get, 1)[2] == 1
+    assert distance("[laughter] Сайн уу!", "сайн уу") == 0 and distance("Сайн уу", "сайн") > 0.3

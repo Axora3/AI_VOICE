@@ -24,7 +24,7 @@ GEN = ("name", "voice_id", "engine", "original_text", "normalized_text", "settin
        "file_size", "gen_seconds", "license", "seed", "favorite", "created")
 CH = ("idx", "text", "synth_text", "pause_after_ms", "speed", "instruct", "status", "duration_s", "voice_id", "speaker", "gain_db", "take", "line", "emotion")
 MAX_IMPORT = 4 * 1024**3
-SET_KEYS = {"voice_id", "speed", "num_step", "guidance_scale", "pace_cps", "sentence_pause_ms", "paragraph_pause_ms", "volume_db", "format", "preset", "language", "temperature", "pitch", "lufs"}
+SET_KEYS = {"voice_id", "speed", "num_step", "guidance_scale", "pace_cps", "sentence_pause_ms", "paragraph_pause_ms", "volume_db", "format", "preset", "language", "temperature", "pitch", "lufs", "verify"}
 
 
 class Defaults(BaseModel):

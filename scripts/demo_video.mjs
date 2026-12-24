@@ -1,0 +1,27 @@
+// Records a real walk through the studio (headless Edge/Chrome, isolated server) into an MP4 without sound.
+// node scripts/demo_video.mjs <isolated server url> <ffmpeg> <out.mp4>
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+const [url, ff, out] = process.argv.slice(2); if (/:3910/.test(url)) throw new Error("use an isolated server");
+const exe = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe"].find(existsSync), dir = mkdtempSync(join(tmpdir(), "mvs_demo_"));
+const proc = spawn(exe, ["--headless=new", "--remote-debugging-port=0", "--no-first-run", "--mute-audio", "--autoplay-policy=no-user-gesture-required", "--user-data-dir=" + dir, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+const ws0 = await new Promise((ok, no) => { let b = ""; proc.stderr.on("data", d => { b += d; const m = /ws:\/\/[^\s]+/.exec(b); if (m) ok(m[0]); }); setTimeout(() => no(new Error("browser did not start")), 15000); });
+const sleep = ms => new Promise(r => setTimeout(r, ms)), port = new URL(ws0).port, T = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json(), ws = new WebSocket(T.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+let id = 0; const wait = new Map(), frames = []; ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) { const [ok, no] = wait.get(m.id); wait.delete(m.id); m.error ? no(new Error(m.error.message)) : ok(m.result); } else if (m.method === "Page.screencastFrame") { frames.push([m.params.metadata.timestamp, Buffer.from(m.params.data, "base64")]); send("Page.screencastFrameAck", { sessionId: m.params.sessionId }); } };
+const send = (method, params = {}) => new Promise((ok, no) => { wait.set(++id, [ok, no]); ws.send(JSON.stringify({ id, method, params })); });
+const js = async x => { const r = await send("Runtime.evaluate", { expression: `(async()=>{${x}})()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
+const until = async (x, s = 40) => { for (let i = 0; i < s * 5; i++) { if (await js("return !!(" + x + ")").catch(() => false)) return; await sleep(200); } throw new Error("waited too long: " + x); };
+const go = async (p, ms = 1500) => { await js(`go('${p}')`); await until("!document.querySelector('.loading')", 10); await sleep(ms); };
+try {
+  await send("Page.enable"); await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }); await send("Page.navigate", { url: url + "/#studio" }); await until("document.querySelector('#ed')");
+  await js("SS('collapsed',false); SS('activeJobs',[]); SS('cmp',[]); S.setText(''); const v=S.voices.find(v=>v.engine==='vits_mn'); setVoice(v.id)"); await sleep(600); await send("Page.startScreencast", { format: "jpeg", quality: 85, everyNthFrame: 2 });
+  const text = "Тэр орой хотын гудамжаар бороо асгарч байлаа. [аянга] Залуу эр хуучин номын дэлгүүрийн өмнө зогсов."; for (let i = 4; i <= text.length + 3; i += 4) { await js(`S.setText(${JSON.stringify(text.slice(0, i))})`); await sleep(70); }
+  await sleep(900); await js("const p=document.querySelector('#preset'); p.value='Нууцлаг'; p.onchange({target:p})"); await sleep(1500); await js("document.querySelector('.go').click()"); await sleep(800); await until("!document.querySelector('.job') && document.querySelector('.player')", 60); await sleep(700); await js("document.querySelector('.player button[data-a=play]').click()"); await sleep(3500);
+  await go("voices"); await js("const u=document.querySelector('#vu'); u.value='Аудио ном'; u.onchange({target:u})"); await sleep(1300); await js("const c=document.querySelectorAll('[data-cmp]'); c[0].click(); c[1].click(); c[2].click()"); await sleep(1300); await js("document.querySelector('#cmptray [data-go]').click()"); await sleep(1800); await js("document.querySelector('dialog').close()");
+  await js("document.querySelector('.vcard .nm').click()"); await sleep(1800); await js("document.querySelector('dialog').close(); SS('cmp',[])"); await go("toon"); await js("const t=document.querySelector('#tt2'); t.value='Бүлэг 1\\n\\nТэр шөнө хотын гэрэл нэг нэгээрээ унтарч эхлэв.\\n\\nБат: Энд хэн нэгэн байна уу?\\nСараа: Би энд байна.'; t.oninput({target:t})"); await sleep(2200);
+  for (const p of ["editor", "train", "dub", "models", "settings"]) await go(p, 1700); await js("document.querySelector('[data-th=light]').click()"); await sleep(1300); await js("document.querySelector('[data-th=dark]').click()"); await go("studio", 1500); await send("Page.stopScreencast");
+} finally { proc.kill(); }
+let list = ""; frames.forEach(([t, b], i) => { const f = join(dir, `f${String(i).padStart(5, "0")}.jpg`); writeFileSync(f, b); list += `file '${f.replaceAll("\\", "/")}'\nduration ${Math.max(.02, (frames[i + 1]?.[0] ?? t + 1) - t).toFixed(3)}\n`; }); writeFileSync(join(dir, "l.txt"), list); mkdirSync(dirname(out), { recursive: true });
+const r = spawnSync(ff, ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", join(dir, "l.txt"), "-vf", "fps=20,scale=1440:900", "-c:v", "libx264", "-crf", "23", "-pix_fmt", "yuv420p", out]); if (r.status) throw new Error(r.stderr.toString()); console.log(frames.length, "frames ->", out);

@@ -143,6 +143,26 @@ def deep(asr):
     print("speakers", len(c), "mean CER", mean(c.values()), {f"<={t}": sum(v <= t for v in c.values()) for t in (.05, .1, .15, .2, .25, .3)}, list(c.items())[:10])
 
 
+def mixed(asr):
+    """V2.2: all 78 speakers with the mixed weights chosen by vits_opt.py; each speaker keeps whichever weights read the 12 sentences better."""
+    p = OUT / "deep.json"
+    D = json.loads(p.read_text(encoding="utf-8"))
+    if not (OUT / "deep_v21.json").exists():
+        (OUT / "deep_v21.json").write_text(json.dumps(D, ensure_ascii=False), encoding="utf-8")
+    D = json.loads((OUT / "deep_v21.json").read_text(encoding="utf-8"))
+    old = {k.split("/")[1]: (k, v) for k, v in D["ranking"].items()}
+    e, items = VitsEngine(variant="mix45", device="cuda"), []
+    for s in e.list_voices():
+        items += run(asr, e, "mix45/" + s, MORE, OUT / "deep", f"mix45_{s}", {"variant": "mix45", "key": f"mix45/{s}"})
+    new, best = by(items, "key"), {}
+    for k, v in new.items():
+        s = k.split("/")[1]
+        best[k if s not in old or v <= old[s][1] else old[s][0]] = min(v, old.get(s, (k, v))[1])
+    p.write_text(json.dumps({"items": items, "ranking": dict(sorted(best.items(), key=lambda kv: kv[1])), "mix45": new}, ensure_ascii=False, indent=1), encoding="utf-8")
+    c = list(best.values())
+    print("speakers", len(c), "mean CER", mean(c), {f"<={t}": sum(v <= t for v in c) for t in (.05, .08, .1, .15, .2, .3)}, "mixed weights chosen", sum(k.startswith("mix") for k in best))
+
+
 def compare(asr):
     import sqlite3
     items, omni = [], []
@@ -174,7 +194,7 @@ def compare(asr):
 def library(asr):
     """Previews and identity for the studio library. Pass: mean CER over the 12 `deep` sentences <= 0.20.
     Identity: the same three rules as scripts/voice_bank_gate.py, against every voice already in the library."""
-    e = {v: VitsEngine(variant=v, device="cuda") for v in ("base", "round2")}
+    e = {v: VitsEngine(variant=v, device="cuda") for v in ("base", "round2", "mix45")}
     for x in e.values():
         x.load()  # before speechbrain: its lazy modules break later transformers imports
     from identity_calibration import ECAPA
@@ -240,4 +260,4 @@ def speed(_):
 
 if __name__ == "__main__":
     st = sys.argv[1]
-    {"screen": screen, "all": all_, "deep": deep, "compare": compare, "library": library, "speed": speed}[st](None if st == "speed" else ASR())
+    {"screen": screen, "all": all_, "deep": deep, "compare": compare, "mixed": mixed, "library": library, "speed": speed}[st](None if st == "speed" else ASR())

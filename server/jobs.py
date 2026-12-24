@@ -22,7 +22,7 @@ from mn_layer.normalize import spell_latin
 from mn_layer.tags import parse_tagged
 
 from .db import DB, dumps, new_id, now
-from . import loudness, sfx
+from . import loudness, sfx, verify
 from .recovery import is_oom, synth_with_recovery
 
 log = logging.getLogger("mvs.jobs")
@@ -107,6 +107,7 @@ class JobManager:
         self.hub.set_note(self._note)
         self.pitch = lambda y, semitones: y  # app.py: FFmpeg rubberband
         self.on_done = lambda gid, path: None
+        self.checker = verify.Checker()
         self.paused = False  # batch queue pause: worker finishes the current chunk, then waits
         # crash recovery: anything left running becomes paused (resumable)
         self.db.x("UPDATE generations SET status='paused' WHERE status IN ('running','queued')")
@@ -286,7 +287,7 @@ class JobManager:
 
     def _cache_key(self, text: str, vargs: dict, chunk: dict, s: dict, seed) -> str:
         blob = json.dumps([text, vargs, chunk.get("speed"), chunk.get("instruct"), chunk.get("take") or 0, s.get("speed"),
-                           s.get("num_step"), s.get("guidance_scale"), s.get("pace_cps") or 0, seed] + [f"{k}={s[k]}" for k in ("language", "temperature") if s.get(k) not in (None, "", "mn", 5, 5.0)], ensure_ascii=False, sort_keys=True)
+                           s.get("num_step"), s.get("guidance_scale"), s.get("pace_cps") or 0, seed] + [f"{k}={s[k]}" for k in ("language", "temperature", "verify") if s.get(k) not in (None, "", "mn", 5, 5.0, False)], ensure_ascii=False, sort_keys=True)
         return hashlib.sha1(blob.encode()).hexdigest()[:20]
 
     def _worker(self) -> None:
@@ -348,17 +349,21 @@ class JobManager:
                     if c["instruct"] and "instruct" in va:
                         va["instruct"] = ", ".join(filter(None, [va["instruct"], c["instruct"]]))
                     base = (seed + c["idx"] + 104729 * int(c.get("take") or 0)) if seed is not None else None
-                    for attempt in range(3):  # retry degenerate output with a different seed
-                        sd = None if base is None else base + attempt * 7919
-                        wav = synth_with_recovery(self.hub.use(self._engine_of(vid)), c["synth_text"], on_note=self._note, speed=speed, num_step=int(s.get("num_step", 32)),
-                                                     guidance_scale=float(s.get("guidance_scale", 2.0)), seed=sd,
-                                                     duration=pace_duration(c["synth_text"], s, speed), language=s.get("language") or "mn", temperature=s.get("temperature"), **va)
-                        ok, why = looks_like_speech(wav)
-                        if ok:
-                            break
-                        log.warning("chunk %s/%s degenerate output (%s), attempt %d", gid, c["idx"], why, attempt + 1)
-                    if not ok:
+                    def render(k: int) -> np.ndarray:
+                        for attempt in range(3):  # retry degenerate output with a different seed
+                            sd = None if base is None else base + attempt * 7919 + k * 15485863 % 2**30
+                            wav = synth_with_recovery(self.hub.use(self._engine_of(vid)), c["synth_text"], on_note=self._note, speed=speed, num_step=int(s.get("num_step", 32)),
+                                                      guidance_scale=float(s.get("guidance_scale", 2.0)), seed=sd, duration=pace_duration(c["synth_text"], s, speed),
+                                                      language=s.get("language") or "mn", temperature=s.get("temperature"), **va)
+                            ok, why = looks_like_speech(wav)
+                            if ok:
+                                return wav
+                            log.warning("chunk %s/%s degenerate output (%s), attempt %d", gid, c["idx"], why, attempt + 1)
                         raise RuntimeError(f"Engine яриа үүсгэж чадсангүй: {why}. Өөр хоолой эсвэл seed туршина уу.")
+                    takes = 4 if s.get("verify") and (s.get("language") or "mn") == "mn" else 1
+                    wav, err, used = verify.best_take(render, lambda w: self.checker.error(w, c["synth_text"]), takes)
+                    if takes > 1:
+                        log.info("chunk %s/%s: %d takes, kept error %s", gid, c["idx"], used, err)
                     tmp = path.with_suffix(".tmp.wav")
                     sf.write(str(tmp), wav, SR, subtype="PCM_16")
                     tmp.replace(path)

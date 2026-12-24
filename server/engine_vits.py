@@ -68,6 +68,8 @@ class VitsEngine(TTSEngine):
     def _load_locked(self, variant: str):
         if variant in self._models:
             return self._models[variant]
+        if m := re.fullmatch(r"mix(\d\d)", variant):  # a point between the base weights and their fine-tune; docs/V22_AUDIO_QUALITY.md
+            return self._mix(variant, int(m[1]) / 100)
         if not (self.home / variant / "model.safetensors").exists():
             raise RuntimeError("Монгол VITS загвар суугаагүй байна. scripts/fetch_vits.py ажиллуулна уу.")
         import torch
@@ -77,6 +79,19 @@ class VitsEngine(TTSEngine):
         m.noise_scale, m.noise_scale_duration = NOISE, NOISE_DUR
         self._models[variant], self._load_s = m, round(time.perf_counter() - t, 1)
         log.info("VITS %s loaded on %s in %ss", variant, self.device, self._load_s)
+        return m
+
+    def _mix(self, name: str, a: float):
+        import copy
+
+        import torch
+        b, r = self._load_locked("base"), self._load_locked("round2")
+        m, rs = copy.deepcopy(b), r.state_dict()
+        with torch.no_grad():
+            for k, v in m.state_dict().items():
+                if v.is_floating_point():
+                    v.mul_(1 - a).add_(rs[k], alpha=a)
+        self._models[name] = m
         return m
 
     def unload(self) -> None:
@@ -106,7 +121,7 @@ class VitsEngine(TTSEngine):
         import torchaudio
         ids = self.encode(text)
         variant, name = speaker.split("/") if "/" in speaker else (self.variant, speaker)
-        if variant not in VARIANTS or name not in self.meta["speakers"]:
+        if not (variant in VARIANTS or re.fullmatch(r"mix\d\d", variant)) or name not in self.meta["speakers"]:
             raise RuntimeError(f"Яригч олдсонгүй: {speaker}")
         if len(ids) < 4:
             raise RuntimeError("Энэ хоолой зөвхөн кирилл бичвэр уншина.")

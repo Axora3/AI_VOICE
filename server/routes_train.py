@@ -328,7 +328,7 @@ def register(app: FastAPI, data: Path, ffmpeg=lambda: "ffmpeg"):
         except Exception:
             code = False
         s = state()
-        good = sum(v["ok"] for v in s["clips"].values())
+        good = sum(v["ok"] for v in s["clips"].values()) + sum(v["use"] for v in s.get("imports", {}).values())
         checks = [{"name": "Сургалтын код", "ok": code, "note": "" if code else "OmniVoice-ийн суулгалт дутуу"},
                   {"name": "GPU санах ой", "ok": bool(vram and vram >= 5.5), "note": f"{vram} GB байна. Сургалтад 3.3 GB орчим хэрэглэнэ"},
                   {"name": "Сайн бичлэг", "ok": good >= 30, "note": f"{good} байна, дор хаяж 30, 100 ба түүнээс олон бол илүү"}]

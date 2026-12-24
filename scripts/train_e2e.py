@@ -98,6 +98,32 @@ try:
         while (j := call("GET", f"/api/jobs/{g['ids'][0]}")[1])["status"] in ("queued", "running") and time.time() - t < 200:
             time.sleep(1)
         check("the trained voice speaks", j["status"] == "done", j["error"])
+        # choosing a checkpoint by measurement and by ear
+        run = call("GET", "/api/train/runs")[1][0]
+        check("checkpoints are kept with their held-out error", len(run["checkpoints"]) >= 2 and all(c["val"] for c in run["checkpoints"]), run)
+        s, r2 = call("POST", f"/api/train/runs/{run['run']}/evaluate")
+        t = time.time()
+        while (e := call("GET", "/api/train/runs")[1][0])["evaluating"] == "running" and time.time() - t < 900:
+            time.sleep(2)
+        ev = e["eval"]
+        check("every checkpoint is compared with plain cloning", s == 200 and ev and len(ev["results"]) == len(run["checkpoints"]) + 1 and all(x["similarity"] is not None for x in ev["results"]), (e["evaluating"], ev))
+        print("   ", ev and ev["results"], "recommended", ev and ev["recommended"])
+        b = call("GET", f"/api/train/runs/{run['run']}/blind")[1]
+        s, v = call("POST", f"/api/train/runs/{run['run']}/vote?i=0&side=a")
+        check("blind pairs hide the version until the vote, which is saved", "step" not in json.dumps(b) and len(b["pairs"]) == 3 and s == 200 and v["chosen"] in ("clone", "trained"), (b, v))
+        c0 = run["checkpoints"][0]["step"]
+        s, _ = call("POST", f"/api/train/voices/{r['id']}/checkpoint?run={run['run']}&step={c0}")
+        s2, g = call("POST", "/api/generate", {"text": "Өмнөх хувилбараар уншиж байна.", "voice_id": r["id"], "num_step": 16, "seed": 1})
+        t = time.time()
+        while (j := call("GET", f"/api/jobs/{g['ids'][0]}")[1])["status"] in ("queued", "running") and time.time() - t < 200:
+            time.sleep(1)
+        check("an earlier checkpoint can be restored and speaks", s == 200 and j["status"] == "done", (s, j["error"]))
+        s, _ = call("DELETE", f"/api/train/runs/{run['run']}")
+        s2, g = call("POST", "/api/generate", {"text": "Сургалтыг устгасны дараа ч уншина.", "voice_id": r["id"], "num_step": 16, "seed": 1})
+        t = time.time()
+        while (j := call("GET", f"/api/jobs/{g['ids'][0]}")[1])["status"] in ("queued", "running") and time.time() - t < 200:
+            time.sleep(1)
+        check("deleting the training leaves recordings and the saved voice", s == 200 and j["status"] == "done" and call("GET", "/api/train/state")[1]["recorded"] == N, (s, j["error"]))
 finally:
     srv.kill()
 print("all passed" if not fails else f"FAILED: {fails}")

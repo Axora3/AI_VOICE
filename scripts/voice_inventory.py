@@ -17,12 +17,12 @@ def counts(voices: list[dict], unique: list[dict]) -> dict:
     ok = {"donated": sum(bool(b.get("pass")) for b in bank), "designed": sum(v["verification_status"] == "verified" for v in of("designed")), "vits_speakers": sum(i["pass"] for i in vits)}
     un = lambda ks: sum(v["kind"] in ks for v in unique)
     return {
-        "01_voice_sources": {"n": 3, "list": ["kyutai/tts-voices voice-donations (CC0)", "OmniVoice voice design", "Mongolian VITS (Common Voice, CC0)"], "ready_for_user": ["clone", "trained"]},
+        "01_voice_sources": {"n": 4, "list": ["kyutai/tts-voices voice-donations (CC0)", "CSTR VCTK Corpus via kyutai/tts-voices (CC BY 4.0)", "OmniVoice voice design", "Mongolian VITS (Common Voice, CC0)"], "ready_for_user": ["clone", "trained"]},
         "02_reference_recordings": len(bank), "03_generated_candidates": {"n": sum(made.values()), **made}, "04_successful": {"n": sum(ok.values()), **ok},
         "05_failed": {k: made[k] - ok[k] for k in made}, "06_quarantined_in_library": sum(v["verification_status"] == "quarantined" for v in voices),
         "07_estimated_unique": un(("donated", "designed", "native")), "08_verified_unique": {"n": un(("donated", "native")), "rule": "docs/V2_VOICE_IDENTITY.md: three rules including a second sentence", "human_approved": 0},
         "09_style_presets": sum(v["verification_status"] == "verified" and v["voice_role"] != "identity" for v in voices),
-        "10_commercial": {"voices": sum(v["commercial_use"] and v["verification_status"] == "verified" for v in voices), "unique": sum(v["commercial_use"] for v in unique)},
+        "10_commercial": {"cleared": sum(v["rights"] == "cleared" and v["verification_status"] == "verified" for v in voices), "review_required": sum(v["rights"] == "review_required" and v["verification_status"] == "verified" for v in voices), "review_required_unique": sum(v["rights"] == "review_required" for v in unique)},
         "11_mongolian_native": {"voices": sum(v["kind"] == "native" and v["verification_status"] == "verified" for v in voices), "unique": un(("native",))},
         "12_cross_lingual": {"voices": sum(v["kind"] == "donated" and v["verification_status"] == "verified" for v in voices), "unique": un(("donated",))},
         "13_user_created": sum(v["kind"] in ("cloned", "trained") for v in voices)}
@@ -44,7 +44,7 @@ def main() -> int:
             "description": v["description"], "use_cases": json.loads(v["use_cases"] or "[]"),
             "categories": json.loads(v["categories"] or "[]"), "instruct": v["instruct"], "seed": v["seed"],
             "reference_audio": v["ref_audio"], "preview_audio": v["preview_audio"], "license": v["license"],
-            "source": v["source"], "consent_status": v["consent"], "commercial_use": bool(v["commercial_use"]),
+            "source": v["source"], "consent_status": v["consent"], "commercial_use": v["rights"] == "cleared", "rights": v["rights"] or "non_commercial",
             "quality_score": v["quality_score"], "verification_status": v["verification"],
             "gate": {k: g.get(k) for k in ("cer_norm", "clipped", "silence_ratio", "reasons", "nearest", "nearest_sim", "duplicate_of")} if g else None,
             "favorite": bool(v["favorite"]), "voice_role": v["voice_role"], "identity_id": v["identity_id"],
@@ -60,7 +60,7 @@ def main() -> int:
             "unique_verified_identities": len(unique),
             "identities_by_origin": {k: sum(v["kind"] == k for v in unique) for k in sorted({v["kind"] for v in unique})},
             "similar_versions": sum(v["verification_status"] == "verified" and v["voice_role"] != "identity" for v in voices),
-            "commercial_safe": sum(v["commercial_use"] for v in voices),
+            "commercial_cleared": sum(v["rights"] == "cleared" for v in voices),
             "note": "donated: CC0 нөхцөлөөр хандивласан бодит хүний хоолойноос энэ компьютер дээр хувилсан. designed: компьютерээр зохиосон. "
                     "native: CC0 Common Voice-оор сурсан Монгол VITS, арилжаанд болно. Бусад нь OmniVoice (CC-BY-NC) тул болохгүй. verified нь автомат шалгалт давсан гэсэн үг, хүн сонсож баталсан биш.",
         },

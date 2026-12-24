@@ -591,6 +591,7 @@ class GenIn(BaseModel):
     pace_cps: float = Field(0.0, ge=0, le=25)
     language: str = Field("mn", pattern="^(mn|en|ru|ko|ja|zh)$")
     temperature: float = Field(5.0, ge=0, le=10)
+    verify: bool = False                              # listen with the recogniser, read again when words are lost
     pitch: float = Field(0.0, ge=-6, le=6)            # semitones, applied to the finished audio
     lufs: float | None = Field(None, ge=-30, le=-9)   # loudness target; None keeps the peak level
     commercial: bool = False
@@ -666,6 +667,7 @@ class DialogueIn(BaseModel):
     sentence_pause_ms: int = Field(250, ge=0, le=3000)
     volume_db: float = Field(0.0, ge=-20, le=6)
     lufs: float | None = Field(None, ge=-30, le=-9)
+    verify: bool = False
     scenes: bool = False                              # lines are scenes of one narration (TOON ARCHIVE)
     commercial: bool = False
 
@@ -685,7 +687,7 @@ def dialogue(body: DialogueIn):
     try:
         gid = jobs.create_dialogue(lines=[l.model_dump() for l in body.lines],
                                    speakers={k: v.model_dump() for k, v in body.speakers.items()},
-                                   settings=body.model_dump(include={"num_step", "guidance_scale", "sentence_pause_ms", "volume_db", "lufs", "scenes"}),
+                                   settings=body.model_dump(include={"num_step", "guidance_scale", "sentence_pause_ms", "volume_db", "lufs", "scenes", "verify"}),
                                    project_id=body.project_id, name=body.name, seed=seed)
     except ValueError as e:
         raise HTTPException(400, str(e))
