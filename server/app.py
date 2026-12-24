@@ -415,7 +415,7 @@ async def voice_clone(file: UploadFile = File(...), name_mn: str = "", ref_text:
             raise HTTPException(500, "FFmpeg олдсонгүй")
         # 24 kHz mono, trim leading/trailing silence, cap at 20 s (zero-shot needs a short clip)
         r = subprocess.run([ff, "-nostdin", "-y", "-i", str(src), "-ac", "1", "-ar", "24000", "-t", "20",
-                            "-af", ("afftdn=nr=12:nf=-40:tn=1," if denoise else "") + "silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=-1:stop_threshold=-45dB:stop_duration=0.6",
+                            "-af", ("afftdn=nr=12:nf=-35," if denoise else "") + "silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=-1:stop_threshold=-45dB:stop_duration=0.6",
                             str(ref)], capture_output=True, timeout=120)
         if r.returncode != 0:
             raise HTTPException(400, "Аудиог хөрвүүлж чадсангүй")
@@ -1050,6 +1050,17 @@ def _ff(args: list[str], timeout: int = 600) -> None:
         raise HTTPException(500, "FFmpeg алдаа: " + r.stderr.decode("utf-8", "replace")[-300:])
 
 
+def _noise_floor(p: Path) -> float:
+    """dBFS of the quietest 5 % of the 30 ms frames that are not digital silence."""
+    import numpy as np
+    import soundfile as sf
+    w, sr = sf.read(str(p), dtype="float32", always_2d=True)
+    n = max(1, int(sr * 0.03))
+    r = np.sqrt((w[: len(w) // n * n, 0].reshape(-1, n) ** 2).mean(1))
+    r = r[r > 1e-5]
+    return float(20 * np.log10(np.percentile(r, 5))) if len(r) else -80.0
+
+
 def _region_edit(src: Path, dst: Path, op: str, t0: float, t1: float) -> None:
     """Remove or repeat [t0, t1] with an 8 ms crossfade at every joint so no click is introduced."""
     import numpy as np
@@ -1112,7 +1123,9 @@ def edit_audio(e: EditIn):
         e.trim_start, end = 0.0, sf.info(str(region_tmp)).duration
     filt = []
     if e.denoise:
-        filt.append(f"afftdn=nr={e.denoise:.0f}:nf=-40:tn=1")
+        # the measured floor, a little above: FFmpeg's own tracking (tn=1) removed 3 dB when 20 were asked for
+        nf = min(-20, max(-80, _noise_floor(region_tmp or inside(DATA, src["output_path"])) + 7))
+        filt.append(f"afftdn=nr={e.denoise:.0f}:nf={nf:.0f}")
     for freq, width, g in ((120, 1.2, e.eq_low), (1000, 1.4, e.eq_mid), (6000, 1.2, e.eq_high)):
         if g:
             filt.append(f"equalizer=f={freq}:t=o:w={width}:g={g:.1f}")

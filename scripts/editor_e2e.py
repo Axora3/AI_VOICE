@@ -71,6 +71,7 @@ check("gain is -6 dB", abs(20 * np.log10(np.abs(y).max() / np.abs(x0).max()) + 6
 # TTS output has a digital-silence floor, so noise reduction is tested on a copy with real broadband noise added
 part = ed(op="split", trim_start=D / 2)[1]["parts"][0]
 clean, _ = audio(part["id"])
+clean = np.r_[np.zeros(int(2 * sr)), clean[int(2 * sr):]]  # a real pause: without one the "floor" would be quiet speech, which denoising must not remove
 noisy = clean + 10 ** (-42 / 20) * np.random.default_rng(1).standard_normal(len(clean))
 with wave.open(str(Path(sys.argv[2]) / part["output_path"]), "wb") as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
