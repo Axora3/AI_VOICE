@@ -117,6 +117,15 @@ def register(app: FastAPI, db: DB, data: Path, hub, jobs, usable) -> None:
     def run_start(resume: bool = False, profile: str = "default", run: str = "", body: Start | None = None):
         body = body or Start()
         with lock:
+            last = newest()
+            if alive() and last and json.loads((last / "progress.json").read_text(encoding="utf-8"))["status"] not in LIVE:
+                try:  # stopped or done: its process needs a few seconds to leave the GPU
+                    proc["p"].wait(30)
+                    until = time.time() + 5
+                    while jobs.lane.owner == "training" and time.time() < until:
+                        time.sleep(0.1)
+                except subprocess.TimeoutExpired:
+                    pass
             if alive():
                 raise HTTPException(409, "Сургалт явагдаж байна")
             if jobs.busy():

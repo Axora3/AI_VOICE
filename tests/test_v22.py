@@ -58,6 +58,9 @@ def test_description_reports_what_it_ignored():
     assert d["instruct"] == "male, elderly, low pitch" and "итгэлтэй" in d["ignored"] and not d["guessed_gender"]
     assert describe.understand("залуу бүсгүй шивнэж ярина")["instruct"] == "female, young adult, whisper"
     assert describe.understand("өндөр хоолой")["guessed_gender"]
+    assert "итгэлтэй" in d["unsupported"] and "итгэлтэй" not in d["unknown"]
+    q = describe.understand("блаблаг тайван эмэгтэй")
+    assert q["unknown"] == ["блаблаг"] and q["unsupported"] == ["тайван"]
 
 
 def test_mixdown_places_and_limits_tracks():

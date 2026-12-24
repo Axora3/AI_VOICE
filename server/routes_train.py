@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from . import sentences as S
-from .recorder import MIN_CLIPS, PRESETS, SESSIONS, PlanError, Recorder, wav_ok
+from .recorder import MIN_CLIPS, MIN_SNR, PRESETS, SESSIONS, PlanError, Recorder, wav_ok
 
 
 def sentences() -> list[dict]:
@@ -52,7 +52,11 @@ def judge(rep: dict, text: str) -> tuple[bool, list[str]]:
         bad.append("Яриа сонсогдсонгүй")
     if not bad and cps > 28:
         bad.append("Өгүүлбэр дутуу бичигдсэн бололтой")
-    if rep["snr_estimate_db"] < 20:
+    if rep.get("hum", 0) > 0.3:
+        (bad if rep["snr_estimate_db"] < MIN_SNR else warn).append("50 Гц-ийн цахилгааны дүнгэнэх чимээ байна. Микрофоны залгуур, утсаа шалгаж, зөөврийн компьютер бол цэнэглэгчээ салгаж үзнэ үү")
+    if rep["snr_estimate_db"] < MIN_SNR:
+        bad.append("Чимээ яриаг дарж байна")
+    elif rep["snr_estimate_db"] < 20:
         warn.append("Орчны чимээ ихтэй")
     if cps < 5:
         warn.append("Чимээгүй хэсэг их эсвэл хэт удаан")

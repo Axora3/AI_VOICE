@@ -32,8 +32,12 @@ def sample(text: str, limit: int = 260) -> str:
     s = [x for p in re.split(r"\n\s*\n", text) for x in split_sentences(" ".join(p.split()))]
     s = [x for x in s if len(x) <= limit] or [text.strip()[:limit]]
     h = max(range(len(s)), key=lambda i: (hard(s[i]), -i))
-    pick = [s[0]] if h == 0 or len(s[0]) + len(s[h]) > limit else [s[0], s[h]]
-    return " ".join(pick if hard(s[h]) or h == 0 else s[:1])
+    pick = {0, h} if hard(s[h]) and len(s[0]) + len(s[h]) <= limit else {h if hard(s[h]) else 0}
+    for i in range(len(s)):  # a heading alone says nothing about the voice
+        if sum(len(s[k]) for k in pick) >= 60 or sum(len(s[k]) for k in pick | {i}) > limit:
+            break
+        pick.add(i)
+    return " ".join(s[k] for k in sorted(pick))
 
 
 def suggest(text: str, voice: dict, engine: dict, current: dict, purpose: str, locked: set[str], estimate) -> dict:

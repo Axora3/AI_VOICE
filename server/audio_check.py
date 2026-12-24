@@ -35,6 +35,14 @@ def same_recording(a: list[int], b: list[int], limit: float = 0.94) -> bool:
     return len(a) == len(b) and float(np.corrcoef(a, b)[0, 1]) > limit
 
 
+def hum(y: np.ndarray, sr: int) -> float:
+    """Share of the energy at the mains frequency (45-65 Hz). A voice has next to nothing there; a badly plugged microphone has most of its sound there."""
+    if len(y) < sr // 2:
+        return 0.0
+    p, f = np.abs(np.fft.rfft(y - y.mean())) ** 2, np.fft.rfftfreq(len(y), 1 / sr)
+    return round(float(p[(f > 45) & (f < 65)].sum() / max(p.sum(), 1e-12)), 3)
+
+
 def inspect(path: Path) -> dict:
     import soundfile as sf
     wav, sr = sf.read(str(path), dtype="float32", always_2d=True)
@@ -66,7 +74,7 @@ def inspect(path: Path) -> dict:
     speech_s = round(sum(t["end"] - t["start"] for t in sp), 2) if sp is not None else None
     if speech_s is not None and dur >= 1 and speech_s < 0.35 * dur:
         warnings.append("Яриа бага, чимээгүй хэсэг их байна")
-    return {"speech_s": speech_s, "fingerprint": fingerprint(y, sr) if dur >= 0.3 else [], "duration_s": round(dur, 2), "sample_rate": sr, "peak": round(peak, 4),
+    return {"speech_s": speech_s, "hum": hum(y, sr), "fingerprint": fingerprint(y, sr) if dur >= 0.3 else [], "duration_s": round(dur, 2), "sample_rate": sr, "peak": round(peak, 4),
             "rms_dbfs": round(20 * np.log10(rms + 1e-12), 1), "noise_floor_db": round(floor, 1),
             "snr_estimate_db": round(speech - floor, 1), "clipped_ratio": round(clipped, 5),
             "silence_ratio": round(float(np.mean(e_db < floor + 6)), 3), "warnings": warnings}

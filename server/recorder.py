@@ -36,6 +36,7 @@ MAX_TOTAL = 5000
 TRAIN_MIN, TRAIN_MAX = 1.0, 12.0  # scripts/train_lora.py leaves other clips out
 MIN_CLIPS, MIN_VAL, MIN_SECONDS = 30, 3, 60.0
 READ_CPS = 13.5
+MIN_SNR = 8.0  # dB between speech and background: below it the voice cannot be told from the noise
 
 
 class PlanError(ValueError):
@@ -480,7 +481,7 @@ class Recorder:
                 con.execute("INSERT INTO rec_takes (id,profile_id,sid,text,path,sha256,bytes,ok,notes,metrics,duration_s,read_error,heard,created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                             (tid, "default", x["sid"], x["text"], rel, file_sha(p), p.stat().st_size, int(bool(c.get("ok"))), dumps(c.get("notes") or []), dumps(m), c.get("duration_s") or 0, c.get("read_error"), c.get("heard"), t))
                 newer = con.execute("SELECT 1 FROM rec_takes WHERE profile_id='default' AND sid=? AND selected=1 AND created>?", (x["sid"], t)).fetchone()
-                if c.get("ok") and not newer:
+                if c.get("ok") and not newer and (c.get("snr_db") is None or c["snr_db"] >= MIN_SNR):  # V2.2 accepted recordings with almost only noise: kept, but the user listens first
                     self._select(con, "default", x["sid"], tid, "v2.2", t)
             n += 1
         with self.db.tx() as con:

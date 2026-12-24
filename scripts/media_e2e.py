@@ -78,6 +78,18 @@ p = idle(pid)
 x = p["segments"]
 check("draft translation fills only the empty lines and is marked as a draft", s == 200 and x[1]["text"] == "Миний өөрийн орчуулга." and not x[1].get("draft") and all(y["draft"] and sum("а" <= c.lower() <= "я" or c in "өүӨҮ" for c in y["text"]) > 5 for y in (x[0], x[2])), (r, p.get("error"), x))
 print("   ", [y["text"] for y in x])
+s, m = call("GET", f"/api/dub/{pid}/meaning")
+check("the meaning check runs on the real draft and counts drafts apart", s == 200 and m["lines"] == 3 and m["drafts"] == 2 and m["approved"] == 0, m)
+raw_srt = lambda k: urllib.request.urlopen(f"{B}/api/dub/{pid}/srt/{k}", timeout=30).read().decode()
+s, r = call("GET", f"/api/dub/{pid}/srt/approved")
+check("an approved subtitle file is refused while lines are open", s == 409, (s, r))
+check("the draft file marks every open line", raw_srt("draft").count("[НООРОГ]") == 3)
+segs = p["segments"]
+segs[0].update(source="He lived there for thirty years.", text="Тэр тэнд гурван зуун жил амьдарсан.")
+call("PUT", f"/api/dub/{pid}", {"name": "t", "segments": [y | {"approved": True} for y in segs], "voices": {}, "background": 0.1})
+w = call("GET", f"/api/dub/{pid}/meaning")[1]["warnings"]
+check("30 years that became 300 is still pointed out after approval", any(z["segment"] == 0 and z["problems"][0]["kind"] == "number" for z in w), w)
+check("the approved file has no draft mark", "[НООРОГ]" not in raw_srt("approved"))
 call("DELETE", f"/api/dub/{pid}")
 call("POST", "/api/train/consent")
 s, r = call("POST", "/api/train/import?filename=my.mp4", raw=raw)

@@ -410,6 +410,17 @@ def test_suggestions_respect_locks_and_never_touch_the_voice():
     assert smart.language("Hello there") == "en" and smart.language("안녕하세요 여러분") == "ko" and smart.language("Өнөөдөр") == "mn"
 
 
+def test_mains_hum_is_named_and_refused():
+    from server.audio_check import hum
+    from server.routes_train import judge as fit
+    t = np.arange(3 * 48000) / 48000
+    voice = 0.02 * sum(np.sin(2 * np.pi * 130 * k * t) / k for k in range(1, 9)) * (np.sin(2 * np.pi * 2 * t) > 0)
+    assert hum(voice, 48000) < 0.05 < 0.6 < hum(voice + 0.1 * np.sin(2 * np.pi * 50 * t), 48000)
+    rep = {"duration_s": 3.0, "clipped_ratio": 0, "peak": 0.3, "speech_s": 1.2, "snr_estimate_db": 1.6, "hum": 0.65}
+    ok, notes = fit(rep, "Өнөөдөр цаг агаар их сайхан байна.")
+    assert not ok and any("50 Гц" in n for n in notes) and fit(rep | {"snr_estimate_db": 40, "hum": 0.0}, "Өнөөдөр цаг агаар их сайхан байна.") == (True, [])
+
+
 def test_a_part_that_sounds_different_is_marked():
     t = np.arange(3 * SR) / SR
     say = lambda f0, amp=0.2: (amp * sum(np.sin(2 * np.pi * f0 * k * t) / k for k in range(1, 8)) * (np.sin(2 * np.pi * 2 * t) > -0.5)).astype(np.float32)

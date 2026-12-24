@@ -226,6 +226,18 @@ def test_recordings_of_v22_are_copied_not_moved(tmp_path):
     assert [(d / "wavs" / f"{k:04d}.wav").read_bytes() for k in range(3)] == raw and json.loads((d / "state.json").read_text(encoding="utf-8")) == state
 
 
+def test_old_recordings_drowned_in_noise_are_kept_but_wait_for_the_user(tmp_path):
+    d = tmp_path / "training/default"
+    (d / "wavs").mkdir(parents=True)
+    (d / "wavs" / "0000.wav").write_bytes(wav())
+    (d / "state.json").write_text(json.dumps({"clips": {"0": {"ok": True, "notes": [], "duration_s": 2.9, "snr_db": 1.6, "at": 5.0}}}), encoding="utf-8")
+    r = Recorder(DB(tmp_path / "s.db"), tmp_path)
+    t = r.takes("default")[0]
+    assert r.path(t["id"]).read_bytes() == wav() and not t["approved_at"] and r.status("default")["approved"] == 0 and r.status("default")["retake"] == 1
+    r.decide(t["id"], True)
+    assert r.status("default")["approved"] == 1  # the user may still say yes
+
+
 def test_every_short_plan_is_balanced():
     for n in (30, 50, 100):
         kinds = {}

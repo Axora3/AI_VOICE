@@ -21,6 +21,9 @@ RULES = [
 ]
 MN = {"female": "эмэгтэй", "male": "эрэгтэй", "child": "хүүхэд", "teenager": "өсвөр нас", "elderly": "ахмад", "middle-aged": "дунд нас", "young adult": "залуу", "very low pitch": "маш гүн",
       "very high pitch": "маш өндөр", "low pitch": "гүн", "high pitch": "өндөр", "whisper": "шивнээ"}
+# understood, but OmniVoice has no control for it
+CANNOT = (r"итгэлтэй|тайван|уур\w*|гуниг\w*|баяр\w*|хөгжилтэй|зөөлөн|хатуу|дулаан|хүйтэн|сэрүүн|нууцлаг|эрч|тогтуун|намуухан|зэвүүн|айдас|аймшиг\w*|догдол\w*|сэтгэл|романтик|албан|найрсаг|чимээгүй|сөөнгө|архайсан|хамрын|"
+          r"аялга\w*|говийн|буриад\w*|ойрд\w*|халх\w*|дархад\w*|захчин|казах\w*|хурдан|удаан|хэмнэл\w*|confident|calm|angry|sad|happy|soft|warm|mysterious|energetic|accent|raspy|fast|slow")
 FILLER = r"\b(?:хоолой\w*|дуу\w*|ярь\w*|яриа\w*|хүн\w*|бай\w*|ба|болон|бөгөөд|нэг|шиг|маягийн|маш|их|бага|зэрэг|насны|нас|эр|а|the|voice|with|and|of)\b"
 
 
@@ -35,6 +38,8 @@ def understand(text: str) -> dict:
     for _, _, rx in RULES:
         rest = re.sub(rx + r"\w*", " ", rest)
     ignored = [w for w in re.findall(r"[а-яёөүa-z]{3,}", re.sub(FILLER, " ", rest))]
+    ignored = list(dict.fromkeys(ignored))
+    cannot = [w for w in ignored if re.fullmatch(CANNOT, w)]
     found.setdefault("gender", "male")
     order = [found[g] for g in ("gender", "age", "pitch", "style") if g in found]
-    return {"instruct": ", ".join(order), "understood": [MN[x] for x in order], "ignored": list(dict.fromkeys(ignored)), "guessed_gender": not re.search(RULES[0][2] + "|" + RULES[1][2], t)}
+    return {"instruct": ", ".join(order), "understood": [MN[x] for x in order], "ignored": ignored, "unsupported": cannot, "unknown": [w for w in ignored if w not in cannot], "guessed_gender": not re.search(RULES[0][2] + "|" + RULES[1][2], t)}
