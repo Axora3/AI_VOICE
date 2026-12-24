@@ -55,3 +55,11 @@
 |---|---|
 | VoiceStudio (backend, electron, native) | AGPL-3.0-only |
 | `omnivoice` Python package | Apache-2.0 |
+
+## V2-д нэмэгдсэн
+
+| Зүйл | Лиценз | Хэрэглээ |
+|---|---|---|
+| kyutai/tts-voices, `voice-donations`, хувилбар `323332d3` | CC0 | Хандивласан хоолой. Гаралт нь OmniVoice-ийн CC-BY-NC хязгаартай хэвээр |
+| bayartsogt/wav2vec2-large-xlsr-mongolian | Apache-2.0 | Дуудлага шалгах, хадмал тааруулах. Аудио үүсгэхэд оролцохгүй |
+| Onest фонт | SIL OFL 1.1 (`frontend/fonts/OFL-Onest.txt`) | Интерфейс |

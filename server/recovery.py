@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 
 import numpy as np
 
@@ -23,6 +24,21 @@ def split_half(text: str) -> tuple[str, str] | None:
         return None
     c = min(cuts, key=lambda k: abs(k - mid))
     return text[:c].strip(), text[c:].strip()
+
+
+NEED_VRAM_GB, NEED_RAM_GB = 3.0, 4.0
+
+
+def choose_device(free_vram, free_ram, wait_s: float = 20, sleep=time.sleep, clock=time.monotonic) -> str:
+    """GPU when it has room, also when another program frees it within wait_s. CPU only if main memory can hold the model."""
+    end = clock() + wait_s
+    while (free := free_vram()) < NEED_VRAM_GB:
+        if clock() >= end:
+            if free_ram() < NEED_RAM_GB:
+                raise RuntimeError("GPU болон үндсэн санах ой хоёул дүүрсэн байна. Өөр програмаа хаагаад дахин оролдоно уу.")
+            return "cpu"
+        sleep(0.5)
+    return "cuda"
 
 
 def synth_with_recovery(engine, text: str, duration: float | None = None, on_note=lambda m: None, **kw) -> np.ndarray:

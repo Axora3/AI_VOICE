@@ -170,6 +170,7 @@ const PRESETS = {
   "Кино өгүүлэмж": { speed: 0.85, sentence_pause_ms: 400, paragraph_pause_ms: 1200 }, "Манхва тойм": { speed: 1.05, sentence_pause_ms: 180, paragraph_pause_ms: 500 },
   "Дүрийн яриа": { speed: 0.95, sentence_pause_ms: 250, paragraph_pause_ms: 600 }, "Тайван үлгэр": { speed: 0.85, sentence_pause_ms: 350, paragraph_pause_ms: 1000 },
 };
+const QUALITY = { "Хурдан": 16, "Дунд": 24, "Чанартай": 32 };
 const tip = t => `<button type="button" class="tip" data-tip="${esc(t)}" aria-label="${esc(t)}">${I("help", 14)}</button>`;
 function studioRight(el) {
   const s = S.settings, v = voice(S.voiceId), F = { speed: x => (+x).toFixed(2) + "×", volume_db: x => (x > 0 ? "+" : "") + x + " dB", pace_cps: x => +x ? x : "Авто", sentence_pause_ms: x => (x / 1000).toFixed(2) + " с", paragraph_pause_ms: x => (x / 1000).toFixed(2) + " с" };
@@ -178,6 +179,7 @@ function studioRight(el) {
   <div id="rset"><div class="lab">Хоолой</div><div class="row"><button class="vcardlet" id="rv">${voicePrint(v, 40)}<div><b>${esc(v?.name_mn || "Хоолой сонгох")}</b><span class="small muted">${esc(v ? [v.gender, ...v.categories].filter(Boolean).slice(0, 2).join(", ") : "")}</span></div>${I("down", 16)}</button>${v?.preview_url ? playBtn("Жишээ сонсох") : ""}</div>
     <div class="lab"><label for="preset">Уншлагын хэв маяг</label></div><select id="preset"><option value="">Өөрийн тохиргоо</option>${Object.keys(PRESETS).map(p => `<option ${s.preset === p ? "selected" : ""}>${p}</option>`).join("")}</select>
     ${rng("speed", "Хурд", 0.6, 1.5, 0.05)}
+    <div class="lab">Чанар ${tip("Чанартай нь 32 алхам. Хурдан нь 16 алхам, хоёр дахин хурдан үүсгэнэ, нооргоо сонсоход тохиромжтой.")}</div><div class="seg full" id="qual">${Object.entries(QUALITY).map(([n, q]) => `<button data-q="${q}" aria-pressed="${s.num_step === q}">${n}</button>`).join("")}</div>
     <h3>Хадгалах</h3><div class="lab"><label for="fname">Аудионы нэр</label></div><input type="text" id="fname" maxlength="120" value="${esc(s.name)}" placeholder="Бичвэрийн эхлэлээр нэрлэнэ">
     <div class="lab"><label for="rproj">Төсөл</label></div><select id="rproj">${$("#projectSel").innerHTML}</select>
     <div class="lab">Татах формат</div><div class="seg full" id="fmt">${["wav", "mp3", "flac"].map(f => `<button data-f="${f}" aria-pressed="${s.format === f}">${f.toUpperCase()}</button>`).join("")}</div>
@@ -193,9 +195,10 @@ function studioRight(el) {
   <div id="rhist" hidden></div></div>`;
   const save = () => SS("settings", S.settings);
   $$("[data-t]", el).forEach(b => b.onclick = () => { $$("[data-t]", el).forEach(x => x.setAttribute("aria-pressed", x === b)); $("#rset").hidden = b.dataset.t !== "set"; $("#rhist").hidden = b.dataset.t !== "hist"; if (b.dataset.t === "hist") miniHistory($("#rhist")); });
-  $$("input[type=range]", el).forEach(r => r.oninput = () => { const k = r.dataset.k; s[k] = +r.value; r.nextElementSibling.textContent = (F[k] || String)(r.value); if (["speed", "sentence_pause_ms", "paragraph_pause_ms"].includes(k)) { s.preset = ""; $("#preset").value = ""; } save(); if (k === "num_step") loadSpeed(); schedulePrep(); });
+  $$("input[type=range]", el).forEach(r => r.oninput = () => { const k = r.dataset.k; s[k] = +r.value; r.nextElementSibling.textContent = (F[k] || String)(r.value); if (["speed", "sentence_pause_ms", "paragraph_pause_ms"].includes(k)) { s.preset = ""; $("#preset").value = ""; } save(); if (k === "num_step") { loadSpeed(); $$("[data-q]", el).forEach(x => x.setAttribute("aria-pressed", +x.dataset.q === s.num_step)); } schedulePrep(); });
   $("#rv").onclick = () => voicePicker($("#rv")); const pb = $("[data-pv]", el); if (pb) pb.onclick = () => PV.toggle(v.preview_url, pb);
   $("#preset").onchange = e => { Object.assign(s, PRESETS[e.target.value] || {}, { preset: e.target.value }); save(); studioRight(el); schedulePrep(); };
+  $$("[data-q]", el).forEach(b => b.onclick = () => { s.num_step = +b.dataset.q; save(); studioRight(el); loadSpeed().then(schedulePrep); $(`[data-q="${s.num_step}"]`, el).focus(); });
   $("#fname").oninput = e => { s.name = e.target.value; save(); }; $("#seed").oninput = e => { s.seed = e.target.value; save(); };
   $("#rproj").value = S.project; $("#rproj").onchange = e => { S.project = $("#projectSel").value = e.target.value; SS("project", S.project); };
   $$("[data-f]", el).forEach(b => b.onclick = () => { s.format = b.dataset.f; save(); $$("[data-f]", el).forEach(x => x.setAttribute("aria-pressed", x === b)); });

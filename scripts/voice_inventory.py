@@ -26,9 +26,9 @@ def main() -> int:
             "source": v["source"], "consent_status": v["consent"], "commercial_use": bool(v["commercial_use"]),
             "quality_score": v["quality_score"], "verification_status": v["verification"],
             "gate": {k: g.get(k) for k in ("cer_norm", "clipped", "silence_ratio", "reasons", "nearest", "nearest_sim", "duplicate_of")} if g else None,
-            "favorite": bool(v["favorite"]),
+            "favorite": bool(v["favorite"]), "voice_role": v["voice_role"], "identity_id": v["identity_id"],
         })
-    unique = [v for v in voices if v["verification_status"] == "verified" and not (v["gate"] or {}).get("duplicate_of")]
+    unique = [v for v in voices if v["verification_status"] == "verified" and v["voice_role"] == "identity"]
     out = {
         "generated": __import__("datetime").datetime.now().isoformat(timespec="seconds"),
         "summary": {
@@ -37,9 +37,11 @@ def main() -> int:
             "quarantined": sum(v["verification_status"] == "quarantined" for v in voices),
             "unverified": sum(v["verification_status"] == "unverified" for v in voices),
             "unique_verified_identities": len(unique),
+            "identities_by_origin": {k: sum(v["kind"] == k for v in unique) for k in sorted({v["kind"] for v in unique})},
+            "similar_versions": sum(v["verification_status"] == "verified" and v["voice_role"] != "identity" for v in voices),
             "commercial_safe": sum(v["commercial_use"] for v in voices),
-            "note": "Бүх хоолой синтетик (OmniVoice voice design, энэ компьютер дээр үүсгэсэн) — бодит хүний хоолой биш. "
-                    "Model weights CC-BY-NC тул арилжааны хэрэглээ 0. 'verified' = автомат smoke test (ASR CER + яриа мөн эсэх), сонсголын үнэлгээ биш.",
+            "note": "donated: CC0 нөхцөлөөр хандивласан бодит хүний хоолойноос энэ компьютер дээр хувилсан. designed: компьютерээр зохиосон. "
+                    "Загварын жин CC-BY-NC тул арилжааны хэрэглээ 0. verified нь автомат шалгалт давсан гэсэн үг, хүн сонсож баталсан биш.",
         },
         "voices": voices,
     }

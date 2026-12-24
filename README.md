@@ -4,25 +4,24 @@
 
 > **Лиценз анхааруулга:** Одоогийн TTS engine (OmniVoice) weights нь **CC-BY-NC** лицензтэй. Үүсгэсэн аудиог **арилжааны (monetized) зорилгоор ашиглахыг зөвшөөрөхгүй**. Studio-ийн арилжааны горим үүнийг хориглож, шалтгааныг харуулна. Дэлгэрэнгүй: [docs/MODEL_LICENSES.md](docs/MODEL_LICENSES.md).
 
-| Студи | Олон яригч | Хоолойн сан |
+| Студи | Хоолойн сан | Аудио засварлагч |
 |---|---|---|
-| ![Студи](docs/screenshots/studio.jpg) | ![Олон яригч](docs/screenshots/multi_speaker.jpg) | ![Хоолойн сан](docs/screenshots/voice_library.jpg) |
+| ![Студи](docs/screenshots/v2/studio_1600x900.jpg) | ![Хоолойн сан](docs/screenshots/v2/voices_1600x900.jpg) | ![Аудио засварлагч](docs/screenshots/v2/editor_1600x900.jpg) |
 
-*Бодит ажиллаж буй програмын screenshot (2026-12-24).*
+*Ажиллаж буй програмын зураг (2026-12-24).*
 
-## Юу ажилладаг вэ (бодитоор шалгасан)
+## Юу хийдэг вэ
 
-- Монгол бичвэрээс бодит WAV / MP3 / FLAC үүсгэх (OmniVoice, GPU FP32)
-- Монгол текст normalization: тоо, огноо, цаг, мөнгө, хувь, нэгж, утас, товчилсон үг, гадаад нэр (regression test-тэй)
-- Дуудлагын толь: ерөнхий + төслийн, CSV/JSON импорт/экспорт
-- 142 өнгө аясын tag, engine capability matrix-тай. Дэмжигдээгүй tag чангаар уншигдахгүй, анхааруулга гарна
-- Урт бичвэр (10,000+ тэмдэгт): утгын chunk, chunk бүрийн явц, цуцлах, үргэлжлүүлэх, зөвхөн алдаатай chunk-ийг дахин үүсгэх
-- Хоолойн сан: энэ компьютер дээр үүсгэсэн синтетик хоолойнууд, preview, шүүлтүүр, дуртай, quarantine
-- Zero-shot хоолой хувилах (зөвшөөрлийн баталгаажуулалттай), voice design (хүйс/нас/өндөр/шивнээ)
-- Түүх (SQLite), төслүүд, SRT/VTT/JSON (chunk түвшний цаг), 1–4 хувилбар үүсгэх
-- ChatGPT-assisted өнгө аясын workflow (copy/paste, үг өөрчлөгдөөгүйг шалгана)
+- Монгол бичвэрээс WAV, MP3, FLAC. Тоо, огноо, мөнгө, товчлол, гадаад үгийг Монголоор уншина
+- 71 ялгаатай хоолой (68 хандивласан, 3 зохиосон), 157 төстэй хувилбар, хоолой хувилах, хоолой бүтээх
+- Урт бичвэр: түр зогсоох, үргэлжлүүлэх, зөвхөн дутуу хэсгийг дахин үүсгэх
+- Олон яригч, багц, 1–4 хувилбарыг зэрэгцүүлж сонсох
+- Аудио засварлагч, үг бүрийн хугацаатай хадмал, видеонд дуу оруулах
+- ChatGPT-г гараар ашиглах туслах: өнгө аяс, уншлага, найруулга
+- Төсөл: загвар, хуулбар, нэг файл болгож зөөх
+- Монгол, англи интерфейс, бараан ба цайвар горим
 
-Бүрэн жагсаалт болон төлөв: [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md).
+Юу ажилладаггүй вэ: сэтгэл хөдлөл (уур, гуниг) удирдах, энэ компьютер дээр хоолой сургах, арилжааны хэрэглээ. Төлөв бүр нотолгоотойгоо: [V2_FEATURE_MATRIX](docs/V2_FEATURE_MATRIX.md). Хэрхэн ашиглах: [гарын авлага](docs/USER_GUIDE_MN.md).
 
 ## Техник хангамж
 
@@ -51,7 +50,7 @@ mn_layer/    Монгол хэлний давхарга (normalize, numbers, chu
 server/      FastAPI local API (127.0.0.1), engine adapter, job queue, SQLite
 frontend/    Монгол UI (vanilla JS, build шаардлагагүй, offline)
 scripts/     engine proof, benchmark, ASR/CER, voice gate, longform тест
-tests/       pytest
+tests/       pytest, JS тест
 docs/        тайлангууд
 data/        (git-д орохгүй) DB, хоолой, гаралт
 ```
@@ -59,12 +58,13 @@ data/        (git-д орохгүй) DB, хоолой, гаралт
 ## Troubleshooting
 
 - **"Backend холбогдохгүй"**: `logs\server.log`-ийг харна уу, эсвэл `Diagnose-Studio.ps1` ажиллуулна.
-- **Удаан**: Тохиргоо → Inference алхам-ийг 16 болгоно. FP16-г бүү ашигла, GTX 16xx дээр 3.8× удаан.
-- **GPU санах ой (OOM)**: job хадгалагдана → "Дахин оролдох". Chunk-ийн уртыг багасгана.
+- **Удаан**: «Чанар»-ыг Хурдан болгоно. FP16-г бүү ашигла, GTX 16xx дээр 3.8× удаан.
+- **GPU санах ой (OOM)**: студи хүлээж, хэсгийг жижиглэж, эцэст нь CPU руу шилжинэ. [V2_PERFORMANCE](docs/V2_PERFORMANCE.md)
 - **API**: `http://127.0.0.1:3910/docs` (OpenAPI).
 
 ## Attribution
 
 - [VoiceStudio](https://github.com/debpalash/VoiceStudio) (AGPL-3.0). Runtime болон `omnivoice` package-ийг дахин ашигласан.
 - [OmniVoice](https://github.com/k2-fsa/OmniVoice) by Han Zhu et al.: код Apache-2.0, weights CC-BY-NC. Audio tokenizer нь Boson AI Higgs Audio 2 болон Meta Llama 3 нөхцөлтэй ("Built with Llama").
-- Faster-Whisper large-v3 (MIT), FFmpeg.
+- Хоолойн донорууд: [kyutai/tts-voices](https://huggingface.co/kyutai/tts-voices) voice-donations (CC0).
+- Onest фонт (OFL), Faster-Whisper large-v3 (MIT), FFmpeg.

@@ -14,6 +14,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from server.recovery import NEED_VRAM_GB
+
 log = logging.getLogger("mvs.engine")
 
 ENGINE_ID = "omnivoice"
@@ -61,6 +63,8 @@ class OmniVoiceEngine:
         self._device = "cpu"
         self._dtype = "float32"
         self._prompt_cache: dict[str, object] = {}
+        self._fell_back = False  # on CPU only because the GPU was full
+        self.on_note = lambda msg: None
         threading.Thread(target=self._idle_watch, daemon=True).start()
 
     # ------------------------------------------------------------- lifecycle
@@ -68,12 +72,21 @@ class OmniVoiceEngine:
         import torch
         if self.device_pref:
             return self.device_pref
-        if torch.cuda.is_available():
-            free, _ = torch.cuda.mem_get_info()
-            if free / 1024**3 >= 3.0:
-                return "cuda"
-            log.warning("CUDA free VRAM %.1f GB < 3 GB — CPU fallback", free / 1024**3)
-        return "cpu"
+        if not torch.cuda.is_available():
+            return "cpu"
+        import psutil
+        from server.recovery import choose_device
+        d = choose_device(self._free_vram, lambda: psutil.virtual_memory().available / 1024**3)
+        self._fell_back = d == "cpu"
+        if self._fell_back:
+            log.warning("CUDA has no room for the model, using CPU")
+            self.on_note("Өөр програм GPU-ийн санах ойг эзэлсэн тул CPU дээр үүсгэж байна, удаан. GPU суларвал дараагийн хэсгээс буцаж шилжинэ.")
+        return d
+
+    @staticmethod
+    def _free_vram() -> float:
+        import torch
+        return torch.cuda.mem_get_info()[0] / 1024**3
 
     def load(self) -> None:
         with self._lock:
@@ -81,7 +94,10 @@ class OmniVoiceEngine:
 
     def _load_locked(self) -> None:
         if self._model is not None:
-            return
+            if not (self._fell_back and self._free_vram() >= NEED_VRAM_GB):
+                return
+            self._unload_locked()  # the GPU is free again
+        self._fell_back = False
         import torch
         from omnivoice.models.omnivoice import OmniVoice
         from omnivoice.utils.dtype import tts_dtype_name

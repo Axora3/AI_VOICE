@@ -1329,7 +1329,6 @@ app.mount("/static", StaticFiles(directory=str(ROOT / "frontend")), name="static
 
 
 def main():
-    import uvicorn
     # editor working steps nobody kept (files and rows created only by the editor)
     for g in db.q("SELECT id, output_path FROM generations WHERE status='draft'"):
         inside(DATA, g["output_path"]).unlink(missing_ok=True)
@@ -1338,7 +1337,8 @@ def main():
     seed_voices(db, DATA, ROOT)
     seed_donated(db, DATA, ROOT)
     host = "127.0.0.1"  # never expose: no authentication
-    uvicorn.run(app, host=host, port=int(CFG["port"]), log_level="info")
+    from server.netloop import serve
+    serve(app, host, int(CFG["port"]))
 
 
 if __name__ == "__main__":

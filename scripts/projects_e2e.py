@@ -26,7 +26,9 @@ def check(n, ok, d=""):
         fails.append(n)
 
 
-hs = [g for g in call("GET", "/api/history?status=done&limit=50")[1] if g["engine"] == "omnivoice"][:2]
+known = {v["id"] for v in call("GET", "/api/voices")[1]}
+hs = [g for g in call("GET", "/api/history?status=done&limit=50")[1] if g["engine"] == "omnivoice" and g["voice_id"] in known][:2]
+assert len(hs) == 2, "needs two finished clips whose voice still exists"
 pid = call("POST", "/api/projects", {"name": "Багц тест"})[1]["id"]
 for g in hs:
     call("PATCH", f"/api/history/{g['id']}", {"project_id": pid})

@@ -99,6 +99,7 @@ class JobManager:
         self.current: str | None = None
         self.started: float | None = None
         self.notice: dict | None = None  # last memory-recovery message for the UI
+        self.engine.on_note = self._note
         self.paused = False  # batch queue pause: worker finishes the current chunk, then waits
         # crash recovery: anything left running becomes paused (resumable)
         self.db.x("UPDATE generations SET status='paused' WHERE status IN ('running','queued')")

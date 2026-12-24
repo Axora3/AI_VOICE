@@ -61,7 +61,7 @@ try:
     check("job is resumable after a hard kill", j["status"] == "paused" and 2 <= n < len(j["chunks"]), (j["status"], n, len(j["chunks"])))
     mt = {f.name: f.stat().st_mtime for f in (DATA / "cache/chunks").glob("*.wav")}
     call("POST", f"/api/jobs/{gid}/retry", {})
-    end = time.time() + 120
+    end = time.time() + 300  # loading the model from a busy disk alone can take 100 s
     while call("GET", f"/api/jobs/{gid}")["status"] not in ("done", "failed") and time.time() < end:
         time.sleep(0.5)
     j = call("GET", f"/api/jobs/{gid}")

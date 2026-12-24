@@ -40,7 +40,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--t3);flex:none}.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.err{background:var(--err)}
 .content{flex:1;display:flex;min-height:0;position:relative}
 .page{flex:1;padding:28px 32px 48px;overflow:auto;min-width:0;outline:0}
-.right{width:var(--rw,320px);border-left:1px solid var(--bd);overflow:auto;flex:none;position:relative}.right.hidden{display:none}
+.right{width:var(--rw,320px);border-left:1px solid var(--bd);overflow:hidden auto;flex:none;position:relative}.right.hidden{display:none}
 .resizer{position:absolute;left:0;top:0;bottom:0;width:5px;cursor:col-resize;z-index:2}.resizer:hover{background:var(--acs)}.scrim{display:none}
 
 /* controls */
@@ -116,8 +116,8 @@ body.zen .side,body.zen .right,body.zen .top{display:none}body.zen .app{grid-tem
 .insp .vcardlet{display:flex;align-items:center;gap:12px;border:1px solid var(--bd);background:var(--sf);border-radius:var(--r);padding:10px;flex:1;min-width:0;text-align:left;cursor:pointer}.insp .vcardlet:hover{border-color:var(--bd2)}.insp .vcardlet div{min-width:0;flex:1}.insp .vcardlet b{display:block;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .insp details{border-top:1px solid var(--bd);margin-top:24px;padding-top:4px}.insp summary{cursor:pointer;padding:12px 0;font-weight:550;font-size:14px}
 .lab{display:flex;align-items:center;gap:6px;color:var(--t2);font-size:13.5px;margin:18px 0 8px}
-.tip{border:0;background:none;padding:0;width:18px;height:18px;border-radius:50%;color:var(--t3);cursor:help;display:inline-grid;place-items:center;position:relative;flex:none}.tip:hover,.tip:focus{color:var(--tx)}
-.tip::after{content:attr(data-tip);position:absolute;bottom:24px;right:-60px;width:220px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2);border-radius:var(--r2);padding:8px 12px;font-size:13px;line-height:1.45;text-align:left;opacity:0;visibility:hidden;pointer-events:none;z-index:9;box-shadow:var(--shadow)}.tip:hover::after,.tip:focus::after{opacity:1;visibility:visible}
+.tip{border:0;background:none;padding:0;width:18px;height:18px;border-radius:50%;color:var(--t3);cursor:help;display:inline-grid;place-items:center;flex:none}.lab,label.row{position:relative}.tip:hover,.tip:focus{color:var(--tx)}
+.tip::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 4px);left:0;right:0;font-weight:400;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2);border-radius:var(--r2);padding:8px 12px;font-size:13px;line-height:1.45;text-align:left;opacity:0;visibility:hidden;pointer-events:none;z-index:9;box-shadow:var(--shadow)}.tip:hover::after,.tip:focus::after{opacity:1;visibility:visible}
 
 /* player */
 .player{display:grid;gap:10px}.player .hd{display:flex;align-items:center;gap:8px;min-width:0}.player .hd b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -139,6 +139,7 @@ body.zen .side,body.zen .right,body.zen .top{display:none}body.zen .app{grid-tem
 .scroll-x{overflow-x:auto}.page pre{overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0;font-size:13px}.kv dt{color:var(--t2)}.kv dd{margin:0;overflow-wrap:anywhere}
 .aichg{max-height:280px;overflow:auto}.aichg label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--bd);font-size:13.5px;line-height:1.5}.aichg label>span{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--t2)}.aichg del{color:var(--err);margin-right:4px}.aichg ins{color:var(--ok);text-decoration:none}.aichg em{color:var(--warn);font-style:normal;font-size:12px;white-space:nowrap}
+.page h2+p{margin-bottom:20px}
 /* other modules */
 .words{line-height:2;font-size:16px;margin:12px 0 20px}.words span{padding:2px 3px;border-radius:4px;cursor:pointer}.words .low{text-decoration:underline dotted var(--warn)}.words .on{background:var(--ac);color:var(--on)}
 .say{font-size:24px;line-height:1.5;text-align:center;margin:32px auto;max-width:32em;text-wrap:balance;font-weight:500}

@@ -782,5 +782,12 @@ window.EN = {
   "Дүр, аялга": "Character, accent",
   "Дууны эффект": "Sound effect",
   "Хосолсон өнгө": "Combined tone",
+  "Хурдан": "Fast",
+  "Чанартай": "Best",
+  "Чанартай нь 32 алхам. Хурдан нь 16 алхам, хоёр дахин хурдан үүсгэнэ, нооргоо сонсоход тохиромжтой.": "Best uses 32 steps. Fast uses 16 steps and takes half the time, which suits drafts.",
+  "Чанар {}": "Quality {}",
+  "Чанар": "Quality",
+  "Төслийн загвар": "Project template",
+  "Загваргүй": "No template",
   "{} аудио": "{} audio files"
 };

@@ -67,3 +67,23 @@ def test_corrupted_model_file_is_found(tmp_path):
     assert verify_files(snap)["ok"] is True
     (snap / "model.safetensors").write_bytes(b"b" + good[1:])
     assert verify_files(snap)["ok"] is False
+
+
+def _clock():
+    t = [0.0]
+    return (lambda: t[0]), (lambda s: t.__setitem__(0, t[0] + s))
+
+
+def test_short_gpu_occupation_does_not_push_the_model_to_cpu():
+    from server.recovery import choose_device
+    clock, sleep = _clock()
+    assert choose_device(lambda: 1.9 if clock() < 6 else 5.0, lambda: 8.0, sleep=sleep, clock=clock) == "cuda"
+
+
+def test_gpu_full_for_good_uses_cpu_only_when_memory_allows():
+    import pytest
+    from server.recovery import choose_device
+    clock, sleep = _clock()
+    assert choose_device(lambda: 1.0, lambda: 8.0, sleep=sleep, clock=clock) == "cpu"
+    with pytest.raises(RuntimeError):
+        choose_device(lambda: 1.0, lambda: 1.0, sleep=sleep, clock=clock)
