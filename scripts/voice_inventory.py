@@ -61,8 +61,8 @@ def main() -> int:
             "identities_by_origin": {k: sum(v["kind"] == k for v in unique) for k in sorted({v["kind"] for v in unique})},
             "similar_versions": sum(v["verification_status"] == "verified" and v["voice_role"] != "identity" for v in voices),
             "commercial_cleared": sum(v["rights"] == "cleared" for v in voices),
-            "note": "donated: CC0 нөхцөлөөр хандивласан бодит хүний хоолойноос энэ компьютер дээр хувилсан. designed: компьютерээр зохиосон. "
-                    "native: CC0 Common Voice-оор сурсан Монгол VITS, арилжаанд болно. Бусад нь OmniVoice (CC-BY-NC) тул болохгүй. verified нь автомат шалгалт давсан гэсэн үг, хүн сонсож баталсан биш.",
+            "note": "donated: CC0 эсвэл CC BY 4.0 (VCTK) нөхцөлтэй бодит хүний бичлэгээс энэ компьютер дээр хувилсан. designed: компьютерээр зохиосон. "
+                    "native: Монгол VITS, арилжааны эрхийг шалгах шаардлагатай (V22_COMMERCIAL_AUDIT.md). Бусад нь OmniVoice (CC-BY-NC) тул болохгүй. verified нь автомат шалгалт давсан гэсэн үг, хүн сонсож баталсан биш.",
         },
         "voices": voices,
     }

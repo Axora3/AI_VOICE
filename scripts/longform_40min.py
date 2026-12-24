@@ -89,7 +89,7 @@ try:
     sys.path.insert(0, str(ROOT))
     from server.loudness import lufs
     L = [lufs(a[int(i):int(i + 60 * sr)], sr) for i in np.linspace(0, len(a) - 60 * sr, 8)]
-    check("no hole longer than 2 s, no clipping", best < 20 and np.abs(a).max() < 0.9, f"longest silence {best / 10} s, peak {np.abs(a).max():.2f}")
+    check("an empty line in the text is heard as a pause, no hole longer than 2 s, no clipping", 6 <= best < 20 and sum(c["pause_after_ms"] == 700 for c in g["chunks"]) == len(text) and np.abs(a).max() < 0.9, f"longest silence {best / 10} s, peak {np.abs(a).max():.2f}")
     check("the level stays even from start to end", max(L) - min(L) < 3, f"{min(L):.1f} to {max(L):.1f} LUFS")
     s = call("GET", f"/api/history/{gid}/subtitles?fmt=json")["cues"]
     check("subtitles run to the end in order", abs(s[-1]["end"] - want) < 2 and all(x["end"] <= y["start"] + 1e-3 for x, y in zip(s, s[1:])), f"{len(s)} cues")

@@ -177,7 +177,7 @@ input[type=checkbox],input[type=radio]{appearance:none;-webkit-appearance:none;w
 input[type=radio]{border-radius:50%}input[type=checkbox]:hover,input[type=radio]:hover{border-color:var(--ac)}input[type=checkbox]:checked,input[type=radio]:checked{background:var(--ac);border-color:var(--ac)}
 input[type=checkbox]:checked::before{content:"";width:10px;height:6px;border:solid #1a1206;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}input[type=radio]:checked::before{content:"";width:7px;height:7px;border-radius:50%;background:#1a1206}
 input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px solid var(--ac);outline-offset:2px}input[type=checkbox]:disabled{opacity:.45;cursor:default}
-.vcardlet b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.insp .vcardlet b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .secs{max-width:680px}.secs>section>h3:first-child{margin-top:0}.secs>section{margin-top:28px;break-inside:avoid}@media(min-width:1500px){.secs{max-width:1240px;columns:2;column-gap:48px}.secs>h2{column-span:all}.secs>section{margin:0 0 32px}}
 #vmf{display:none}@media(max-width:760px){#vmf{display:inline-flex}#page:not(.fopen) .filters.more,#page:not(.fopen) #vk,#page:not(.fopen) #vc,#page:not(.fopen) #vcom{display:none}}
 .secs>h2{margin-bottom:24px}

@@ -34,6 +34,6 @@ REAL = Path(__file__).resolve().parents[1] / "data" / "studio.db"
 @pytest.mark.skipif(not REAL.exists(), reason="no library on this computer")
 def test_the_library_on_this_computer():
     r = check(REAL)
-    if "None" in r["rights"]:
+    if "review_required" not in r["rights"]:  # an empty value means non-commercial; the new version marks the Mongolian voices
         pytest.skip("the studio has not been started on this version yet")
     assert not r["problems"], r["problems"][:5]

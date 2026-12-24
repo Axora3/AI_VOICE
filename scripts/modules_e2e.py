@@ -92,10 +92,18 @@ try:
         bad = [{**cues[0], "start": 5, "end": 4}]
         check("invalid timing rejected", call("PUT", f"/api/history/{gid}/cues", {"cues": bad})[0] == 400)
         check("vtt/json export", call("GET", f"/api/history/{gid}/cues.vtt")[1].startswith(b"WEBVTT") and call("GET", f"/api/history/{gid}/cues.json")[1]["level"] == "word")
-    # ---- recorder (synthetic tone: checks plumbing and the quality rules, not speech)
+    # ---- recorder: speech made above, as a 48 kHz clip; a tone must not pass as speech
     check("recording needs consent", call("PUT", "/api/train/clips/0", raw=wav(3))[0] == 403)
     call("POST", "/api/train/consent")
-    s, r = call("PUT", "/api/train/clips/0", raw=wav(3))
+    with wave.open(io.BytesIO(call("GET", f"/api/history/{gid}/audio")[1])) as w:
+        sr, x = w.getframerate(), np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768
+    x = np.interp(np.arange(0, min(len(x), 6 * sr), sr / 48000), np.arange(len(x)), x)
+    f = io.BytesIO()
+    with wave.open(f, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(48000)
+        w.writeframes((np.r_[np.zeros(12000), x, np.zeros(12000)] * 32767 + np.random.default_rng(0).normal(0, 12, len(x) + 24000)).clip(-32767, 32767).astype("<i2").tobytes())
+    check("a tone is not accepted as speech", not call("PUT", "/api/train/clips/0", raw=wav(3))[1]["ok"])
+    s, r = call("PUT", "/api/train/clips/0", raw=f.getvalue())
     check("clean clip accepted at 48 kHz", s == 200 and r["ok"] and r["sample_rate"] == 48000, r)
     check("clipped clip flagged", not call("PUT", "/api/train/clips/1", raw=wav(3, amp=3))[1]["ok"])
     check("too short clip flagged", not call("PUT", "/api/train/clips/2", raw=wav(0.3))[1]["ok"])
