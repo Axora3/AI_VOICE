@@ -232,8 +232,19 @@ def register(app: FastAPI, hub, jobs) -> Assistant:
             return dialogue(b.text) | {"seconds": 0, "model": "rules", "kept": 0}
         if not a.installed:
             raise HTTPException(409, "Локал туслах суугаагүй байна. scripts/fetch_llm.py ажиллуулбал 2.8 GB татна.")
-        if jobs.current or jobs.q.qsize():
+        from .gpu import Busy
+        if jobs.busy():
             raise HTTPException(409, "Яриа үүсгэж байна. GPU-г хоёулаа зэрэг ашиглах боломжгүй тул дууссаны дараа дахин оролдоно уу.")
+        try:
+            jobs.lane.acquire("llm", 0)
+        except Busy as e:
+            raise HTTPException(409, f"GPU завгүй байна: {e}")
+        try:
+            return answer(b)
+        finally:
+            jobs.lane.release("llm")
+
+    def answer(b: AssistIn):
         from mn_layer.tags import CATALOG
         tags = [t for t in b.tags if t in CATALOG][:60]
         t0 = time.time()

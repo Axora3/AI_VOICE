@@ -22,8 +22,12 @@ from mn_layer.dictionary import PronunciationDictionary
 from mn_layer.normalize import spell_latin
 from mn_layer.tags import parse_tagged
 
+from mn_layer.origins import displayed
+
 from .db import DB, dumps, new_id, now
-from . import loudness, sfx, verify
+from . import loudness, revisions, sfx, verify
+from .eta import Eta
+from .gpu import Busy, GpuLane
 from .recovery import is_oom, synth_with_recovery
 
 log = logging.getLogger("mvs.jobs")
@@ -92,6 +96,17 @@ def peak_normalize(y: np.ndarray, target_db: float = -1.0, gain_db: float = 0.0)
 MAX_CHARS = {"vits_mn": 150}
 
 
+SETTLED = ("cancelled", "done", "scheduled")
+
+
+def file_sha(p: Path, _memo: dict = {}) -> str:
+    st = p.stat()
+    k = (str(p), st.st_mtime_ns, st.st_size)
+    if k not in _memo:
+        _memo[k] = hashlib.sha256(p.read_bytes()).hexdigest()
+    return _memo[k]
+
+
 class JobManager:
     def __init__(self, db: DB, hub, data_dir: Path, global_dict: PronunciationDictionary):
         self.db, self.hub, self.data = db, hub, data_dir
@@ -109,10 +124,37 @@ class JobManager:
         self.pitch = lambda y, semitones: y  # app.py: FFmpeg rubberband
         self.on_done = lambda gid, path: None
         self.checker = verify.Checker()
-        self.paused = False  # batch queue pause: worker finishes the current chunk, then waits
+        self.lane = GpuLane()
+        self.waiting: str | None = None  # taken from the line, not started yet
+        self.monitor = None  # server/thermal.py
+        self.eta = Eta(db)
+        self.outlook: dict[str, dict] = {}  # job -> latest estimate of what is left
+        self._fin = threading.Lock()
+        revisions.setup(db)
+        db.x("CREATE TABLE IF NOT EXISTS cache_items (key TEXT PRIMARY KEY, sec REAL, voice_id TEXT, created REAL, hits INTEGER DEFAULT 0)")
         # crash recovery: anything left running becomes paused (resumable)
         self.db.x("UPDATE generations SET status='paused' WHERE status IN ('running','queued')")
         threading.Thread(target=self._worker, daemon=True, name="mvs-gpu-worker").start()
+
+    # ------------------------------------------------------------- line
+    @property
+    def paused(self) -> bool:
+        """The user's pause button. The worker finishes the current part, then waits."""
+        return "user" in self.lane.holds
+
+    @paused.setter
+    def paused(self, on: bool) -> None:
+        self.lane.hold("user", "Дарааллыг та түр зогсоосон") if on else self.lane.free("user")
+
+    def busy(self) -> bool:
+        return bool(self.current or self.waiting or self.q.qsize())
+
+    def idle(self) -> bool:
+        return not self.busy() and self.lane.owner is None and not self.lane.holds
+
+    def _held(self, gpu: bool) -> str:
+        """Why the worker must stop at the next safe point. Heat does not stop speech that is made on the CPU."""
+        return next((t or k for k, t in self.lane.holds.items() if gpu or k == "user"), "")
 
     # ------------------------------------------------------------- creation
     def project_dict(self, project_id: str | None) -> PronunciationDictionary | None:
@@ -143,31 +185,48 @@ class JobManager:
                 "used_tags": parsed.used}
 
     def create(self, *, text: str, voice: dict, settings: dict, project_id: str | None = None,
-               name: str | None = None, variant_of: str | None = None, seed: int | None = None) -> str:
+               name: str | None = None, variant_of: str | None = None, seed: int | None = None, start: bool = True) -> str:
         if not text.strip():
             raise ValueError("Бичвэр хоосон байна")
         if len(text) > 200_000:
             raise ValueError("Бичвэр хэт урт (200,000 тэмдэгтээс их)")
         engine = voice.get("engine") or "omnivoice"
         self.hub.get(engine)
-        prep = self.prepare(text, project_id, engine, self.emotions(voice["id"]), settings.get("language") or "mn")
+        prep, rows = self.plan(text, voice, settings, project_id)
         gid = new_id()
+        for r in rows:
+            r["generation_id"] = gid
+        self.db.insert("generations", {
+            "id": gid, "name": name or text.strip()[:40], "project_id": project_id, "voice_id": voice["id"],
+            "engine": engine, "original_text": text, "normalized_text": prep["normalized"],
+            "settings": dumps({**settings, "warnings": prep["warnings"]}), "status": "queued" if start else "scheduled", "progress": 0,
+            "license": voice.get("license") or "CC-BY-NC", "variant_of": variant_of, "seed": seed,
+            "created": now(), "updated": now()})
+        for r in rows:
+            self.db.insert("chunks", r)
+        if start:
+            self.q.put(gid)
+        return gid
+
+    def plan(self, text: str, voice: dict, settings: dict, project_id: str | None = None) -> tuple[dict, list[dict]]:
+        """The parts a text will be spoken in. Also used for estimates, where nothing is stored."""
+        engine = voice.get("engine") or "omnivoice"
+        prep = self.prepare(text, project_id, engine, self.emotions(voice["id"]), settings.get("language") or "mn")
         max_chars = min(int(settings.get("max_chars", 260)), MAX_CHARS.get(engine, 600))
-        idx = 0
-        rows = []
+        idx, rows = 0, []
         for seg in prep["segments"]:
             if seg["silence_before_ms"] and rows:
                 rows[-1]["pause_after_ms"] += seg["silence_before_ms"]
             if seg["sfx"]:
-                rows.append(self._sfx_row(gid, idx, seg["sfx"]))
+                rows.append(self._sfx_row("", idx, seg["sfx"]))
                 idx += 1
                 continue
             if not seg["synth"]:
                 continue
-            for c in chunk_text(seg["synth"], max_chars=max_chars,
-                                sentence_pause_ms=int(settings.get("sentence_pause_ms", 250)),
-                                paragraph_pause_ms=int(settings.get("paragraph_pause_ms", 700))):
-                rows.append({"generation_id": gid, "idx": idx, "text": c.text, "synth_text": c.text,
+            cs = chunk_text(seg["synth"], max_chars=max_chars, sentence_pause_ms=int(settings.get("sentence_pause_ms", 250)),
+                            paragraph_pause_ms=int(settings.get("paragraph_pause_ms", 700)))
+            for c, shown in zip(cs, displayed(seg["text"], [c.text for c in cs])):
+                rows.append({"generation_id": "", "idx": idx, "text": c.text, "synth_text": c.text, "shown": shown,
                              "pause_after_ms": c.pause_after_ms, "speed": seg["speed"],
                              "instruct": ", ".join(seg["instruct"]) if seg["instruct"] else None,
                              "emotion": seg["emotion"] or None, "status": "pending"})
@@ -176,16 +235,7 @@ class JobManager:
                 rows[-1]["pause_after_ms"] = int(settings.get("sentence_pause_ms", 250)) if re.search(r"[.!?…][\"')»]*$", seg["synth"]) else 80
         if not rows:
             raise ValueError("Уншиж болох бичвэр үлдсэнгүй (зөвхөн tag байсан уу?)")
-        self.db.insert("generations", {
-            "id": gid, "name": name or text.strip()[:40], "project_id": project_id, "voice_id": voice["id"],
-            "engine": engine, "original_text": text, "normalized_text": prep["normalized"],
-            "settings": dumps({**settings, "warnings": prep["warnings"]}), "status": "queued", "progress": 0,
-            "license": voice.get("license") or "CC-BY-NC", "variant_of": variant_of, "seed": seed,
-            "created": now(), "updated": now()})
-        for r in rows:
-            self.db.insert("chunks", r)
-        self.q.put(gid)
-        return gid
+        return prep, rows
 
     @staticmethod
     def _sfx_row(gid: str, idx: int, name: str) -> dict:
@@ -221,10 +271,11 @@ class JobManager:
                 if not seg["synth"]:
                     continue
                 norm.append(seg["synth"])
-                for c in chunk_text(seg["synth"], max_chars=min(int(settings.get("max_chars", 260)), MAX_CHARS.get(engine, 600)),
-                                    sentence_pause_ms=int(settings.get("sentence_pause_ms", 250)),
-                                    paragraph_pause_ms=int(settings.get("sentence_pause_ms", 250))):
-                    rows.append({"generation_id": gid, "idx": idx, "text": c.text, "synth_text": c.text,
+                cs = chunk_text(seg["synth"], max_chars=min(int(settings.get("max_chars", 260)), MAX_CHARS.get(engine, 600)),
+                                sentence_pause_ms=int(settings.get("sentence_pause_ms", 250)),
+                                paragraph_pause_ms=int(settings.get("sentence_pause_ms", 250)))
+                for c, shown in zip(cs, displayed(seg["text"], [c.text for c in cs])):
+                    rows.append({"generation_id": gid, "idx": idx, "text": c.text, "synth_text": c.text, "shown": shown,
                                  "pause_after_ms": c.pause_after_ms, "speed": seg["speed"] or ln.get("speed") or sp.get("speed"),
                                  "instruct": ", ".join(seg["instruct"]) if seg["instruct"] else None,
                                  "emotion": seg["emotion"] or None, "status": "pending", "voice_id": sp["voice_id"], "speaker": ln["speaker"],
@@ -245,25 +296,33 @@ class JobManager:
         self.q.put(gid)
         return gid
 
-    def enqueue(self, gid: str, only_failed: bool = True, chunk_idx: list[int] | None = None) -> None:
+    def enqueue(self, gid: str, only_failed: bool = True, chunk_idx: list[int] | None = None, label: str = "Дахин уншуулсан") -> int:
+        """Returns how many parts will be spoken again. Locked parts never change. Everything else keeps its exact audio file."""
+        n = 0
+        if chunk_idx or not only_failed:
+            revisions.begin(self.db, gid, label)
         if chunk_idx:
             # explicit regenerate = new take (new seed) so the cache does not return the old audio
             for i in chunk_idx:
-                self.db.x("UPDATE chunks SET status='pending', error=NULL, take=COALESCE(take,0)+1 WHERE generation_id=? AND idx=?", (gid, int(i)))
+                n += self.db.x("UPDATE chunks SET status='pending', error=NULL, take=COALESCE(take,0)+1 WHERE generation_id=? AND idx=? AND COALESCE(locked,0)=0", (gid, int(i)))
         elif not only_failed:
-            self.db.x("UPDATE chunks SET status='pending' WHERE generation_id=?", (gid,))
+            n = self.db.x("UPDATE chunks SET status='pending', error=NULL, take=COALESCE(take,0)+1 WHERE generation_id=? AND COALESCE(locked,0)=0", (gid,))
         else:
-            self.db.x("UPDATE chunks SET status='pending', error=NULL WHERE generation_id=? AND status!='done'", (gid,))
+            n = self.db.x("UPDATE chunks SET status='pending', error=NULL WHERE generation_id=? AND status!='done'", (gid,))
         self.db.update("generations", {"id": gid}, {"status": "queued", "error": None, "updated": now()})
         self.cancel.discard(gid)
-        self.q.put(gid)
+        with self.q.mutex:
+            twice = gid in self.q.queue
+        if not twice and gid not in (self.current, self.waiting):
+            self.q.put(gid)
+        return n
 
     def _note(self, msg: str) -> None:
         self.notice = {"text": msg, "at": time.time()}
 
     def request_cancel(self, gid: str) -> None:
         self.cancel.add(gid)
-        self.db.x("UPDATE generations SET status='cancelled', updated=? WHERE id=? AND status='queued'", (now(), gid))
+        self.db.x("UPDATE generations SET status='cancelled', updated=? WHERE id=? AND status IN ('queued','scheduled')", (now(), gid))
 
     # ------------------------------------------------------------- worker
     def _engine_of(self, voice_id: str) -> str:
@@ -288,103 +347,270 @@ class JobManager:
             return {"ref_audio": ref, "ref_text": v["ref_text"]} | ({"adapter": str((self.data / ev[5:]).resolve())} if ev else {})
         return {"instruct": v["instruct"]}
 
-    def _cache_key(self, text: str, vargs: dict, chunk: dict, s: dict, seed) -> str:
-        blob = json.dumps([text, vargs, chunk.get("speed"), chunk.get("instruct"), chunk.get("take") or 0, s.get("speed"),
-                           s.get("num_step"), s.get("guidance_scale"), s.get("pace_cps") or 0, seed] + [f"{k}={s[k]}" for k in ("language", "temperature", "verify") if s.get(k) not in (None, "", "mn", 5, 5.0, False)], ensure_ascii=False, sort_keys=True)
-        return hashlib.sha1(blob.encode()).hexdigest()[:20]
+    def _frozen(self, g: dict, s: dict, vid: str, emotion: str) -> dict:
+        """The same reference, adapter and speaker from the first part to the last, also after a restart or when one part is read again months later."""
+        k = f"{vid}|{emotion}"
+        f = s.setdefault("frozen", {}).get(k)
+        files = ("ref_audio", "adapter")
+        if not f:
+            a = self._voice_args(vid, emotion)
+            f = {"args": {n: str(Path(v).relative_to(self.data.resolve())) if n in files else v for n, v in a.items()}, "sha": {n: file_sha(Path(a[n])) for n in files if a.get(n)}}
+            s["frozen"][k] = f
+            self.db.update("generations", {"id": g["id"]}, {"settings": dumps(s)})
+        a = {n: str((self.data / v).resolve()) if n in files else v for n, v in f["args"].items()}
+        for n, sha in f["sha"].items():
+            if not Path(a[n]).exists():
+                raise RuntimeError("Энэ ажлыг эхлүүлсэн хоолойн жишээ файл алга. Нөөцөөс сэргээх эсвэл шинээр үүсгэнэ үү")
+            if file_sha(Path(a[n])) != sha:
+                raise RuntimeError("Хоолойн жишээ файл ажил эхэлснээс хойш өөрчлөгдсөн. Дунд нь хоолой солигдохоос сэргийлж зогсоолоо. Шинээр үүсгэнэ үү")
+        return a
+
+    def _cache_key(self, text: str, vid: str, vargs: dict, chunk: dict, s: dict, seed) -> str:
+        """Everything that can change the sound. Files count by content, not by name. The voice id keeps people's private audio apart.
+        Neighbouring parts are not included: neither engine hears them."""
+        eng = None if "sfx" in vargs else self.hub.get(self._engine_of(vid))
+        d = {"v": 3, "engine": [eng.id, eng.revision] if eng else "sfx", "voice": vid, "text": text, "seed": seed, "take": int(chunk.get("take") or 0),
+             "voice_args": {k: file_sha(Path(v)) if k in ("ref_audio", "adapter") and v else v for k, v in vargs.items()},
+             "speed": float(chunk.get("speed") or s.get("speed", 0.9)), "instruct": chunk.get("instruct"), "pace": float(s.get("pace_cps") or 0),
+             "steps": int(s.get("num_step", 32)), "guidance": float(s.get("guidance_scale", 2.0)), "temperature": s.get("temperature"), "language": s.get("language") or "mn",
+             "verify": (1 + self._retakes(s)) if s.get("verify") else 0}
+        if eng and eng.id != "omnivoice":  # it has no such settings, so they cannot change its sound
+            for k in ("steps", "guidance", "temperature", "pace"):
+                d.pop(k)
+        return hashlib.sha256(json.dumps(d, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:24]
+
+    @staticmethod
+    def _retakes(s: dict) -> int:
+        return max(0, min(2, int(1 if s.get("retakes") is None else s["retakes"])))
+
+    def _device(self, engine: str) -> str:
+        e = self.hub.get(engine)
+        if not e.heavy:
+            return "cpu"
+        st = e.status()
+        return st.device if st.loaded else getattr(e, "device_pref", None) or ("cuda" if self.monitor and self.monitor.last else "cpu")
+
+    def _parts(self, chunks: list[dict], voice_id: str, s: dict) -> list[dict]:
+        out = []
+        for c in chunks:
+            if (c.get("instruct") or "").startswith("sfx:"):
+                continue
+            vid = c.get("voice_id") or voice_id
+            e = self._engine_of(vid)
+            out.append({"engine": e, "device": self._device(e), "steps": int(s.get("num_step", 32)) if e == "omnivoice" else 0, "voice_id": vid,
+                        "speed": float(c.get("speed") or s.get("speed", 0.9)), "chars": len(c["synth_text"] or "")})
+        return out
+
+    def estimate(self, chunks: list[dict], voice_id: str, s: dict) -> dict:
+        parts = self._parts(chunks, voice_id, s)
+        loaded = all(self.hub.get(e).status().loaded for e in {p["engine"] for p in parts})
+        r = self.eta.work(parts, loaded=loaded, verify=bool(s.get("verify")), retakes=self._retakes(s))
+        r["audio_s"] = round(r["audio_s"] + sum((c.get("pause_after_ms") or 0) for c in chunks[:-1]) / 1000, 1)
+        return r
+
+    def left(self, gid: str) -> dict | None:
+        """What is still to do for a job: work, speech, and the wait before it starts."""
+        g = self.db.q("SELECT id, voice_id, settings, status FROM generations WHERE id=?", (gid,))
+        if not g or g[0]["status"] not in ("queued", "running", "paused", "scheduled"):
+            return None
+        if gid == self.current and gid in self.outlook:
+            o = self.outlook[gid]
+            gone = time.time() - o["at"]
+            return o | {k: round(max(0.0, o[k] - gone), 1) for k in ("low_s", "mid_s", "high_s")} | {"wait_s": 0, "at": time.time()}
+        ch = self.db.q("SELECT * FROM chunks WHERE generation_id=? AND status!='done' ORDER BY idx", (gid,))
+        r = self.estimate(ch, g[0]["voice_id"], json.loads(g[0]["settings"] or "{}")) | {"at": time.time()}
+        wait = 0.0
+        if g[0]["status"] == "queued":
+            with self.q.mutex:
+                line = [x for x in (self.current, self.waiting, *self.q.queue) if x]
+            for x in line[: line.index(gid)] if gid in line else []:
+                o = self.left(x)
+                wait += o["mid_s"] if o else 0
+        return r | {"wait_s": round(wait, 1)}
 
     def _worker(self) -> None:
         while True:
-            while self.paused:
-                time.sleep(0.5)
             gid = self.q.get()
-            g = self.db.q("SELECT * FROM generations WHERE id=?", (gid,))
-            if not g or g[0]["status"] in ("cancelled", "done"):
-                continue
-            g = g[0]
-            self.current = gid
-            self.started = time.time()
-            try:
-                self._run(g)
-            except Exception as e:  # keep worker alive
-                log.exception("job %s failed", gid)
-                self.db.update("generations", {"id": gid}, {"status": "failed", "error": str(e)[:500], "updated": now()})
-            finally:
-                self.current = None
+            self.waiting = gid
+            asked = held = time.time()
+            first = True
+            while True:
+                g = self.db.q("SELECT * FROM generations WHERE id=?", (gid,))
+                if not g or g[0]["status"] in SETTLED:
+                    break
+                if gid in self.cancel:
+                    self.cancel.discard(gid)
+                    self.db.update("generations", {"id": gid}, {"status": "cancelled", "updated": now()})
+                    break
+                gpu = self._uses_gpu(g[0])
+                if self._held(gpu):
+                    time.sleep(0.2)
+                    continue
+                try:
+                    self.lane.acquire("speech", 1.0, gpu)
+                except Busy:
+                    continue
+                self.eta.grow(gid, **{"wait_s" if first else "hold_s": time.time() - (asked if first else held)})
+                self.current, self.waiting = gid, None
+                self.started = time.time()
+                again = False
+                try:
+                    again = self._run(g[0], gpu)
+                except Exception as e:  # keep worker alive
+                    log.exception("job %s failed", gid)
+                    self.db.update("generations", {"id": gid}, {"status": "failed", "error": str(e)[:500], "updated": now()})
+                finally:
+                    self.eta.grow(gid, wall_s=time.time() - self.started)
+                    if again:
+                        self.waiting = gid  # keeps its place at the head of the line
+                    self.current = None
+                    self.outlook.pop(gid, None)
+                    self.lane.release("speech")
+                if not again:
+                    break
+                held, first = time.time(), False
+            self.waiting = None
 
-    def _run(self, g: dict) -> None:
+    def _uses_gpu(self, g: dict) -> bool:
+        vs = {r["voice_id"] or g["voice_id"] for r in self.db.q("SELECT DISTINCT voice_id FROM chunks WHERE generation_id=?", (g["id"],))}
+        return any(self.hub.get(self._engine_of(v)).heavy and self._device(self._engine_of(v)) != "cpu" for v in vs)
+
+    def _run(self, g: dict, gpu: bool = True) -> bool:
+        """True: stopped at a safe point because of a hold and wants to go on later. Finished parts are already on the disk."""
         gid = g["id"]
         s = json.loads(g["settings"] or "{}")
         seed = g["seed"]
-        self.db.update("generations", {"id": gid}, {"status": "running", "updated": now()})
+        self.db.update("generations", {"id": gid}, {"status": "running", "error": None, "updated": now()})
         voice_cache: dict[str, dict] = {}
 
         def vargs_for(vid: str, emotion: str) -> dict:
             k = f"{vid}|{emotion}"
             if k not in voice_cache:
-                voice_cache[k] = self._voice_args(vid, emotion)
+                self._voice_args(vid, emotion)  # a deleted or quarantined voice is refused
+                voice_cache[k] = self._frozen(g, s, vid, emotion)
             return voice_cache[k]
         chunks = self.db.q("SELECT * FROM chunks WHERE generation_id=? ORDER BY idx", (gid,))
         t0 = time.perf_counter()
-        for c in chunks:
-            if self.paused:
-                self.db.update("generations", {"id": gid}, {"status": "paused", "updated": now()})
-                self.q.put(gid)  # resumes automatically when the queue is unpaused
-                return
+        todo = [c for c in chunks if not (c["status"] == "done" and c["audio_path"] and (self.data / c["audio_path"]).exists())]
+        if not self.eta.stats(gid).get("started"):
+            e = self.estimate(todo, g["voice_id"], s)
+            self.eta.set(gid, started=time.time(), first_low=e["low_s"], first_high=e["high_s"], first_audio=e["audio_s"], chunks=len(chunks))
+        for n, c in enumerate(todo):
+            self.outlook[gid] = self.estimate(todo[n:], g["voice_id"], s) | {"at": time.time()}
             if gid in self.cancel:
                 self.db.update("generations", {"id": gid}, {"status": "cancelled", "updated": now()})
                 self.cancel.discard(gid)
-                return
-            if c["status"] == "done" and c["audio_path"] and (self.data / c["audio_path"]).exists():
-                continue
+                return False
+            if why := self._held(gpu):
+                self.db.update("generations", {"id": gid}, {"status": "paused", "error": why[:500], "updated": now()})
+                self.db.x("UPDATE generations SET gen_seconds=COALESCE(gen_seconds,0)+? WHERE id=?", (round(time.perf_counter() - t0, 1), gid))
+                return True
             vid = c.get("voice_id") or g["voice_id"]
             fx = c["instruct"][4:] if (c["instruct"] or "").startswith("sfx:") else None
-            vargs = {"sfx": fx} if fx else vargs_for(vid, c.get("emotion") or "")
-            key = self._cache_key(c["synth_text"], vargs, c, s, seed)
-            rel = f"cache/chunks/{key}.wav"
-            path = self.data / rel
             try:
+                vargs = {"sfx": fx} if fx else vargs_for(vid, c.get("emotion") or "")
+                key = self._cache_key(c["synth_text"], vid, vargs, c, s, seed)
+                rel = f"cache/chunks/{key}.wav"
+                path = self.data / rel
                 if fx and not path.exists():
                     sf.write(str(path), sfx.render(fx), SR, subtype="PCM_16")
+                elif path.exists() and not fx:
+                    item = self.db.q("SELECT sec FROM cache_items WHERE key=?", (key,))
+                    self.db.x("UPDATE cache_items SET hits=hits+1 WHERE key=?", (key,))
+                    self.eta.grow(gid, cache_hits=1, cache_saved_s=item[0]["sec"] if item and item[0]["sec"] else 0)
                 if not path.exists():
-                    speed = float(c["speed"] or s.get("speed", 0.9))
-                    va = dict(vargs)
-                    if c["instruct"] and "instruct" in va:
-                        va["instruct"] = ", ".join(filter(None, [va["instruct"], c["instruct"]]))
-                    base = (seed + c["idx"] + 104729 * int(c.get("take") or 0)) if seed is not None else None
-                    def render(k: int) -> np.ndarray:
-                        for attempt in range(3):  # retry degenerate output with a different seed
-                            sd = None if base is None else base + attempt * 7919 + k * 15485863 % 2**30
-                            wav = synth_with_recovery(self.hub.use(self._engine_of(vid)), c["synth_text"], on_note=self._note, speed=speed, num_step=int(s.get("num_step", 32)),
-                                                      guidance_scale=float(s.get("guidance_scale", 2.0)), seed=sd, duration=pace_duration(c["synth_text"], s, speed),
-                                                      language=s.get("language") or "mn", temperature=s.get("temperature"), **va)
-                            ok, why = looks_like_speech(wav)
-                            if ok:
-                                return wav
-                            log.warning("chunk %s/%s degenerate output (%s), attempt %d", gid, c["idx"], why, attempt + 1)
-                        raise RuntimeError(f"Engine яриа үүсгэж чадсангүй: {why}. Өөр хоолой эсвэл seed туршина уу.")
-                    takes = 4 if s.get("verify") and (s.get("language") or "mn") == "mn" else 1
-                    wav, err, used = verify.best_take(render, lambda w: self.checker.error(w, c["synth_text"]), takes)
-                    if takes > 1:
-                        log.info("chunk %s/%s: %d takes, kept error %s", gid, c["idx"], used, err)
-                    tmp = path.with_suffix(".tmp.wav")
-                    sf.write(str(tmp), wav, SR, subtype="PCM_16")
-                    tmp.replace(path)
+                    self._speak(g, c, s, vid, vargs, key, path)
                 dur = sf.info(str(path)).duration
                 self.db.update("chunks", {"generation_id": gid, "idx": c["idx"]},
-                               {"status": "done", "audio_path": rel, "duration_s": round(dur, 2), "error": None})
+                               {"status": "done", "audio_path": rel, "duration_s": round(dur, 3), "error": None})
+                if not fx:
+                    revisions.take(self.db, gid, c["idx"], rel, c)
             except Exception as e:
                 msg = str(e)
                 if is_oom(e):
                     msg = "Санах ой хүрэлцсэнгүй. Бэлэн болсон хэсгүүд хадгалагдсан. Бусад программаа хаагаад «Үргэлжлүүлэх» дарна уу."
                 self.db.update("chunks", {"generation_id": gid, "idx": c["idx"]}, {"status": "failed", "error": msg[:500]})
                 self.db.update("generations", {"id": gid}, {"status": "failed", "error": msg[:500], "updated": now()})
-                return
+                return False
             done = self.db.q("SELECT COUNT(*) n FROM chunks WHERE generation_id=? AND status='done'", (gid,))[0]["n"]
             self.db.update("generations", {"id": gid}, {"progress": round(done / len(chunks), 4), "updated": now()})
         self._finalize(gid, s, time.perf_counter() - t0)
+        return False
+
+    def _speak(self, g: dict, c: dict, s: dict, vid: str, vargs: dict, key: str, path: Path) -> None:
+        """Renders one part. With `verify` it is listened to, and only a suspicious part is read again, at most `retakes` times."""
+        gid, seed, name = g["id"], g["seed"], self._engine_of(vid)
+        speed = float(c["speed"] or s.get("speed", 0.9))
+        va = dict(vargs)
+        if c["instruct"] and "instruct" in va:
+            va["instruct"] = ", ".join(filter(None, [va["instruct"], c["instruct"]]))
+        base = (seed + c["idx"] + 104729 * int(c.get("take") or 0)) if seed is not None else None
+        spent, cold = [0.0], False
+        eng = self.hub.use(name)
+        if not eng.status().loaded:
+            t = time.perf_counter()
+            eng.load()
+            cold = True
+            self.eta.add("load", time.perf_counter() - t, gen_id=gid, engine=name, device=eng.status().device)
+            self.eta.grow(gid, load_s=time.perf_counter() - t)
+
+        def render(k: int) -> np.ndarray:
+            t = time.perf_counter()
+            for attempt in range(3):  # retry degenerate output with a different seed
+                sd = None if base is None else base + attempt * 7919 + k * 15485863 % 2**30
+                wav = synth_with_recovery(self.hub.use(name), c["synth_text"], on_note=self._note, speed=speed, num_step=int(s.get("num_step", 32)),
+                                          guidance_scale=float(s.get("guidance_scale", 2.0)), seed=sd, duration=pace_duration(c["synth_text"], s, speed),
+                                          language=s.get("language") or "mn", temperature=s.get("temperature"), **va)
+                ok, why = looks_like_speech(wav)
+                if ok:
+                    break
+                log.warning("chunk %s/%s degenerate output (%s), attempt %d", gid, c["idx"], why, attempt + 1)
+            else:
+                raise RuntimeError(f"Engine яриа үүсгэж чадсангүй: {why}. Өөр хоолой эсвэл seed туршина уу.")
+            sec = time.perf_counter() - t
+            spent[0] += sec
+            dev = eng.status().device
+            if not (cold and k == 0 and name != "omnivoice"):  # VITS loads its speaker weights during the first part
+                self.eta.add("render", sec, gen_id=gid, engine=name, device=dev, steps=int(s.get("num_step", 32)) if name == "omnivoice" else 0, voice_id=vid, speed=speed, chars=len(c["synth_text"]), audio=len(wav) / SR)
+            self.eta.grow(gid, render_s=sec, takes=1)
+            self.eta.set(gid, device=dev)
+            return wav
+        listen = s.get("verify") and (s.get("language") or "mn") == "mn"
+        reports: list[dict] = []
+
+        def check(w: np.ndarray) -> float | None:
+            t = time.perf_counter()
+            r = self.checker.report(w, c["synth_text"])
+            sec = time.perf_counter() - t
+            reports.append((r or {}) | {"wav": w})
+            if r:
+                self.eta.add("listen", sec, gen_id=gid, engine=name, audio=len(w) / SR)
+                self.eta.grow(gid, listen_s=sec)
+            return r and r["score"]
+        wav, err, used = verify.best_take(render, check, 1 + self._retakes(s) if listen else 1)
+        if listen and not reports:
+            err = check(wav)
+        tmp = path.with_suffix(".tmp.wav")
+        sf.write(str(tmp), wav, SR, subtype="PCM_16")
+        tmp.replace(path)
+        self.db.x("INSERT OR REPLACE INTO cache_items (key,sec,voice_id,created) VALUES (?,?,?,?)", (key, round(spent[0], 2), vid, now()))
+        for k, r in enumerate(reports):
+            chosen = r["wav"] is wav
+            rel = f"cache/chunks/{key}.wav"
+            if not chosen:  # the other readings stay available for comparison
+                rel = f"cache/chunks/{key}-{k}.wav"
+                sf.write(str(self.data / rel), r["wav"], SR, subtype="PCM_16")
+                revisions.take(self.db, gid, c["idx"], rel, c, "auto")
+            if r.get("score") is not None:
+                revisions.checked(self.db, gid, c["idx"], rel, r)
+
+    def finish(self, gid: str) -> None:
+        """Joins the parts again after an edit that needs no new speech."""
+        with self._fin:
+            self._finalize(gid, json.loads(self.db.q("SELECT settings FROM generations WHERE id=?", (gid,))[0]["settings"] or "{}"), 0.0)
 
     def _finalize(self, gid: str, s: dict, elapsed: float) -> None:
+        t0 = time.perf_counter()
         chunks = self.db.q("SELECT * FROM chunks WHERE generation_id=? ORDER BY idx", (gid,))
         parts, spans = [], []
         pos = 0
@@ -404,7 +630,9 @@ class JobManager:
         if s.get("lufs"):
             y = loudness.to_target(y, SR, float(s["lufs"]))
         rel = f"outputs/{gid}.wav"
-        sf.write(str(self.data / rel), y, SR, subtype="PCM_16")
+        out = self.data / rel
+        sf.write(str(out.with_suffix(".tmp")), y, SR, subtype="PCM_16", format="WAV")
+        out.with_suffix(".tmp").replace(out)
         # separate, time-aligned track per speaker (same gain as the mix)
         speakers = sorted({sp for sp, _, _ in spans if sp})
         for si, sp in enumerate(speakers):
@@ -418,4 +646,13 @@ class JobManager:
         self.db.update("generations", {"id": gid}, {
             "status": "done", "progress": 1.0, "output_path": rel, "duration_s": round(len(y) / SR, 2),
             "file_size": (self.data / rel).stat().st_size, "gen_seconds": round(prev + elapsed, 1), "updated": now()})
-        self.on_done(gid, self.data / rel)
+        sec = time.perf_counter() - t0
+        self.eta.add("finish", sec, gen_id=gid, engine="all", audio=len(y) / SR)
+        self.eta.grow(gid, finish_s=sec)
+        st = self.eta.stats(gid)
+        p = self.monitor.peak(st["started"]) if self.monitor and st.get("started") else {}
+        self.eta.set(gid, finished=time.time(), chunks=len(chunks), max_temp_c=p.get("max_temp_c"), peak_vram_mb=p.get("peak_vram_mb"))
+        revisions.commit(self.db, gid, file_sha(self.data / rel))
+        if elapsed:
+            self.on_done(gid, self.data / rel)
+

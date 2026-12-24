@@ -55,6 +55,11 @@ class VitsEngine(TTSEngine):
         return any((self.home / v / "model.safetensors").exists() for v in VARIANTS) and (self.home / "tokens.json").exists()
 
     @property
+    def revision(self) -> str:
+        sizes = [(self.home / v / "model.safetensors").stat().st_size for v in VARIANTS if (self.home / v / "model.safetensors").exists()]
+        return f"{self.evidence['model']['revision'][:12]}-{'-'.join(map(str, sizes))}-{NOISE}"
+
+    @property
     def meta(self) -> dict:
         if self._meta is None:
             self._meta = json.loads((self.home / "tokens.json").read_text(encoding="utf-8"))

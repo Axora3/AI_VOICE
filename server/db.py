@@ -6,6 +6,7 @@ import sqlite3
 import threading
 import time
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 SCHEMA = """
@@ -58,7 +59,7 @@ class DB:
         self.conn.executescript(SCHEMA)
         # forward-compatible migrations
         cols = {r[1] for r in self.conn.execute("PRAGMA table_info(chunks)").fetchall()}
-        for col, decl in (("voice_id", "TEXT"), ("speaker", "TEXT"), ("gain_db", "REAL"), ("take", "INTEGER DEFAULT 0"), ("line", "INTEGER"), ("emotion", "TEXT")):
+        for col, decl in (("voice_id", "TEXT"), ("speaker", "TEXT"), ("gain_db", "REAL"), ("take", "INTEGER DEFAULT 0"), ("line", "INTEGER"), ("emotion", "TEXT"), ("shown", "TEXT"), ("locked", "INTEGER DEFAULT 0")):
             if col not in cols:
                 self.conn.execute(f"ALTER TABLE chunks ADD COLUMN {col} {decl}")
         vcols = {r[1] for r in self.conn.execute("PRAGMA table_info(voices)").fetchall()}
@@ -82,6 +83,17 @@ class DB:
             cur = self.conn.execute(sql, args)
             self.conn.commit()
             return cur.rowcount
+
+    @contextmanager
+    def tx(self):
+        """Several statements that all happen or none does."""
+        with self.lock:
+            try:
+                yield self.conn
+                self.conn.commit()
+            except BaseException:
+                self.conn.rollback()
+                raise
 
     def insert(self, table: str, row: dict) -> None:
         cols = ",".join(row)

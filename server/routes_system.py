@@ -73,8 +73,8 @@ def register(app: FastAPI, cfg: dict, data: Path, engine, jobs) -> None:
 
     @app.put("/api/compute")
     def compute_put(body: Compute):
-        if jobs.current:
-            raise HTTPException(409, "Яриа үүсгэж байна. Дууссаны дараа солино уу")
+        if jobs.busy() or jobs.lane.owner:
+            raise HTTPException(409, "GPU ажиллаж байна. Дууссаны дараа солино уу")
         path.write_text(body.model_dump_json(), encoding="utf-8")
         apply(body)
         jobs.notice = None
@@ -103,12 +103,16 @@ def register(app: FastAPI, cfg: dict, data: Path, engine, jobs) -> None:
 
     @app.post("/api/models/selftest")
     def selftest(num_step: int = 32):
-        if jobs.current or jobs.q.qsize():
+        if jobs.busy() or jobs.lane.owner:
             raise HTTPException(409, "Яриа үүсгэж байна. Дууссаны дараа туршина уу")
         if num_step not in (8, 16, 32):
             raise HTTPException(400)
 
         def run(t):
+            with jobs.lane.use("test", 5):
+                return measure(t)
+
+        def measure(t):
             from .jobs import SR, looks_like_speech
             cold = not engine.status().loaded
             engine.load()

@@ -29,6 +29,44 @@ def distance(a: str, b: str) -> float:
     return d[-1] / max(1, len(a))
 
 
+FLAGS = {"silent": "Яриа сонсогдсонгүй", "missing": "Үг дутуу", "repeated": "Давтсан", "doubt": "Дуудлага сэжигтэй"}
+
+
+def edits(a: list, b: list) -> tuple[int, int, int]:
+    """Smallest number of (missing, extra, changed) that turns a into b."""
+    prev = [(j, 0, j, 0) for j in range(len(b) + 1)]
+    for i, x in enumerate(a, 1):
+        cur = [(i, i, 0, 0)]
+        for j, y in enumerate(b, 1):
+            d, u, l = prev[j - 1], prev[j], cur[j - 1]
+            best = d if x == y else min((d[0] + 1, d[1], d[2], d[3] + 1), (u[0] + 1, u[1] + 1, u[2], u[3]), (l[0] + 1, l[1], l[2] + 1, l[3]))
+            cur.append(best)
+        prev = cur
+    return prev[-1][1:]
+
+
+def judge(text: str, heard: str) -> dict:
+    """What the recogniser noticed. `score` chooses between takes; the flags ask a person to listen, they are not a verdict."""
+    a, b = letters(text), letters(heard)
+    wa, wb = a.split(), b.split()
+    cer = distance(text, heard)
+    miss, extra, sub = edits(wa, wb)
+    flags = []
+    if not b or len(b) < 0.15 * len(a):
+        flags.append("silent")
+    else:
+        near = lambda x, y: x == y or distance(x, y) <= 0.34
+        if len(a) >= 12 and len(b) < 0.8 * len(a) and miss:
+            flags.append("missing")
+        twice = any(len("".join(wb[i:i + n])) > 2 and all(near(p, q) for p, q in zip(wb[i:i + n], wb[i + n:i + 2 * n])) and not any(all(near(p, q) for p, q in zip(wa[k:k + 2 * n], wb[i:i + 2 * n])) for k in range(len(wa) - 2 * n + 1))
+                    for n in (1, 2, 3, 4) for i in range(len(wb) - 2 * n + 1))
+        if twice and len(b) > 1.08 * len(a) or len(b) > 1.4 * len(a) + 4:
+            flags.append("repeated")
+        if not flags and cer > 0.2:
+            flags.append("doubt")
+    return {"score": round(cer, 4), "wer": round((miss + extra + sub) / max(1, len(wa)), 4), "heard": heard, "flags": flags}
+
+
 class Checker:
     def __init__(self):
         self._m = self._p = None
@@ -43,6 +81,10 @@ class Checker:
 
     def error(self, wav: np.ndarray, text: str, sr: int = 24000) -> float | None:
         """Share of letters heard differently; None when there is nothing to compare."""
+        r = self.report(wav, text, sr)
+        return r and r["score"]
+
+    def report(self, wav: np.ndarray, text: str, sr: int = 24000) -> dict | None:
         if len(letters(text)) < 4 or not self.available():
             return None
         import torch
@@ -57,7 +99,7 @@ class Checker:
             with torch.inference_mode():
                 heard = self._p.batch_decode(self._m(self._p(w, sampling_rate=16000, return_tensors="pt").input_values).logits.argmax(-1))[0]
             self._used = time.time()
-        return distance(text, heard)
+        return judge(text, heard) | {"asr": MODEL.split("/")[1]}
 
     def _watch(self) -> None:
         while True:

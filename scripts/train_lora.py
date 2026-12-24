@@ -71,7 +71,7 @@ def main():
     log = {"status": "loading", "step": 0, "steps": a.steps, "history": [], "started": time.time()}
     old = a.out / "progress.json"
     if a.resume and old.exists():  # keep the starting error: "improved" is measured against the untrained voice
-        log |= {k: v for k, v in json.loads(old.read_text(encoding="utf-8")).items() if k in ("val_before", "history", "step", "best", "started")}
+        log |= {k: v for k, v in json.loads(old.read_text(encoding="utf-8")).items() if k in ("val_before", "history", "step", "best", "started", "rested_s")}
 
     def report(**kw):
         log.update(kw, updated=time.time())
@@ -140,16 +140,37 @@ def main():
         m.load_state_dict(s["lora"], strict=False)
         opt.load_state_dict(s["opt"])
         start, best, log["history"] = s["step"], s["best"], json.loads(s["history"])
+        if "rng" in s:  # the same clips and masks as if it had never stopped
+            v, st, g = json.loads(s["rng"])
+            random.setstate((v, tuple(st), g))
+            torch.random.set_rng_state(s["rng_cpu"])
+            torch.cuda.set_rng_state(s["rng_gpu"])
     torch.cuda.reset_peak_memory_stats()
     first = validate()
     best = first if best is None else best
     report(status="training", step=start, clips={k: len(v) for k, v in data.items()}, layers=layers, trainable=sum(p.numel() for p in params), val_before=log.get("val_before", first), best=best)
     print(f"clips {len(data['train'])}/{len(data['val'])} layers {layers} trainable {sum(p.numel() for p in params):,} val before {first}", flush=True)
-    t0, run = time.time(), []
+    t0, run = time.time(), json.loads(s["run"]) if a.resume and start and "run" in s else []
+
+    def save(n):
+        f = a.out / "state.tmp"
+        torch.save({"lora": lora_state(m), "opt": opt.state_dict(), "step": n, "best": best, "history": json.dumps(log["history"]), "run": json.dumps(run),
+                    "rng": json.dumps(random.getstate()), "rng_cpu": torch.random.get_rng_state(), "rng_gpu": torch.cuda.get_rng_state()}, f)
+        f.replace(a.out / "state.pt")  # a crash while writing keeps the previous state
     for step in range(start, a.steps):
+        if (a.out / "PAUSE").exists() and not (a.out / "STOP").exists():  # the GPU must cool down: state on disk first, then rest
+            save(step)
+            t1 = time.time()
+            report(status="paused", step=step, paused_why=(a.out / "PAUSE").read_text(encoding="utf-8"))
+            while (a.out / "PAUSE").exists() and not (a.out / "STOP").exists():
+                time.sleep(0.5)
+            t0 += time.time() - t1  # resting is not training time
+            report(status="training", rested_s=round(log.get("rested_s", 0) + time.time() - t1))
         if (a.out / "STOP").exists():
             (a.out / "STOP").unlink()
-            report(status="stopped")
+            if step > start:
+                save(step)
+            report(status="stopped", step=step)
             break
         for g in opt.param_groups:
             g["lr"] = a.lr * lr_at(step)
@@ -180,7 +201,7 @@ def main():
             files = sorted(keep.glob("*.safetensors"))
             for f in sorted(files[:-1], key=lambda f: vals.get(int(f.stem), 9))[7:]:  # the latest and the 7 best, 40 MB each
                 f.unlink()
-            torch.save({"lora": lora_state(m), "opt": opt.state_dict(), "step": n, "best": best, "history": json.dumps(log["history"])}, a.out / "state.pt")
+            save(n)
             sec = (time.time() - t0) / (n - start)
             report(step=n, best=best, sec_per_step=round(sec, 2), peak_vram_gb=round(torch.cuda.max_memory_allocated() / 1024**3, 2), eta_s=round(sec * (a.steps - n)))
             print(log["history"][-1], f"{sec:.2f} s/step peak {log['peak_vram_gb']} GB", flush=True)

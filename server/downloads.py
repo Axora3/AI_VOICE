@@ -30,6 +30,7 @@ CATALOG: dict[str, dict] = {
                          "vocab.json", "merges.txt", "normalizer.json", "tokenizer.json", "model.safetensors"], "need": "vocab.json", "gb": 3.1, "post": ["server.asr_mn_worker", "convert"], "dirs": ["asr"], "ready": "asr/buzzasr-mongolian-int8/model.bin"},
     "assistant": {"name": "Интернэтгүй туслах (Qwen3.5-4B)", "use": "Өнгө аяс, уншлага, найруулга", "license": "Apache-2.0", "script": "fetch_llm.py", "dirs": ["llm", "llama.cpp"], "need": "llm/Qwen3.5-4B-Q4_K_M.gguf", "gb": 2.8},
     "vits": {"name": "Монгол VITS (78 яригч)", "use": "Төрөлх аялгатай хоолой, CPU дээр", "license": "Apache-2.0", "script": "fetch_vits.py", "dirs": ["vits"], "need": "vits/base/model.safetensors", "gb": 0.25},
+    "demucs": {"name": "Яриаг хөгжмөөс салгах (Demucs)", "use": "Хөгжимтэй видеоноос сургалтын яриа гаргах", "license": "MIT", "script": "fetch_demucs.py", "dirs": ["demucs"], "need": "demucs/955717e8-8726e21a.th", "gb": 0.084},
 }
 
 
@@ -192,7 +193,7 @@ def register(app, hub, jobs) -> Downloads:
     @app.delete("/api/downloads/{k}")
     def dl_delete(k: str):
         known(k)
-        if jobs.current:
+        if jobs.busy() or jobs.lane.owner:
             raise HTTPException(409, "Яриа үүсгэж байна. Дууссаны дараа устгана уу")
         hub.unload_all()
         try:

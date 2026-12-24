@@ -16,7 +16,7 @@ import time
 import zipfile
 from pathlib import Path
 
-LEFT_OUT = {"cache": "дахин үүсдэг түр файл", "logs": "лог", "uploads": "түр хуулсан файл"}
+LEFT_OUT = {"cache": "дахин үүсдэг түр файл, засварын түүхийн хэсгүүд", "logs": "лог", "uploads": "түр хуулсан файл"}
 AUDIO = {"outputs": "үүсгэсэн аудио", "exports": "экспорт"}
 DB_FILES = {"studio.db", "studio.db-wal", "studio.db-shm", "studio.db-journal"}
 MANIFEST = "backup_manifest.json"
@@ -38,7 +38,7 @@ def files_of(data: Path, audio: bool) -> tuple[list[Path], dict[str, str]]:
     out = []
     for p in sorted(data.rglob("*")):
         rel = p.relative_to(data)
-        if p.is_file() and rel.parts[0] not in skip and rel.as_posix() not in DB_FILES and p.suffix != ".part":
+        if p.is_file() and (rel.parts[0] not in skip or audio and rel.parts[:2] == ("cache", "chunks")) and rel.as_posix() not in DB_FILES and p.suffix != ".part":
             out.append(p)
     return out, {k: v for k, v in skip.items() if (data / k).is_dir() and any(x.is_file() for x in (data / k).rglob("*"))}
 
@@ -132,7 +132,7 @@ def restore(zp: Path, data: Path) -> dict:
         if data.exists():
             have = {p.relative_to(data).parts[0] for p in data.rglob("*") if p.is_file()}
             for top in sorted(have - DB_FILES):
-                if top in LEFT_OUT or (new / top).exists() and top != "training" or not (data / top).is_dir():
+                if top in ("logs", "uploads") or (new / top).exists() and top not in ("training", "cache") or not (data / top).is_dir():
                     continue
                 for p in (data / top).rglob("*"):
                     q = new / p.relative_to(data)

@@ -59,7 +59,11 @@ gdict = PronunciationDictionary(DATA / "dictionary.json")
 hub = EngineHub(engine, VitsEngine())
 jobs = JobManager(db, hub, DATA, gdict)
 
-app = FastAPI(title=CFG["app_name"], version="0.1.0",
+from server import scheduler, thermal  # noqa: E402
+monitor = jobs.monitor = thermal.Monitor(db, DATA, jobs.lane, on_note=jobs._note)
+sched = scheduler.Scheduler(db, jobs, start=False)
+
+app = FastAPI(title=CFG["app_name"], version="2.3.0",
               description="MONGOL VOICE STUDIO local API (127.0.0.1 only, no auth).")
 
 MAX_BODY = 25 * 1024 * 1024
@@ -112,21 +116,14 @@ def ffmpeg() -> str | None:
 def health():
     st = engine.status()
     return {"ok": True, "app": CFG["app_name"], "engine": ENGINE_INFO["id"], "engine_loaded": st.loaded,
-            "device": st.device, "dtype": st.dtype, "current_job": jobs.current, "notice": jobs.notice, "device_pref": engine.device_pref or "", "queue": jobs.q.qsize(),
+            "device": st.device, "dtype": st.dtype, "current_job": jobs.current, "notice": jobs.notice, "device_pref": engine.device_pref or "", "queue": jobs.q.qsize() + (1 if jobs.waiting else 0), "gpu_line": jobs.lane.state(),
             "offline": os.environ.get("HF_HUB_OFFLINE") == "1", "ffmpeg": bool(ffmpeg())}
 
 
 @app.get("/api/hardware")
 def hardware():
-    out = {"gpu": None}
-    try:
-        r = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,memory.used,utilization.gpu,temperature.gpu",
-                            "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=5)
-        if r.returncode == 0 and r.stdout.strip():
-            n, mt, mu, u, t = [x.strip() for x in r.stdout.strip().splitlines()[0].split(",")]
-            out["gpu"] = {"name": n, "vram_total_mb": int(mt), "vram_used_mb": int(mu), "util": int(u), "temp_c": int(t)}
-    except Exception:
-        pass
+    r = monitor.last
+    out = {"gpu": r and {k: r[k] for k in ("name", "vram_total_mb", "vram_used_mb", "util", "temp_c", "power_w", "fan_pct")}, "gpu_hot": monitor.guard.hot, "gpu_warn": monitor.guard.warned}
     try:
         import psutil
         vm = psutil.virtual_memory()
@@ -148,7 +145,7 @@ def engine_load():
 
 @app.post("/api/engine/unload")
 def engine_unload():
-    if jobs.current:
+    if jobs.busy() or jobs.lane.owner:
         raise HTTPException(409, "Ажил явагдаж байна")
     hub.unload_all()
     return health()
@@ -396,7 +393,7 @@ def voice_delete(vid: str):
 
 @app.post("/api/voices/clone")
 async def voice_clone(file: UploadFile = File(...), name_mn: str = "", ref_text: str = "",
-                      consent: str = "", gender: str = "", denoise: bool = False):
+                      consent: str = "", gender: str = "", denoise: bool = False, source: str = ""):
     """Zero-shot clone from a reference clip. `consent` must be 'own' or 'owner_permission'."""
     if consent not in ("own", "owner_permission"):
         raise HTTPException(400, "Хоолойн эзэмшигчийн зөвшөөрлийг баталгаажуулна уу")
@@ -434,7 +431,7 @@ async def voice_clone(file: UploadFile = File(...), name_mn: str = "", ref_text:
                          "use_cases": "[]", "categories": "[]", "engine": "omnivoice", "kind": "cloned",
                          "ref_audio": f"voices/{vid}/reference.wav", "ref_text": ref_text or None,
                          "license": "Хоолой: хэрэглэгчийн өөрийн/зөвшөөрөлтэй; Model: CC-BY-NC",
-                         "source": "user upload", "consent": consent, "commercial_use": 0,
+                         "source": "microphone" if source == "microphone" else "user upload", "consent": consent, "commercial_use": 0,
                          "verification": "unverified", "created": now()})
     # speaker embedding: warn if this reference is (nearly) the same speaker as an existing voice
     report["similar_voices"] = []
@@ -591,10 +588,15 @@ class GenIn(BaseModel):
     pace_cps: float = Field(0.0, ge=0, le=25)
     language: str = Field("mn", pattern="^(mn|en|ru|ko|ja|zh)$")
     temperature: float = Field(5.0, ge=0, le=10)
-    verify: bool = False                              # listen with the recogniser, read again when words are lost
+    verify: bool = False                              # listen with the recogniser, read a suspicious part again
+    retakes: int = Field(1, ge=0, le=2)               # at most this many extra readings of a suspicious part
     pitch: float = Field(0.0, ge=-6, le=6)            # semitones, applied to the finished audio
     lufs: float | None = Field(None, ge=-30, le=-9)   # loudness target; None keeps the peak level
     commercial: bool = False
+    reuse_from: str | None = Field(None, pattern="^[a-f0-9]{12}$")  # keep the parts that did not change since this one
+    start: str = Field("now", pattern="^(now|at|idle)$")
+    run_at: float | None = None                       # start="at": seconds since 1970
+    missed: str = Field("ask", pattern="^(ask|skip|run)$")
 
 
 @app.post("/api/generate")
@@ -605,14 +607,22 @@ def generate(body: GenIn):
     v = v[0]
     if body.commercial and not may_sell(v):
         raise HTTPException(403, "Энэ хоолойг арилжаанд ашиглах эрхгүй, эсвэл эрхийн асуулт нь нээлттэй байна. Тохиргооны «Арилжааны эрх» хэсгийг үзнэ үү.")
-    settings = body.model_dump(exclude={"text", "voice_id", "project_id", "name", "variants", "seed"})
+    settings = body.model_dump(exclude={"text", "voice_id", "project_id", "name", "variants", "seed", "reuse_from", "start", "run_at", "missed"})
     import random
-    base_seed = body.seed if body.seed is not None else random.randint(0, 2**31 - 1)
+    if body.start != "now":
+        try:
+            sched.check(body.start, body.run_at, body.missed)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+    old = db.q("SELECT seed FROM generations WHERE id=? AND voice_id=?", (body.reuse_from, body.voice_id)) if body.reuse_from else None
+    base_seed = body.seed if body.seed is not None else old[0]["seed"] if old and old[0]["seed"] is not None else random.randint(0, 2**31 - 1)
     ids, first = [], None
     for i in range(body.variants):
         gid = jobs.create(text=body.text, voice=v, settings=settings, project_id=body.project_id,
                           name=(body.name or None) and (body.name + (f" #{i+1}" if body.variants > 1 else "")),
-                          variant_of=first, seed=base_seed + i * 1000)
+                          variant_of=first, seed=base_seed + i * 1000, start=body.start == "now")
+        if body.start != "now":
+            sched.add(gid, body.start, body.run_at, body.missed)
         first = first or gid
         ids.append(gid)
     return {"ids": ids}
@@ -632,9 +642,11 @@ def job(gid: str):
         raise HTTPException(404)
     g = _gen_out(g[0])
     g["elapsed_s"] = round(time.time() - jobs.started, 1) if jobs.current == gid and jobs.started else None
-    g["chunks"] = db.q("SELECT idx,text,status,duration_s,error,pause_after_ms,speaker,voice_id,take,instruct,emotion,line FROM chunks "
+    g["chunks"] = db.q("SELECT idx,text,COALESCE(shown,text) AS shown,COALESCE(locked,0) AS locked,status,duration_s,error,pause_after_ms,speaker,voice_id,take,instruct,emotion,line FROM chunks "
                        "WHERE generation_id=? ORDER BY idx", (gid,))
     speakers = sorted({c["speaker"] for c in g["chunks"] if c["speaker"]})
+    g["left"] = jobs.left(gid)
+    g["stats"] = jobs.eta.stats(gid)
     g["tracks"] = [{"speaker": sp, "url": f"/api/history/{gid}/tracks/{i}"} for i, sp in enumerate(speakers)
                    if (DATA / "outputs" / f"{gid}_track{i}.wav").exists()]
     return g
@@ -668,6 +680,7 @@ class DialogueIn(BaseModel):
     volume_db: float = Field(0.0, ge=-20, le=6)
     lufs: float | None = Field(None, ge=-30, le=-9)
     verify: bool = False
+    retakes: int = Field(1, ge=0, le=2)
     scenes: bool = False                              # lines are scenes of one narration (TOON ARCHIVE)
     commercial: bool = False
 
@@ -687,7 +700,7 @@ def dialogue(body: DialogueIn):
     try:
         gid = jobs.create_dialogue(lines=[l.model_dump() for l in body.lines],
                                    speakers={k: v.model_dump() for k, v in body.speakers.items()},
-                                   settings=body.model_dump(include={"num_step", "guidance_scale", "sentence_pause_ms", "volume_db", "lufs", "scenes", "verify"}),
+                                   settings=body.model_dump(include={"num_step", "guidance_scale", "sentence_pause_ms", "volume_db", "lufs", "scenes", "verify", "retakes"}),
                                    project_id=body.project_id, name=body.name, seed=seed)
     except ValueError as e:
         raise HTTPException(400, str(e))
@@ -720,14 +733,13 @@ def job_retry(gid: str, body: RetryIn | None = None):
     body = body or RetryIn()
     if not db.q("SELECT id FROM generations WHERE id=?", (gid,)):
         raise HTTPException(404)
-    jobs.enqueue(gid, only_failed=not body.all, chunk_idx=body.chunks)
-    return {"ok": True}
+    return {"ok": True, "parts": jobs.enqueue(gid, only_failed=not body.all, chunk_idx=body.chunks)}
 
 
 # ================================================================ history
 @app.get("/api/history")
 def history(q: str = "", project_id: str = "", status: str = "", limit: int = 200):
-    sql, args = "SELECT * FROM generations WHERE status!='draft'", []
+    sql, args = "SELECT * FROM generations WHERE status!='draft' AND settings NOT LIKE '%\"hidden\": true%'", []
     if q:
         sql += " AND (name LIKE ? OR original_text LIKE ?)"
         args += [f"%{q}%", f"%{q}%"]
@@ -819,7 +831,7 @@ def history_delete(body: BulkDelete):
     n = 0
     for gid in body.ids[:500]:
         g = db.q("SELECT output_path FROM generations WHERE id=?", (gid,))
-        if not g or gid == jobs.current:
+        if not g or gid in (jobs.current, jobs.waiting):
             continue
         if g[0]["output_path"]:
             p = inside(DATA, g[0]["output_path"])
@@ -829,6 +841,8 @@ def history_delete(body: BulkDelete):
         if re.fullmatch(r"[a-f0-9]{12}", gid):
             for tr in (DATA / "outputs").glob(f"{gid}_track*.wav"):
                 tr.unlink(missing_ok=True)
+        for t in ("chunk_takes", "chunk_checks", "gen_revisions", "gen_heads", "gen_stats", "gen_votes", "schedule"):
+            db.x(f"DELETE FROM {t} WHERE gen_id=?", (gid,))
         db.x("DELETE FROM chunks WHERE generation_id=?", (gid,))
         n += db.x("DELETE FROM generations WHERE id=?", (gid,))
     return {"deleted": n}
@@ -848,7 +862,7 @@ def subtitles(gid: str, fmt: str = "srt"):
             t += d + (c["pause_after_ms"] or 0) / 1000
             continue
         # engine nonverbal tokens ([sigh], [laughter]…) are sound events, not subtitle text
-        text = re.sub(r"\s*\[[a-z]+(?:-[a-z]+)?\]\s*", " ", c["text"]).strip()
+        text = re.sub(r"\s*\[[a-z]+(?:-[a-z]+)?\]\s*", " ", c["shown"]).strip()  # what the user wrote, not how it is said
         cues.append({"start": round(t, 3), "end": round(t + d, 3), "text": text})
         t += d + (c["pause_after_ms"] or 0) / 1000
     if fmt == "json":
@@ -919,7 +933,7 @@ def export_bundle(gid: str, commercial: bool = False):
                 e = t + float(c["duration_s"] or 0)
                 a, _, txt, sp = at.get(c["line"], (t, e, [], c["speaker"]))
                 if not (c["instruct"] or "").startswith("sfx:"):
-                    txt = txt + [re.sub(r"\s*\[[a-z]+(?:-[a-z]+)?\]\s*", " ", c["text"]).strip()]
+                    txt = txt + [re.sub(r"\s*\[[a-z]+(?:-[a-z]+)?\]\s*", " ", c["shown"]).strip()]
                 at[c["line"]] = (a, e, txt, sp)
                 t = e + (c["pause_after_ms"] or 0) / 1000
             z2 = {f"scenes/scene_{int(k or 0) + 1:03d}.wav": v for k, v in sorted(at.items(), key=lambda kv: kv[1][0])}
@@ -1181,7 +1195,9 @@ class QueueIn(BaseModel):
 @app.get("/api/queue")
 def queue_status():
     rows = db.q("SELECT id,name,status,progress,duration_s,created FROM generations WHERE status IN ('queued','running','paused','failed') ORDER BY created")
-    return {"paused": jobs.paused, "current": jobs.current, "jobs": rows}
+    for r in rows:
+        r["left"] = jobs.left(r["id"]) if r["status"] in ("queued", "running", "paused") else None
+    return {"paused": jobs.paused, "current": jobs.current or jobs.waiting, "jobs": rows, "line": jobs.lane.state(), "schedule": sched.rows(), "zone": scheduler.zone()}
 
 
 @app.post("/api/queue")
@@ -1197,6 +1213,9 @@ class BatchIn(BaseModel):
     speed: float = Field(0.9, ge=0.6, le=1.5)
     num_step: int = Field(32, ge=8, le=48)
     pace_cps: float = Field(0.0, ge=0, le=25)
+    start: str = Field("now", pattern="^(now|at|idle)$")
+    run_at: float | None = None
+    missed: str = Field("ask", pattern="^(ask|skip|run)$")
 
 
 @app.post("/api/batch")
@@ -1204,7 +1223,12 @@ def batch(b: BatchIn):
     v = db.q("SELECT * FROM voices WHERE id=?", (b.voice_id,))
     if not v:
         raise HTTPException(404, "Хоолой олдсонгүй")
-    existing = {(r["name"], r["original_text"]) for r in db.q("SELECT name, original_text FROM generations WHERE status IN ('queued','running','paused')")}
+    if b.start != "now":
+        try:
+            sched.check(b.start, b.run_at, b.missed)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+    existing = {(r["name"], r["original_text"]) for r in db.q("SELECT name, original_text FROM generations WHERE status IN ('queued','running','paused','scheduled')")}
     ids, skipped = [], 0
     for it in b.items:
         text, name = str(it.get("text", "")).strip(), str(it.get("name", ""))[:120] or None
@@ -1215,7 +1239,9 @@ def batch(b: BatchIn):
             continue
         existing.add((name, text))
         ids.append(jobs.create(text=text, voice=v[0], settings={"speed": b.speed, "num_step": b.num_step, "pace_cps": b.pace_cps},
-                               project_id=b.project_id, name=name))
+                               project_id=b.project_id, name=name, start=b.start == "now"))
+        if b.start != "now":
+            sched.add(ids[-1], b.start, b.run_at, b.missed)
     return {"ids": ids, "skipped_duplicates": skipped}
 
 
@@ -1380,16 +1406,45 @@ def lab_summary(set: str = "eval20"):
 from server import routes_dub, routes_projects, routes_subs, routes_system, routes_train  # noqa: E402
 
 routes_subs.register(app, db, DATA, safe_filename)
-from server import training  # noqa: E402
-training.register(app, db, DATA, hub, jobs, routes_train.register(app, DATA, ffmpeg))
+from server import separate_worker, training  # noqa: E402
+
+
+def take_voice_out(wav: Path) -> None:
+    """Replaces the working copy with the voice alone. The user's own file is not touched."""
+    if not separate_worker.installed():
+        raise RuntimeError("Яриа салгах загвар суугаагүй байна. «Загварын удирдлага» хуудаснаас 84 MB татаж суулгана уу")
+    out = wav.with_name("_source_voice.wav")
+    r = subprocess.run([sys.executable, "-m", "server.separate_worker", str(wav), str(out)], cwd=str(ROOT), capture_output=True, timeout=6 * 3600)
+    if r.returncode:
+        raise RuntimeError("Яриаг салгаж чадсангүй: " + r.stderr.decode("utf-8", "replace").strip()[-200:])
+    out.replace(wav)
+
+
+usable = routes_train.register(app, db, DATA, ffmpeg, take_voice_out, lambda: jobs.lane.use("asr"))
+training.register(app, db, DATA, hub, jobs, usable)
 routes_system.register(app, CFG, DATA, engine, jobs)
 from server import assistant  # noqa: E402
 assistant.register(app, hub, jobs)
-from server import downloads, routes_v22  # noqa: E402
+from server import downloads, routes_v22, routes_v23  # noqa: E402
 _rights_ok = routes_v22.register(app, db, DATA, hub, jobs, inside, ffmpeg, safe_filename, _new_audio_generation, new_id, ROOT)
 downloads.register(app, hub, jobs)
 routes_projects.register(app, db, DATA, inside, safe_filename)
 routes_dub.register(app, db, jobs, DATA, ffmpeg, safe_filename)
+thermal.register(app, monitor)
+scheduler.register(app, sched)
+
+
+def _estimate_settings(s: dict) -> dict:
+    """The settings an estimate may use, checked like those of a real job."""
+    names = set(GenIn.model_fields) - {"text", "voice_id"}
+    try:
+        g = GenIn(text="x", voice_id="x", **{k: v for k, v in s.items() if k in names and v not in ("", None)})
+    except ValueError:
+        raise HTTPException(400, "Тохиргооны утга буруу байна")
+    return g.model_dump(exclude={"text", "voice_id"})
+
+
+routes_v23.register(app, db, DATA, hub, jobs, inside, _dict_for, may_sell, _estimate_settings)
 
 
 # ================================================================ static frontend
@@ -1410,6 +1465,8 @@ def main():
     seed_voices(db, DATA, ROOT)
     seed_donated(db, DATA, ROOT)
     seed_vits(db, DATA, ROOT)
+    import threading
+    threading.Thread(target=sched._run, daemon=True, name="mvs-scheduler").start()
     host = "127.0.0.1"  # never expose: no authentication
     from server.netloop import serve
     serve(app, host, int(CFG["port"]))

@@ -26,6 +26,24 @@ def run_align(items: list[dict]) -> list:
     return json.loads(r.stdout.decode("utf-8").strip().splitlines()[-1])
 
 
+def written(words: list[dict], text: str) -> list[dict]:
+    """Measured times of the spoken words, shown the way the user wrote them: "2026" instead of its five spoken words."""
+    from mn_layer.origins import origins
+    o = origins(re.sub(r"\[[a-z]+(?:-[a-z]+)?\]", " ", text), " ".join(w["w"] for w in words))
+    if len(o) != len(words):
+        return words
+    out: list[dict] = []
+    for w, x in zip(words, o):
+        if x or not out:
+            out.append(w | {"w": x or w["w"]})
+        else:  # goes on saying the word before
+            last = out[-1]
+            last["s"] = last["s"] if last["s"] is not None else w["s"]
+            last["e"] = w["e"] if w["e"] is not None else last["e"]
+            last["p"] = min((p for p in (last["p"], w["p"]) if p is not None), default=None)
+    return out
+
+
 def build_cues(words: list[dict], max_chars: int = 42, max_s: float = 6.0, gap_s: float = 0.6) -> list[dict]:
     """Group timed words into subtitle lines: break on sentence end, long pause, length or duration."""
     cues: list[dict] = []
@@ -102,6 +120,7 @@ def register(app: FastAPI, db, data: Path, safe_filename) -> None:
                 if isinstance(r, dict):
                     failed += 1
                 else:
+                    r = written(r, c["shown"]) if c.get("shown") else r
                     words += [{**w, "s": None if w["s"] is None else round(w["s"] + t, 3), "e": None if w["e"] is None else round(w["e"] + t, 3),
                                "speaker": c["speaker"]} for w in r]
                 t += float(c["duration_s"] or 0) + (c["pause_after_ms"] or 0) / 1000

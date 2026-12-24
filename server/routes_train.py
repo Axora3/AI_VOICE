@@ -1,40 +1,35 @@
-"""Voice Training: 300-sentence recorder, per-clip quality checks, dataset export, honest LoRA readiness.
+"""Voice Training: the recorder's web routes, per-clip quality checks, dataset export, honest LoRA readiness. The records themselves: server/recorder.py.
 
-Recordings stay in data/training/<session>/wavs (48 kHz mono WAV). Nothing is uploaded anywhere.
+Recordings stay in data/training/<profile>/takes (48 kHz mono WAV). Nothing is uploaded anywhere.
 """
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import io
 import json
-import threading
 import random
 import re
+import threading
 import time
-import wave
 import zipfile
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
-SENT_FILE = Path(__file__).with_name("training_sentences_mn.txt")
+from . import sentences as S
+from .recorder import MIN_CLIPS, PRESETS, SESSIONS, PlanError, Recorder, wav_ok
 
 
 def sentences() -> list[dict]:
-    out, cat = [], ""
-    for line in SENT_FILE.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line.startswith("#"):
-            cat = line[1:].strip()
-        elif line:
-            out.append({"idx": len(out), "category": cat, "text": line})
-    return out
+    return S.bank()
 
 
 def split_of(ids: list[int], seed: int = 13) -> dict[int, str]:
-    """90/5/5 split, deterministic, no overlap. (The 20 eval sentences are separate and never recorded here.)"""
+    """90/5/5 split of an exported dataset, deterministic, no overlap. Training here uses recorder.split, which stays the same when the collection grows."""
     ids = sorted(ids)
     random.Random(seed).shuffle(ids)
     n = max(1, round(len(ids) * 0.05)) if len(ids) >= 20 else 0
@@ -82,91 +77,214 @@ class ImportEdit(BaseModel):
     use: bool = False
 
 
-def register(app: FastAPI, data: Path, ffmpeg=lambda: "ffmpeg"):
+class PlanIn(BaseModel):
+    total: int | float | str | None = None
+    session: int | float | str | None = None
+    daily: int | float | str | None = None
+    mix: str | None = Field(None, max_length=20)
+    auto_next: bool | None = None
+    auto_approve: bool | None = None
+    countdown: int | None = None
+
+
+class NameIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+
+
+class TextIn(BaseModel):
+    text: str = Field(min_length=1, max_length=600)
+
+
+class AddIn(BaseModel):
+    texts: list[str] = Field(min_length=1, max_length=5000)
+
+
+def register(app: FastAPI, db, data: Path, ffmpeg=lambda: "ffmpeg", demucs=None, gpu=contextlib.nullcontext):
     from .audio_check import inspect, same_recording
-    sents = sentences()
-    base = data / "training" / "default"
-    (base / "wavs").mkdir(parents=True, exist_ok=True)
-    state_p = base / "state.json"
+    rec = Recorder(db, data)
+    q = (judge, inspect, same_recording)
+    PID = "^(default|p[0-9a-f]{10})$"
 
-    def state() -> dict:
-        return json.loads(state_p.read_text(encoding="utf-8")) if state_p.exists() else {"clips": {}, "skipped": [], "consent": False}
+    def guard(fn):
+        try:
+            return fn()
+        except KeyError:
+            raise HTTPException(404, "Олдсонгүй")
+        except PlanError as e:
+            raise HTTPException(409, str(e))
 
-    def save(s: dict) -> None:
-        tmp = state_p.with_suffix(".tmp")
-        tmp.write_text(json.dumps(s, ensure_ascii=False, indent=1), encoding="utf-8")
-        tmp.replace(state_p)
+    def prof(pid: str) -> str:
+        if not re.fullmatch(PID, pid) or not rec.profile(pid, False):
+            raise HTTPException(404, "Профайл олдсонгүй")
+        return pid
 
-    def one(idx: int) -> dict:
-        if not 0 <= idx < len(sents):
+    def out(t: dict) -> dict:
+        return {k: v for k, v in t.items() if k not in ("path", "sha256", "bytes")} | {"metrics": {k: v for k, v in t["metrics"].items() if k != "fp"}, "url": f"/api/train/takes/{t['id']}/audio"}
+
+    # ---------------------------------------------------------------- profiles and plan
+    @app.get("/api/train/profiles")
+    def profiles():
+        return rec.profiles()
+
+    @app.post("/api/train/profiles")
+    def profile_add(b: NameIn):
+        return guard(lambda: rec.create(b.name))
+
+    @app.patch("/api/train/profiles/{pid}")
+    def profile_name(pid: str, b: NameIn):
+        db.update("rec_profiles", {"id": prof(pid)}, {"name": S.clean(b.name)[:80]})
+        return rec.profile(pid)
+
+    @app.get("/api/train/plan")
+    def plan_get(profile: str = "default"):
+        p = rec.profile(prof(profile))
+        return {"profile": p, "plan": p["plan"], "status": rec.status(profile), "presets": PRESETS, "sessions": SESSIONS, "kinds": S.KINDS, "statuses": S.STATUS_MN}
+
+    @app.post("/api/train/plan/preview")
+    def plan_preview(b: PlanIn, profile: str = "default"):
+        return guard(lambda: rec.preview(prof(profile), b.model_dump()))
+
+    @app.put("/api/train/plan")
+    def plan_put(b: PlanIn, profile: str = "default"):
+        guard(lambda: rec.set_plan(prof(profile), b.model_dump()))
+        return plan_get(profile)
+
+    @app.get("/api/train/items")
+    def items(profile: str = "default", all: bool = False):
+        """The sentences the plan asks for (or the whole list) with every take of each."""
+        pid = prof(profile)
+        ok, takes = rec.approved(pid), {}
+        for t in rec.takes(pid):
+            takes.setdefault(t["sid"], []).append(out(t))
+        rows = rec.items(pid, True)
+        if not all:
+            w = {x["sid"] for x in rec.window(pid)["queue"]}
+            rows = [x for x in rows if x["sid"] in ok or x["sid"] in w or x["sid"] in takes and not x["retired"]]
+        return [{k: x[k] for k in ("sid", "text", "kind", "source")} | {"skipped": bool(x["skipped"]), "retired": bool(x["retired"]), "takes": takes.get(x["sid"], []), "approved": x["sid"] in ok} for x in rows]
+
+    @app.post("/api/train/import-sentences/preview")
+    async def import_preview(request: Request, profile: str = "default", fmt: str = "txt"):
+        raw = await request.body()
+        if len(raw) > 2_000_000:
+            raise HTTPException(413, "2 MB хүртэл файл")
+        text, note = S.decode(raw)
+        rows = rec.import_check(prof(profile), S.rows_of(text, "csv" if fmt == "csv" else "txt")[:5001])
+        return {"note": note, "rows": rows[:5000], "ok": sum(r["ok"] for r in rows)}
+
+    @app.post("/api/train/items")
+    def items_add(b: AddIn, profile: str = "default"):
+        return guard(lambda: rec.add(prof(profile), b.texts))
+
+    @app.put("/api/train/items/{sid}")
+    def item_edit(sid: str, b: TextIn, profile: str = "default"):
+        return guard(lambda: rec.edit(prof(profile), sid, b.text))
+
+    @app.delete("/api/train/items/{sid}")
+    def item_remove(sid: str, profile: str = "default"):
+        guard(lambda: rec.remove(prof(profile), sid))
+        return {"ok": True}
+
+    @app.post("/api/train/items/{sid}/skip")
+    def item_skip(sid: str, profile: str = "default", on: bool = True):
+        guard(lambda: rec.skip(prof(profile), sid, on))
+        return rec.status(profile)
+
+    @app.post("/api/train/session")
+    def session(profile: str = "default"):
+        rec.session_start(prof(profile))
+        return rec.status(profile)
+
+    # ---------------------------------------------------------------- takes
+    @app.put("/api/train/takes/{tid}")
+    async def take_put(tid: str, sid: str, request: Request, profile: str = "default", text: str = ""):
+        prof(profile)
+        if not re.fullmatch(r"[0-9a-f-]{12,40}", tid):
+            raise HTTPException(400, "Буруу дугаар")
+        if not rec.profile(profile)["consent"]:
+            raise HTTPException(403, "Эхлээд энэ нь таны өөрийн хоолой гэдгийг баталгаажуулна уу")
+        raw = await request.body()
+        if not wav_ok(raw):
+            raise HTTPException(400, "Бичлэг бүтэн ирсэнгүй. 16-bit mono WAV хэрэгтэй, дахин уншина уу")
+        t = await run_in_threadpool(guard, lambda: rec.save(profile, sid, raw, text, tid, *q))
+        return out(t) | {"status": rec.status(profile)}
+
+    @app.post("/api/train/takes/{tid}/decide")
+    def take_decide(tid: str, good: bool):
+        t = guard(lambda: rec.decide(tid, good))
+        return out(t) | {"status": rec.status(t["profile_id"])}
+
+    @app.get("/api/train/takes/{tid}/audio")
+    def take_audio(tid: str):
+        p = guard(lambda: rec.path(tid))
+        if not p.exists():
+            raise HTTPException(404, "Файл алга")
+        return FileResponse(p, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/train/health")
+    def health(profile: str = "default", deep: bool = False):
+        return rec.health(prof(profile), deep)
+
+    @app.post("/api/train/health/recover")
+    def recover(profile: str = "default"):
+        return {"recovered": rec.recover(prof(profile), *q)}
+
+    @app.get("/api/train/selection")
+    def selection(profile: str = "default", count: int | None = None):
+        r = rec.selection(prof(profile), count)
+        return r | {"clips": [{k: v for k, v in c.items() if k not in ("path", "sha256")} for c in r["clips"]]}
+
+    # ---------------------------------------------------------------- the numbered routes of V2.2 (default profile)
+    def one(idx: int) -> str:
+        if not 0 <= idx < 300:
             raise HTTPException(404)
-        return sents[idx]
+        return f"b{idx:04d}"
+
+    def shown(pid: str = "default") -> dict[str, dict]:
+        """sid -> the latest take, as V2.2 kept only one."""
+        return {t["sid"]: t for t in rec.takes(pid) if not t["broken"]}
+
+    def old_clip(t: dict) -> dict:
+        ok = t["ok"] and t["approved_by"] not in ("asr", "rejected")
+        return {"ok": ok, "notes": t["notes"] + (["Бичвэрээс өөр сонсогдож байна. Дахин уншина уу"] if t["approved_by"] == "asr" else []), "duration_s": t["duration_s"], "at": t["created"],
+                **{k: v for k, v in t["metrics"].items() if k != "fp"}} | ({"read_error": t["read_error"], "heard": t["heard"]} if t["read_error"] is not None else {})
 
     @app.get("/api/train/state")
     def train_state():
-        s = state()
-        good = [c for c in s["clips"].values() if c["ok"]]
-        s["clips"] = {k: {a: b for a, b in v.items() if a != "fp"} for k, v in s["clips"].items()}
-        return {"sentences": sents, **s, "recorded": len(s["clips"]), "usable": len(good),
-                "usable_minutes": round(sum(c["duration_s"] for c in good) / 60, 1)}
+        cl = {str(int(s[1:])): old_clip(t) for s, t in shown().items() if s[0] == "b"}
+        good = [c for c in cl.values() if c["ok"]]
+        return {"sentences": S.bank(), "clips": cl, "skipped": [int(x["sid"][1:]) for x in rec.items("default") if x["skipped"] and x["sid"][0] == "b"], "consent": rec.profile("default")["consent"],
+                "recorded": len(cl), "usable": len(good), "usable_minutes": round(sum(c["duration_s"] for c in good) / 60, 1)}
 
     @app.post("/api/train/consent")
-    def train_consent():
-        s = state()
-        s.update(consent=True, consent_at=time.time())
-        save(s)
+    def train_consent(profile: str = "default"):
+        rec.consent(prof(profile))
         return {"ok": True}
 
     @app.put("/api/train/clips/{idx}")
     async def clip_put(idx: int, request: Request):
-        it, s = one(idx), state()
-        if not s["consent"]:
-            raise HTTPException(403, "Эхлээд энэ нь таны өөрийн хоолой гэдгийг баталгаажуулна уу")
-        raw = await request.body()
-        try:
-            with wave.open(io.BytesIO(raw)) as w:
-                if w.getnchannels() != 1 or w.getsampwidth() != 2 or not 16000 <= w.getframerate() <= 96000 or w.getnframes() < 1:
-                    raise ValueError
-        except Exception:
-            raise HTTPException(400, "16-bit mono WAV бичлэг хэрэгтэй")
-        p = base / "wavs" / f"{idx:04d}.wav"
-        tmp = p.with_suffix(".tmp")
-        tmp.write_bytes(raw)
-        tmp.replace(p)
-        rep = inspect(p)
-        ok, notes = judge(rep, it["text"])
-        twin = next((int(k) + 1 for k, v in s["clips"].items() if int(k) != idx and v.get("fp") and same_recording(v["fp"], rep["fingerprint"])), None)
-        if twin:
-            ok, notes = False, [f"{twin}-р өгүүлбэрийн бичлэгтэй яг ижил байна", *notes]
-        s["clips"][str(idx)] = {"ok": ok, "notes": notes, "duration_s": rep["duration_s"], "snr_db": rep["snr_estimate_db"],
-                                "peak": rep["peak"], "sample_rate": rep["sample_rate"], "speech_s": rep["speech_s"], "fp": rep["fingerprint"], "at": time.time()}
-        s["skipped"] = [i for i in s["skipped"] if i != idx]
-        save(s)
-        return {k: v for k, v in s["clips"][str(idx)].items() if k != "fp"}
+        r = await take_put(f"{time.time_ns():016x}", one(idx), request, "default", "")
+        if r["ok"] and not r["approved_at"]:
+            rec.decide(r["id"], True)
+        return old_clip(next(t for t in rec.takes("default", one(idx)) if t["id"] == r["id"]))
 
     @app.get("/api/train/clips/{idx}")
     def clip_get(idx: int):
-        one(idx)
-        p = base / "wavs" / f"{idx:04d}.wav"
-        if not p.exists():
+        t = shown().get(one(idx))
+        if not t:
             raise HTTPException(404)
-        return FileResponse(p, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+        return take_audio(t["id"])
 
     @app.post("/api/train/skip/{idx}")
     def clip_skip(idx: int):
-        one(idx)
-        s = state()
-        s["skipped"] = sorted({*s["skipped"], idx})
-        save(s)
+        rec.skip("default", one(idx))
         return {"ok": True}
 
     checking = threading.Lock()
 
     @app.post("/api/train/check")
-    def train_check():
-        """Compare new clips with their sentence by Mongolian speech recognition (CPU, one pass at a time)."""
-        s = state()
-        todo = [int(k) for k, v in s["clips"].items() if v["ok"] and v.get("read_error") is None][:40]
+    def train_check(profile: str = "default"):
+        """Compare chosen clips with their sentence by Mongolian speech recognition (CPU, one pass at a time). A mismatch waits for the user's ear."""
+        todo = [t for t in rec.approved(prof(profile)).values() if t["read_error"] is None][:40]
         if not todo:
             return {"checked": 0, "suspicious": 0, "left": 0}
         if not checking.acquire(blocking=False):
@@ -174,31 +292,37 @@ def register(app: FastAPI, data: Path, ffmpeg=lambda: "ffmpeg"):
         try:
             from mn_layer.normalize import normalize
             from server.routes_subs import run_align
-            res = run_align([{"audio": str(base / "wavs" / f"{i:04d}.wav"), "text": "", "transcribe": True} for i in todo])
-            s, bad = state(), 0
-            for i, r in zip(todo, res):
-                c = s["clips"].get(str(i))
-                if not c or "heard" not in r:
-                    continue
-                e = read_error(normalize(sents[i]["text"]).text, r["heard"])
-                c.update(read_error=round(e, 3), heard=r["heard"])
-                if e > READ_ERROR_MAX:
-                    bad += 1
-                    c["ok"] = False
-                    c["notes"] = [*c["notes"], "Бичвэрээс өөр сонсогдож байна. Дахин уншина уу"]
-            save(s)
+            res, bad = run_align([{"audio": str(rec.path(t["id"])), "text": "", "transcribe": True} for t in todo]), 0
+            for t, r in zip(todo, res):
+                if "heard" in r:
+                    bad += rec.heard(t["id"], read_error(normalize(t["text"]).text, r["heard"]), r["heard"], READ_ERROR_MAX)
         finally:
             checking.release()
-        left = sum(v["ok"] and v.get("read_error") is None for v in s["clips"].values())
-        return {"checked": len(todo), "suspicious": bad, "left": left}
+        left = sum(t["read_error"] is None for t in rec.approved(profile).values())
+        return {"checked": len(todo), "suspicious": bad, "left": left if any("heard" in r for r in res) else 0}
+
+    # ---------------------------------------------------------------- the user's own audio and video
+    def imports(pid: str) -> dict:
+        d = rec.dir(pid)
+        for f, get in ((d / "imports.json", lambda j: j), (d / "state.json", lambda j: j.get("imports", {}))):  # state.json: V2.2
+            if f.exists():
+                return get(json.loads(f.read_text(encoding="utf-8")))
+        return {}
+
+    def save_imports(pid: str, s: dict) -> None:
+        p = rec.dir(pid) / "imports.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text(json.dumps(s, ensure_ascii=False, indent=1), encoding="utf-8")
+        tmp.replace(p)
 
     importing: dict = {}
 
     @app.post("/api/train/import")
-    async def train_import(request: Request, filename: str):
+    async def train_import(request: Request, filename: str, profile: str = "default", separate: bool = False):
         """The user's own audio or video: cut at pauses into 3-12 s clips with a draft text. Nothing is used until the user has checked the text."""
-        s = state()
-        if not s["consent"]:
+        base = rec.dir(prof(profile))
+        if not rec.profile(profile)["consent"]:
             raise HTTPException(403, "Эхлээд энэ нь таны өөрийн хоолой гэдгийг баталгаажуулна уу")
         ext = Path(filename).suffix.lower()
         if ext not in (".wav", ".mp3", ".flac", ".m4a", ".ogg", ".webm", ".mp4", ".mkv", ".mov"):
@@ -206,7 +330,7 @@ def register(app: FastAPI, data: Path, ffmpeg=lambda: "ffmpeg"):
         if importing.get("status") == "running":
             raise HTTPException(409, "Өөр файл боловсруулж байна")
         d = base / "imports"
-        d.mkdir(exist_ok=True)
+        d.mkdir(parents=True, exist_ok=True)
         src, size = d / f"_source{ext}", 0
         with open(src, "wb") as f:
             async for part in request.stream():
@@ -215,7 +339,7 @@ def register(app: FastAPI, data: Path, ffmpeg=lambda: "ffmpeg"):
                     raise HTTPException(413, "Файл хэт том (4 GB-аас их)")
                 f.write(part)
         importing.clear()
-        importing.update(status="running", clips=0)
+        importing.update(status="running", clips=0, profile=profile, stage="")
 
         def work():
             try:
@@ -230,6 +354,10 @@ def register(app: FastAPI, data: Path, ffmpeg=lambda: "ffmpeg"):
                 r = subprocess.run([ffmpeg(), "-nostdin", "-y", "-i", str(src), "-vn", "-ac", "1", "-ar", "48000", str(wav)], capture_output=True, timeout=3600)
                 if r.returncode:
                     raise RuntimeError("Файлыг уншиж чадсангүй")
+                if separate:
+                    importing["stage"] = "Яриаг хөгжмөөс салгаж байна…"
+                    demucs(wav)
+                    importing["stage"] = ""
                 y, sr = sf.read(str(wav), dtype="float32")
                 sp = speech_spans(y, sr, min_silence_duration_ms=350, speech_pad_ms=120)
                 if sp is None:
@@ -248,15 +376,16 @@ def register(app: FastAPI, data: Path, ffmpeg=lambda: "ffmpeg"):
                     ids.append(i)
                 texts = [""] * len(ids)
                 if asr_mn_worker.installed() and ids:
-                    q = subprocess.run([sys.executable, "-m", "server.asr_mn_worker"], cwd=str(Path(__file__).resolve().parents[1]), input=json.dumps({"files": [str(d / f"{i}.wav") for i in ids]}).encode(), capture_output=True, timeout=6 * 3600)
+                    with gpu():  # recognition uses the GPU when it can, so it waits its turn
+                        q = subprocess.run([sys.executable, "-m", "server.asr_mn_worker"], cwd=str(Path(__file__).resolve().parents[1]), input=json.dumps({"files": [str(d / f"{i}.wav") for i in ids]}).encode(), capture_output=True, timeout=6 * 3600)
                     if q.returncode == 0:
                         texts = [" ".join(p["text"] for p in x) for x in json.loads(q.stdout.decode("utf-8").strip().splitlines()[-1])]
-                st = state()
+                st = imports(profile)
                 for i, t in zip(ids, texts):
                     rep = inspect(d / f"{i}.wav")
                     ok, notes = judge(rep, t or "x" * int(rep["duration_s"] * 12))
-                    st.setdefault("imports", {})[i] = {"text": t, "use": False, "ok": ok, "notes": notes, "duration_s": rep["duration_s"], "source": Path(filename).name[:80]}
-                save(st)
+                    st[i] = {"text": t, "use": False, "ok": ok, "notes": notes, "duration_s": rep["duration_s"], "source": Path(filename).name[:80]}
+                save_imports(profile, st)
                 importing.update(status="done", clips=len(ids))
             except Exception as e:
                 importing.update(status="failed", error=str(e)[:300])
@@ -267,57 +396,55 @@ def register(app: FastAPI, data: Path, ffmpeg=lambda: "ffmpeg"):
         return {"ok": True}
 
     @app.get("/api/train/import")
-    def import_state():
-        return {**importing, "items": [{"id": k, **v} for k, v in sorted(state().get("imports", {}).items())]}
+    def import_state(profile: str = "default"):
+        return {**(importing if importing.get("profile") == prof(profile) else {}), "items": [{"id": k, **v} for k, v in sorted(imports(profile).items())]}
 
     @app.put("/api/train/import/{iid}")
-    def import_put(iid: str, b: ImportEdit):
-        s = state()
-        if iid not in s.get("imports", {}):
+    def import_put(iid: str, b: ImportEdit, profile: str = "default"):
+        s = imports(prof(profile))
+        if iid not in s:
             raise HTTPException(404)
         if b.use and not b.text.strip():
             raise HTTPException(400, "Бичвэргүй бичлэгийг ашиглах боломжгүй")
-        s["imports"][iid].update(text=b.text.strip(), use=b.use)
-        save(s)
+        s[iid].update(text=b.text.strip(), use=b.use)
+        save_imports(profile, s)
         return {"ok": True}
 
     @app.delete("/api/train/import/{iid}")
-    def import_delete(iid: str):
-        s = state()
-        if not s.get("imports", {}).pop(iid, None):
+    def import_delete(iid: str, profile: str = "default"):
+        s = imports(prof(profile))
+        if not s.pop(iid, None):
             raise HTTPException(404)
-        (base / "imports" / f"{iid}.wav").unlink(missing_ok=True)
-        save(s)
+        (rec.dir(profile) / "imports" / f"{iid}.wav").unlink(missing_ok=True)
+        save_imports(profile, s)
         return {"ok": True}
 
     @app.get("/api/train/import/{iid}/audio")
-    def import_audio(iid: str):
-        if iid not in state().get("imports", {}):
+    def import_audio(iid: str, profile: str = "default"):
+        if iid not in imports(prof(profile)):
             raise HTTPException(404)
-        return FileResponse(base / "imports" / f"{iid}.wav", media_type="audio/wav")
+        return FileResponse(rec.dir(profile) / "imports" / f"{iid}.wav", media_type="audio/wav")
 
     @app.get("/api/train/export")
-    def train_export():
-        s = state()
-        use = {int(k): c for k, c in s["clips"].items() if c["ok"]}
-        if not use:
+    def train_export(profile: str = "default"):
+        ok = list(rec.approved(prof(profile)).values())
+        if not ok:
             raise HTTPException(409, "Ашиглах боломжтой бичлэг алга")
-        split = split_of(list(use))
-        buf = io.BytesIO()
+        sp, buf, rows = split_of(list(range(len(ok)))), io.BytesIO(), {"train": [], "validation": [], "test": []}
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
-            rows: dict[str, list[str]] = {"train": [], "validation": [], "test": []}
-            for i, c in sorted(use.items()):
-                z.write(base / "wavs" / f"{i:04d}.wav", f"wavs/{i:04d}.wav")
-                rows[split[i]].append(json.dumps({"id": f"{i:04d}", "audio_path": f"wavs/{i:04d}.wav", "text": sents[i]["text"],
-                                                  "language_id": "mn", "duration": c["duration_s"]}, ensure_ascii=False))
+            for i, t in enumerate(ok):
+                name = t["sid"][1:] if t["sid"][0] == "b" else t["sid"]
+                z.write(rec.root / t["path"], f"wavs/{name}.wav")
+                rows[sp[i]].append(json.dumps({"id": name, "audio_path": f"wavs/{name}.wav", "text": t["text"], "language_id": "mn", "duration": t["duration_s"]}, ensure_ascii=False))
             for k, r in rows.items():
                 z.writestr(f"{k}.jsonl", "\n".join(r) + ("\n" if r else ""))
-            z.writestr("README.txt", f"{len(use)} clips, 48 kHz master WAV. Rejected clips are not included.\n"
+            z.writestr("test_texts.txt", "\n".join(S.heldout()) + "\n")
+            z.writestr("README.txt", f"{len(ok)} clips, 48 kHz master WAV. Only chosen and approved takes. test_texts.txt: never recorded, for judging the result.\n"
                                      "Speaker consent: confirmed in the app by the recording user.\n")
         return Response(buf.getvalue(), media_type="application/zip", headers={"Content-Disposition": "attachment; filename=voice_dataset.zip"})
 
     @app.get("/api/train/readiness")
-    def readiness():
+    def readiness(profile: str = "default", count: int | None = None):
         vram = None
         try:
             import torch
@@ -328,20 +455,27 @@ def register(app: FastAPI, data: Path, ffmpeg=lambda: "ffmpeg"):
             code = importlib.util.find_spec("omnivoice.data.processor") is not None
         except Exception:
             code = False
-        s = state()
-        good = sum(v["ok"] for v in s["clips"].values()) + sum(v["use"] for v in s.get("imports", {}).values())
+        r = rec.selection(prof(profile), count)
+        extra = sum(v["use"] for v in imports(profile).values())
+        good = len(r["clips"]) + extra
+        why = [] if good >= MIN_CLIPS and r["seconds"] >= 60 and (r["val"] >= 3 or extra) else r["why"]
         checks = [{"name": "Сургалтын код", "ok": code, "note": "" if code else "OmniVoice-ийн суулгалт дутуу"},
                   {"name": "GPU санах ой", "ok": bool(vram and vram >= 5.5), "note": f"{vram} GB байна. Сургалтад 3.3 GB орчим хэрэглэнэ"},
-                  {"name": "Сайн бичлэг", "ok": good >= 30, "note": f"{good} байна, дор хаяж 30, 100 ба түүнээс олон бол илүү"}]
-        return {"can_train": all(c["ok"] for c in checks), "checks": checks,
+                  {"name": "Сайн бичлэг", "ok": good >= MIN_CLIPS, "note": f"{good} байна, дор хаяж {MIN_CLIPS}, 100 ба түүнээс олон бол илүү"},
+                  {"name": "Ярианы хугацаа, шалгах бичлэг", "ok": not why, "note": f"{r['seconds'] / 60:.1f} минут, шалгах бичлэг {r['val']}"}]
+        if r["unfit"]:
+            checks.append({"name": "Урт нь тохирохгүй", "ok": True, "note": f"{r['unfit']} бичлэг 1–12 секундээс гадуур тул сургалтад орохгүй"})
+        return {"can_train": all(c["ok"] for c in checks), "checks": checks, "why": why,
                 "alternative": "Сургалтгүйгээр: 10 орчим секундийн бичлэгээр «Хоолой хувилах» ашиглана."}
 
-    def usable():
-        """For the trainer: consent and the good clips with their spoken text."""
+    def usable(profile: str = "default", count: int | None = None, sids: list[str] | None = None):
+        """For the trainer: consent and the chosen clips with their spoken text. The words are those that were read, not today's list."""
         from mn_layer.normalize import normalize
-        s = state()
-        ids = [int(k) for k, v in s["clips"].items() if v["ok"]]
-        sp = split_of(ids)
-        extra = [(1000 + k, base / "imports" / f"{i}.wav", normalize(v["text"]).text, "train", v["duration_s"]) for k, (i, v) in enumerate(sorted(s.get("imports", {}).items())) if v["use"] and v["text"].strip()]
-        return s["consent"], extra + [(i, base / "wavs" / f"{i:04d}.wav", normalize(sents[i]["text"]).text, sp[i], s["clips"][str(i)]["duration_s"]) for i in sorted(ids)]
+        r = rec.selection(profile, count, sids)
+        rows = [{"sid": c["sid"], "take": c["take"], "sha256": c["sha256"], "path": rec.root / c["path"], "text": normalize(c["text"]).text, "split": c["split"], "duration": c["duration"]} for c in r["clips"]]
+        for i, v in sorted(imports(profile).items()):
+            if v["use"] and v["text"].strip() and sids is None:
+                rows.append({"sid": "i" + i, "take": i, "sha256": None, "path": rec.dir(profile) / "imports" / f"{i}.wav", "text": normalize(v["text"]).text, "split": "train", "duration": v["duration_s"]})
+        return rec.profile(profile)["consent"], rows, r["plan_version"]
+    usable.recorder = rec
     return usable

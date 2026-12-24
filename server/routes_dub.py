@@ -58,6 +58,7 @@ class Segment(BaseModel):
     text: str = Field("", max_length=2000)
     speaker: str = Field("Яригч 1", min_length=1, max_length=60)
     draft: bool = False  # machine translation nobody has checked yet
+    approved: bool = False  # the user has read this line and agrees
 
 
 def nllb_dir() -> str:
@@ -213,9 +214,9 @@ def register(app: FastAPI, db, jobs, data: Path, ffmpeg, safe_filename) -> None:
         def run():
             from . import asr_mn_worker
             if language == "mn" and asr_mn_worker.installed():  # the general model makes about four times more mistakes in Mongolian
-                if not jobs.current:
+                with jobs.lane.use("asr"):
                     jobs.hub.unload_all()  # recognition is ten times faster on the GPU; speech loads again when it is needed
-                r = worker("server.asr_mn_worker", {"files": [str(d / "source_16k.wav")], "segments": True})[0]
+                    r = worker("server.asr_mn_worker", {"files": [str(d / "source_16k.wav")], "segments": True})[0]
                 q = load(pid)
                 q.update(language="mn", stale=True, segments=[{"start": s["start"], "end": s["end"], "source": s["text"], "text": s["text"], "speaker": "Яригч 1"} for s in r])
                 return save(q)
@@ -261,7 +262,7 @@ def register(app: FastAPI, db, jobs, data: Path, ffmpeg, safe_filename) -> None:
             q = load(pid)
             for i, t in zip(todo, out):
                 if i < len(q["segments"]) and not q["segments"][i]["text"].strip():
-                    q["segments"][i].update(text=t, draft=True)
+                    q["segments"][i].update(text=t, draft=True, approved=False)
             q["stale"] = True
             save(q)
         bg(pid, "translate", run)
@@ -283,6 +284,34 @@ def register(app: FastAPI, db, jobs, data: Path, ffmpeg, safe_filename) -> None:
             save(q)
         bg(pid, "speakers", run)
         return {"ok": True}
+
+    def warnings(p: dict) -> list[dict]:
+        from .translation_check import check
+        return [{"segment": i, "problems": w} for i, s in enumerate(p["segments"]) if s["source"].strip() != s["text"].strip() and (w := check(s["source"], s["text"], p.get("language") or "en"))]
+
+    @app.get("/api/dub/{pid}/meaning")
+    def dub_meaning(pid: str):
+        """Lost numbers, negations, units and names. A help for the reader, not a quality score."""
+        p = load(pid)
+        rows = [s for s in p["segments"] if s["text"].strip()]
+        return {"warnings": warnings(p), "lines": len(rows), "approved": sum(bool(s.get("approved")) for s in rows), "drafts": sum(bool(s.get("draft")) and not s.get("approved") for s in rows)}
+
+    @app.get("/api/dub/{pid}/srt/{kind}")
+    def dub_srt(pid: str, kind: str):
+        """approved: only when every line was approved. draft: every unapproved line says so."""
+        from fastapi.responses import Response
+
+        from .routes_subs import to_srt
+        p = load(pid)
+        rows = [s for s in p["segments"] if s["text"].strip()]
+        if kind not in ("draft", "approved") or not rows:
+            raise HTTPException(404, "Орчуулсан мөр алга")
+        left = [i + 1 for i, s in enumerate(p["segments"]) if s["text"].strip() and not s.get("approved") or s["source"].strip() and not s["text"].strip()]
+        if kind == "approved" and left:
+            raise HTTPException(409, f"{len(left)} мөр баталгаажаагүй байна: {', '.join(map(str, left[:12]))}")
+        body = to_srt([{"start": s["start"], "end": s["end"], "text": s["text"] if s.get("approved") else "[НООРОГ] " + s["text"]} for s in rows])
+        fn = quote(f"{safe_filename(p['name'])}{'' if kind == 'approved' else '_НООРОГ'}.srt")
+        return Response(body, media_type="application/x-subrip; charset=utf-8", headers={"Content-Disposition": f"attachment; filename=\"{kind}.srt\"; filename*=UTF-8''{fn}"})
 
     @app.post("/api/dub/{pid}/generate")
     def dub_generate(pid: str, num_step: int = 32):

@@ -175,6 +175,10 @@ class OmniVoiceEngine(TTSEngine):
     def installed(self) -> bool:
         return bool(self.model_dir) and os.path.isdir(self.model_dir)
 
+    @property
+    def revision(self) -> str:
+        return os.path.basename(os.path.normpath(self.model_dir or ""))[:12]  # the snapshot folder is named after its commit
+
     def list_voices(self) -> list[str]:
         return []  # any reference recording or design instruction; the library keeps the voices
 

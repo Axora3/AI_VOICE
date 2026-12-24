@@ -25,6 +25,7 @@ class TTSEngine:
     evidence: dict = {}
     heavy = True          # needs most of the GPU: the hub unloads other heavy engines first
     installed = True
+    revision = ""         # of the weights: part of the cache key
     on_note = staticmethod(lambda msg: None)
 
     def load(self) -> None: raise NotImplementedError
