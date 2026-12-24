@@ -20,8 +20,10 @@ def speechish(sec=6, amp=0.1):
 
 def test_loudness_reaches_the_target_without_clipping():
     for amp in (0.005, 0.1, 0.9):
-        y = to_target(np.clip(speechish(amp=amp), -1, 1), SR, -16)
-        assert abs(lufs(y, SR) + 16) < 0.7 and np.abs(y).max() <= 10 ** (-1 / 20) + 1e-4
+        for goal in (-14, -16, -23):
+            assert abs(lufs(to_target(np.clip(speechish(amp=amp), -1, 1), SR, goal), SR) - goal) < 0.5
+        y = to_target(np.r_[speechish(amp=amp), np.ones(240, np.float32) * 0.9, speechish(amp=amp)], SR, -14)  # one loud pop
+        assert abs(lufs(y, SR) + 14) < 0.7 and np.abs(y).max() <= 10 ** (-1 / 20) + 1e-4
     assert lufs(np.zeros(SR), SR) == -70
 
 

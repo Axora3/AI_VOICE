@@ -132,7 +132,18 @@ class VitsEngine(TTSEngine):
             x = torch.tensor([ids], device=self.device)
             w = m(input_ids=x, attention_mask=torch.ones_like(x), speaker_id=int(self.meta["speakers"][name])).waveform[0].cpu()
             self._used = time.time()
-        return level(torchaudio.functional.resample(w, 22050, SR_OUT).numpy().astype(np.float32))
+        return level(trim(torchaudio.functional.resample(w, 22050, SR_OUT).numpy().astype(np.float32)))
+
+
+def trim(w: np.ndarray, sr: int = SR_OUT, keep: float = 0.05) -> np.ndarray:
+    """The model adds up to 0.7 s of silence at both ends. Without it the pause the user sets is the pause that is heard."""
+    n = sr // 100
+    if len(w) < 4 * n:
+        return w
+    e = np.sqrt((w[: len(w) // n * n].reshape(-1, n) ** 2).mean(1))
+    on = np.flatnonzero(e > 0.02 * e.max())
+    k = int(keep * 100)
+    return w[max(0, on[0] - k) * n:(on[-1] + 1 + k) * n] if len(on) else w
 
 
 def level(w: np.ndarray, target_db: float = -20.0) -> np.ndarray:

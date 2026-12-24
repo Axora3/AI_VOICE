@@ -77,6 +77,11 @@ def read_error(said: str, heard: str) -> float:
     return d[-1] / max(1, len(a))
 
 
+class ImportEdit(BaseModel):
+    text: str = Field("", max_length=600)
+    use: bool = False
+
+
 def register(app: FastAPI, data: Path, ffmpeg=lambda: "ffmpeg"):
     from .audio_check import inspect, same_recording
     sents = sentences()
@@ -264,10 +269,6 @@ def register(app: FastAPI, data: Path, ffmpeg=lambda: "ffmpeg"):
     @app.get("/api/train/import")
     def import_state():
         return {**importing, "items": [{"id": k, **v} for k, v in sorted(state().get("imports", {}).items())]}
-
-    class ImportEdit(BaseModel):
-        text: str = Field("", max_length=600)
-        use: bool = False
 
     @app.put("/api/train/import/{iid}")
     def import_put(iid: str, b: ImportEdit):

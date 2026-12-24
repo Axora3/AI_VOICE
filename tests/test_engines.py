@@ -4,7 +4,7 @@ import pytest
 from mn_layer.normalize import spell_latin
 from mn_layer.tags import parse_tagged
 from server.engine_base import EngineHub, EngineStatus, TTSEngine
-from server.engine_vits import VitsEngine, level
+from server.engine_vits import VitsEngine, level, trim
 
 
 class Fake(TTSEngine):
@@ -56,3 +56,11 @@ def test_level_raises_quiet_speech_without_clipping():
     w = level(np.sin(np.arange(24000) / 20).astype(np.float32) * 0.01)
     assert 0.1 < np.abs(w).max() <= 0.9
     assert np.abs(level(np.r_[np.ones(3), np.full(9999, 0.06)].astype(np.float32))).max() <= 0.901
+
+
+def test_silence_added_by_the_model_is_trimmed_but_speech_is_not():
+    sp = (0.3 * np.sin(np.arange(24000) / 15)).astype(np.float32)
+    z = lambda s: 0.0005 * np.random.default_rng(1).standard_normal(int(24000 * s)).astype(np.float32)
+    w = trim(np.r_[z(0.6), sp, z(0.3), sp, z(0.7)])
+    assert abs(len(w) / 24000 - 2.4) < 0.03
+    assert len(trim(np.zeros(2400, np.float32))) == 2400

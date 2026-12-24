@@ -45,6 +45,10 @@ class Mix(BaseModel):
     name: str = Field("Олон замын холимог", max_length=120)
 
 
+class Description(BaseModel):
+    text: str = Field(min_length=2, max_length=500)
+
+
 def mixdown(clips: list[tuple[np.ndarray, dict]], sr: int = SR) -> np.ndarray:
     n = max(int(t["start"] * sr) + len(w) for w, t in clips)
     out = np.zeros(n, np.float32)
@@ -202,9 +206,6 @@ def register(app: FastAPI, db, data: Path, hub, jobs, inside, ffmpeg, safe_filen
         return {"ok": True}
 
     # ---------------------------------------------------------------- free-text design, multitrack
-    class Description(BaseModel):
-        text: str = Field(min_length=2, max_length=500)
-
     @app.post("/api/voices/describe")
     def voice_describe(b: Description):
         return describe.understand(b.text)

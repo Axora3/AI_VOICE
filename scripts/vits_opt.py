@@ -108,4 +108,5 @@ def judge():
             print(c, "n", len(r), "BuzzASR", round(float(np.mean([x["cer_buzz"] for x in r])), 4), "CTC", round(float(np.mean([x["cer2_norm"] for x in r])), 4))
 
 
-{"tune": tune, "test": test, "judge": judge}[sys.argv[1]]()
+if __name__ == "__main__":
+    {"tune": tune, "test": test, "judge": judge}[sys.argv[1]]()

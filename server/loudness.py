@@ -40,12 +40,7 @@ def lufs(w: np.ndarray, sr: int) -> float:
     return float(-0.691 + 10 * np.log10(keep.mean()))
 
 
-def to_target(w: np.ndarray, sr: int, target: float, ceiling_db: float = -1.0) -> np.ndarray:
-    """Gain to the target loudness. Peaks above the ceiling are turned down smoothly (5 ms look-ahead, 80 ms release), never clipped."""
-    y = w * 10 ** ((target - lufs(w, sr)) / 20)
-    top = 10 ** (ceiling_db / 20)
-    if np.abs(y).max() <= top:
-        return y.astype(np.float32)
+def _limit(y: np.ndarray, sr: int, top: float) -> np.ndarray:
     f = max(1, sr // 1000)  # gain is decided per millisecond, then interpolated
     n = -(-len(y) // f)
     top_in = np.abs(np.pad(y, (0, n * f - len(y)))).reshape(n, f).max(1)
@@ -57,3 +52,19 @@ def to_target(w: np.ndarray, sr: int, target: float, ceiling_db: float = -1.0) -
         out[i] = g
     gain = np.interp(np.arange(len(y)), np.arange(n) * f + f / 2, out)
     return np.clip(y * gain, -top, top).astype(np.float32)
+
+
+def to_target(w: np.ndarray, sr: int, target: float, ceiling_db: float = -1.0) -> np.ndarray:
+    """Gain to the target loudness. Peaks above the ceiling are turned down smoothly (5 ms look-ahead, 80 ms release), never clipped.
+    Limiting takes some loudness away, so the gain is corrected until the result itself measures right."""
+    gain, top = target - lufs(w, sr), 10 ** (ceiling_db / 20)
+    for _ in range(12):
+        y = w * 10 ** (gain / 20)
+        if np.abs(y).max() <= top:
+            return y.astype(np.float32)
+        y = _limit(y, sr, top)
+        miss = target - lufs(y, sr)
+        if abs(miss) < 0.2:
+            break
+        gain += max(-6, min(12, miss * (1.3 if miss > 0 else 1)))
+    return y

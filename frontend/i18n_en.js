@@ -1120,7 +1120,7 @@ window.EN = {
   "Загвар таны зөвшөөрөлгүй татагдахгүй. Тасарсан таталт зогссон газраасаа үргэлжилнэ, файл бүрийг SHA-256-аар шалгана.": "No model is downloaded without your permission. An interrupted download continues where it stopped, and every file is checked with SHA-256.",
   "Нэмэлт загварууд": "Optional models",
   "GPU-ийн санах ой хэмнэх": "Save GPU memory",
-  "Дууг сэргээх хэсгийг CPU руу шилжүүлнэ. 0.5 GB орчим хэмнэнэ, арай удаан болно. Тоглоом, видео засварлагчтай зэрэг ажиллуулахад тохиромжтой.": "Moves the voice coder to the CPU. Saves about 0.5 GB and is a little slower. Useful next to a game or a video editor.",
+  "Дууг сэргээх хэсгийг CPU руу шилжүүлнэ. 0.25 GB хэмнэж, 1.5 дахин удаан болно. GPU бараг дүүрсэн үед л хэрэгтэй.": "Moves the voice coder to the CPU. Saves 0.25 GB and is 1.5 times slower. Useful only when the GPU is almost full.",
   "Одоогоор эрх нь бүрэн баталгаажсан хоолой алга. «Монгол яригч» хоолойн загвар нээлттэй лицензтэй, гэхдээ ямар бичлэгээр сургаснаа зохиогч нь албан ёсоор зарлаагүй. Тохиргооны «Арилжааны эрх» хэсгээс уншаад өөрөө шийднэ. Бусад хоолой OmniVoice-оор ярьдаг тул болохгүй.": "No voice has fully confirmed rights yet. The model of the Mongolian speakers has an open license, but its author has not formally stated the recordings used in training. Read “Commercial rights” in Settings and decide yourself. All other voices are spoken by OmniVoice, so they may not be used.",
   "шивнэх": "whisper",
   "Ердийн": "Normal",

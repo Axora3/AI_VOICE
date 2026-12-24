@@ -27,7 +27,7 @@ def split_half(text: str) -> tuple[str, str] | None:
 
 
 NEED_VRAM_GB, NEED_RAM_GB = 3.0, 4.0
-LOW_VRAM_GB = 2.6  # with the voice coder on the CPU
+LOW_VRAM_GB = 2.75  # with the voice coder on the CPU
 
 
 def choose_device(free_vram, free_ram, wait_s: float = 20, sleep=time.sleep, clock=time.monotonic) -> str:
