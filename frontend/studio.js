@@ -66,67 +66,6 @@ class PcmRecorder {
   }
 }
 
-// ---------------------------------------------------------------- voice training
-async function trainPage() {
-  setRight(null);
-  let st = await api("/api/train/state");
-  const rd = await api("/api/train/readiness");
-  const next = () => st.sentences.find(s => !st.clips[s.idx] && !st.skipped.includes(s.idx))?.idx ?? 0;
-  let i = next(), rec = null, busy = false;
-  $("#page").innerHTML = `<div class="wide"><h2>Хоолой сургах</h2>
-    <div class="card" id="tc" ${st.consent ? "hidden" : ""}><p style="margin-top:0">Бичлэг зөвхөн энэ компьютер дээр хадгалагдана.</p><label class="row"><input type="checkbox" id="tcon"> Энэ бол миний өөрийн хоолой, би үүнийг сургалтад ашиглахыг зөвшөөрч байна</label></div>
-    <div id="tmain" ${st.consent ? "" : "hidden"}><div class="card rec"><div class="row small muted"><span id="tn"></span><span class="sp"></span><span id="tp"></span></div><div class="prog"><i id="tb"></i></div>
-      <p class="say" id="tt"></p><div class="meter" aria-hidden="true"><i id="tm"></i></div><div id="tq" class="small" role="status"></div>
-      <div class="row wrap" style="justify-content:center;margin-top:12px"><button class="btn" id="tprev">Өмнөх</button><button class="btn primary" id="trec">Бичих <span class="kbd">Space</span></button><button class="btn" id="tplay">Сонсох</button><button class="btn" id="tnext">Дараах</button><button class="btn ghost" id="tskip">Алгасах</button></div></div>
-      <div class="row wrap" style="margin-top:10px"><label class="small muted row">Микрофон <select id="tdev" style="width:auto;max-width:320px"><option value="">Анхдагч</option></select></label><span class="sp"></span><button class="btn" id="tchk">Бичвэртэй тулгах</button><a class="btn" id="tex" href="/api/train/export">Бичлэгүүдийг татах (ZIP)</a></div></div>
-    <h3>Энэ компьютер дээр сургах боломж</h3><div class="card">${rd.checks.map(c => `<div class="row small"><i class="dot ${c.ok ? "ok" : "err"}"></i>${esc(c.name)}<span class="muted">${esc(c.note)}</span></div>`).join("")}
-      ${rd.can_train ? "" : `<p class="small" style="margin-bottom:0">${esc(rd.alternative)}</p>`}<div id="trun" style="margin-top:16px"></div></div></div>`;
-  const drawRun = async () => {
-    const { run: r } = await api("/api/train/run"), el = $("#trun"); if (!el) return; const live = r && ["loading", "training"].includes(r.status), ST = { loading: "Бэлтгэж байна", training: "Сургаж байна", done: "Дууссан", stopped: "Зогсоосон", failed: "Алдаа гарсан", interrupted: "Тасарсан" };
-    const better = r?.best != null && r.val_before != null && r.best < r.val_before;
-    el.innerHTML = `${r ? `<div class="row"><b>${ST[r.status]}</b><span class="sp"></span><span class="small muted">${r.step} / ${r.steps} алхам${live && r.eta_s ? `, ${fmtT(r.eta_s)} орчим үлдлээ` : ""}</span></div><div class="prog"><i style="width:${r.step / r.steps * 100}%"></i></div>${r.error ? `<div class="errbox">${esc(r.error)}</div>` : ""}${r.val_before != null ? `<p class="small muted">Шалгах бичлэгийн алдаа: эхэнд ${r.val_before}, хамгийн сайн ${r.best}. ${better ? "Багассан нь таны хоолойд ойртсон гэсэн үг." : live ? "" : "Багасаагүй тул энэ сургалт хоолойг сайжруулаагүй."}</p>` : ""}` : ""}
-      <div class="row wrap">${live ? `<button class="btn" id="tstop">Зогсоох</button><span class="small muted">Сургалтын үед яриа үүсгэх ажил хүлээнэ.</span>` : `<button class="btn ${rd.can_train ? "primary" : ""}" id="tgo" ${rd.can_train ? "" : "disabled"}>${r ? "Шинээр сургах" : "Сургалт эхлүүлэх"}</button>${r?.resumable && r.status !== "done" ? `<button class="btn" id="tres">Үргэлжлүүлэх</button>` : ""}${r?.adapter && better ? `<button class="btn primary" id="tuse">Санд хадгалах</button>` : ""}`}</div>`;
-    const act = f => async e => { e.currentTarget.disabled = true; try { await f(); } catch (x) { toast(x.message, true); } drawRun(); }, on = (id, f) => { const b = $(id); if (b) b.onclick = act(f); };
-    on("#tgo", () => api("/api/train/run", { method: "POST" })); on("#tres", () => api("/api/train/run?resume=true", { method: "POST" })); on("#tstop", () => api("/api/train/run/stop", { method: "POST" }));
-    on("#tuse", async () => { const v = await api("/api/train/run/voice", { method: "POST" }); await loadVoices(); setVoice(v.id); toast("Сургасан хоолой санд орлоо. Студид сонгогдсон."); });
-    if (live) setTimeout(drawRun, 3000);
-  }; drawRun().catch(() => { });
-  const alive = () => !!$("#tmain");
-  const draw = () => {
-    const s = st.sentences[i], c = st.clips[i];
-    $("#tn").textContent = `${i + 1} / ${st.sentences.length} · ${s.category}`; $("#tp").textContent = `${st.usable} ашиглах боломжтой · ${st.usable_minutes} минут`;
-    $("#tb").style.width = st.recorded / st.sentences.length * 100 + "%"; $("#tt").textContent = s.text;
-    $("#tplay").disabled = !c || rec?.on; $("#tprev").disabled = i === 0 || rec?.on; $("#tnext").disabled = i === st.sentences.length - 1 || rec?.on; $("#tskip").disabled = !!c || rec?.on;
-    $("#trec").innerHTML = rec?.on ? `Зогсоох <span class="kbd">Space</span>` : `${c ? "Дахин бичих" : "Бичих"} <span class="kbd">Space</span>`; $("#trec").classList.toggle("live", !!rec?.on);
-    $("#tq").innerHTML = c ? `<span style="color:var(--${c.ok ? "ok" : "err"})">${c.ok ? "Сайн бичигдлээ" : "Дахин бичнэ үү"}</span> · ${c.duration_s}с${c.notes.length ? " · " + c.notes.map(esc).join(", ") : ""}` : "&nbsp;";
-    $("#tex").classList.toggle("off", !st.usable);
-  };
-  const toggle = async () => {
-    if (busy) return; busy = true;
-    try {
-      if (!rec) {
-        const r = new PcmRecorder(); await r.open($("#tdev").value); rec = r;
-        r.level = m => { const b = $("#tm"); if (!b) { r.close(); return; } b.style.width = Math.min(100, m * 100) + "%"; b.className = m > 0.98 ? "clip" : m > 0.7 ? "hot" : ""; };
-        const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput"), cur = $("#tdev").value;
-        $("#tdev").innerHTML = `<option value="">Анхдагч</option>` + ds.map(d => `<option value="${esc(d.deviceId)}" ${d.deviceId === cur ? "selected" : ""}>${esc(d.label)}</option>`).join("");
-      }
-      if (!rec.on) { _pv?.pause(); rec.start(); draw(); } else {
-        const wav = rec.stop(), at = i; draw();
-        const r = await fetch(`/api/train/clips/${at}`, { method: "PUT", body: wav, headers: { "Content-Type": "audio/wav" } });
-        const j = await r.json(); if (!r.ok) throw new Error(j.detail); st = await api("/api/train/state"); if (alive()) draw();
-      }
-    } catch (e) { if (rec && !rec.on) { rec.close(); rec = null; } toast(e.name === "NotAllowedError" ? "Микрофоны зөвшөөрөл өгөөгүй байна" : e.name === "NotFoundError" ? "Микрофон олдсонгүй" : e.message, true); if (alive()) draw(); } finally { busy = false; }
-  };
-  $("#tcon").onchange = async e => { if (e.target.checked) { await api("/api/train/consent", { method: "POST" }); st.consent = true; $("#tc").hidden = true; $("#tmain").hidden = false; } };
-  $("#trec").onclick = e => { e.currentTarget.blur(); toggle(); }; $("#tplay").onclick = () => playUrl(`/api/train/clips/${i}?t=${st.clips[i].at}`);
-  $("#tprev").onclick = () => { i--; draw(); }; $("#tnext").onclick = () => { i++; draw(); };
-  $("#tskip").onclick = async () => { await api(`/api/train/skip/${i}`, { method: "POST" }); st.skipped.push(i); i = next(); draw(); };
-  $("#tchk").onclick = async e => { const b = e.currentTarget, old = b.textContent; b.disabled = true; b.textContent = "Тулгаж байна…"; try { const r = await api("/api/train/check", { method: "POST" }); st = await api("/api/train/state"); if (alive()) draw(); toast(r.checked ? `${r.checked} бичлэг шалгалаа. ${r.suspicious} нь бичвэрээсээ зөрж байна${r.left ? `, ${r.left} үлдлээ` : ""}` : "Шалгах шинэ бичлэг алга"); } catch (x) { toast(x.message, true); } b.disabled = false; b.textContent = old; };
-  $("#tdev").onchange = () => { rec?.close(); rec = null; }; $("#tex").onclick = e => { if (!st.usable) { e.preventDefault(); toast("Ашиглах боломжтой бичлэг алга", true); } };
-  const key = e => { if (!alive()) { removeEventListener("keydown", key, true); rec?.close(); return; } if (e.code !== "Space" || e.repeat || !st.consent || e.target.matches("input,select,textarea,a")) return; e.preventDefault(); e.stopPropagation(); toggle(); };
-  addEventListener("keydown", key, true); draw();
-}
-
 // ---------------------------------------------------------------- dubbing
 async function dubPage() {
   setRight(null); await loadVoices();
@@ -145,7 +84,7 @@ async function dubPage() {
 async function dubProject(id) {
   let p = await api("/api/dub/" + id), dirty = false;
   const spk = () => [...new Set(p.segments.map(s => s.speaker))];
-  const collect = () => { $$("#ds tbody tr").forEach((r, i) => $$("[data-k]", r).forEach(x => p.segments[i][x.dataset.k] = x.type === "number" ? +x.value : x.value.trim() || (x.dataset.k === "speaker" ? "Яригч 1" : ""))); $$("[data-v]").forEach(x => p.voices[x.dataset.v] = x.value); p.background = +$("#dbg").value; };
+  const collect = () => { $$("#ds tbody tr").forEach((r, i) => $$("[data-k]", r).forEach(x => { if (x.dataset.k === "text" && x.value.trim() !== p.segments[i].text) p.segments[i].draft = false; return p.segments[i][x.dataset.k] = x.type === "number" ? +x.value : x.value.trim() || (x.dataset.k === "speaker" ? "Яригч 1" : ""); })); $$("[data-v]").forEach(x => p.voices[x.dataset.v] = x.value); p.background = +$("#dbg").value; };
   const save = async () => { collect(); const v = Object.fromEntries(spk().map(s => [s, p.voices[s] || S.voiceId])); p = { ...p, ...await api("/api/dub/" + id, { method: "PUT", body: { name: p.name, segments: p.segments, voices: v, background: p.background } }) }; dirty = false; };
   const draw = () => {
     const done = p.job_state?.status === "done", over = (p.fit || []).filter(f => f.overflow_s > 0);
@@ -154,18 +93,20 @@ async function dubProject(id) {
       <ol class="steps">${["Бичвэр таних", "Орчуулга", "Дуу үүсгэх", "Нийлүүлэх", "Экспорт"].map((x, k) => `<li class="${k + 1 < step ? "ok" : k + 1 === step ? "on" : ""}">${x}</li>`).join("")}</ol>
       <video controls id="dvid" src="/api/dub/${id}/file/${p.ready ? "video" : "source"}?v=${p.ready ? p.job : ""}"></video>
       ${p.error ? `<div class="errbox">${esc(p.error)}</div>` : ""}<div id="dbusy" class="small muted" role="status"></div>
-      <div class="row wrap" style="margin:10px 0"><button class="btn" id="dtr" ${p.has_audio ? "" : "disabled"}>Яриаг таних</button><label class="btn">Эх хадмал (SRT)<input type="file" data-srt="0" accept=".srt" hidden></label><label class="btn">Орчуулга (SRT)<input type="file" data-srt="1" accept=".srt" hidden></label><span class="sp"></span>
+      <div class="row wrap" style="margin:10px 0"><label class="row small muted">Эх хэл <select id="dln" style="width:auto"><option value="">Автоматаар</option>${Object.entries({ mn: "Монгол", en: "Англи", ru: "Орос", ko: "Солонгос", ja: "Япон", zh: "Хятад", de: "Герман", fr: "Франц", es: "Испани", kk: "Казах", tr: "Турк" }).map(([k, l]) => `<option value="${k}" ${(p.language || "") === k ? "selected" : ""}>${l}</option>`).join("")}</select></label><button class="btn" id="dtr" ${p.has_audio ? "" : "disabled"}>Яриаг таних</button>${p.segments.length ? `<button class="btn" id="dsp" ${p.has_audio ? "" : "disabled"}>Яригчдыг ялгах</button><button class="btn" id="dtl">Ноорог орчуулга</button>` : ""}<label class="btn">Эх хадмал (SRT)<input type="file" data-srt="0" accept=".srt" hidden></label><label class="btn">Орчуулга (SRT)<input type="file" data-srt="1" accept=".srt" hidden></label><span class="sp"></span>
         <button class="btn ${step === 3 ? "primary" : ""}" id="dg" ${p.segments.some(s => s.text) ? "" : "disabled"}>Дуу үүсгэх</button><button class="btn ${step === 4 ? "primary" : ""}" id="dm" ${done ? "" : "disabled"}>Видеотой нийлүүлэх</button>${p.ready ? `<a class="btn primary" download href="/api/dub/${id}/file/video">Видео татах</a><a class="btn" download href="/api/dub/${id}/file/track">Дуу татах</a>` : ""}</div>
       ${over.length ? `<div class="warnbox">${over.length} хэсэг ${"1.35×"} хурдасгасан ч багтаагүй: ${over.slice(0, 6).map(f => `#${f.segment + 1} (+${f.overflow_s}с)`).join(", ")}. Орчуулгыг богиносгох эсвэл хугацааг нь уртасгана уу.</div>` : ""}
       ${p.segments.length ? `<div class="row wrap">${spk().map(s => `<label class="small muted row">${esc(s)} <select data-v="${esc(s)}" style="width:auto;max-width:220px">${S.voices.map(v => `<option value="${v.id}" ${v.id === (p.voices[s] || S.voiceId) ? "selected" : ""}>${esc(v.name_mn)}</option>`).join("")}</select></label>`).join("")}<label class="small muted row">Эх дууны түвшин <input type="range" id="dbg" min="0" max="1" step="0.05" value="${p.background}" style="width:120px"></label></div>
-      <div class="scroll-x"><table class="t" id="ds"><thead><tr><th>#</th><th style="width:90px">Эхлэл</th><th style="width:90px">Төгсгөл</th><th style="width:120px">Яригч</th><th>Эх яриа</th><th>Монгол</th></tr></thead><tbody>${p.segments.map((s, k) => `<tr><td><button class="link" data-seek="${s.start}">${k + 1}</button></td><td><input type="number" step="0.1" min="0" data-k="start" value="${s.start}" aria-label="Эхлэл"></td><td><input type="number" step="0.1" min="0" data-k="end" value="${s.end}" aria-label="Төгсгөл"></td><td><input type="text" data-k="speaker" value="${esc(s.speaker)}" maxlength="60" aria-label="Яригч"></td><td class="small muted">${esc(s.source)}</td><td><textarea rows="2" data-k="text" maxlength="2000" aria-label="Монгол орчуулга">${esc(s.text)}</textarea></td></tr>`).join("")}</tbody></table></div><button class="btn" id="dsv" style="margin-top:10px">Хадгалах</button>` : `<input type="hidden" id="dbg" value="${p.background}"><div class="empty">Яриаг таниулах эсвэл SRT файл оруулна уу.</div>`}</div>`;
+      <div class="scroll-x"><table class="t" id="ds"><thead><tr><th>#</th><th style="width:90px">Эхлэл</th><th style="width:90px">Төгсгөл</th><th style="width:120px">Яригч</th><th>Эх яриа</th><th>Монгол</th></tr></thead><tbody>${p.segments.map((s, k) => `<tr><td><button class="link" data-seek="${s.start}">${k + 1}</button></td><td><input type="number" step="0.1" min="0" data-k="start" value="${s.start}" aria-label="Эхлэл"></td><td><input type="number" step="0.1" min="0" data-k="end" value="${s.end}" aria-label="Төгсгөл"></td><td><input type="text" data-k="speaker" value="${esc(s.speaker)}" maxlength="60" aria-label="Яригч"></td><td class="small muted">${esc(s.source)}</td><td><textarea rows="2" data-k="text" maxlength="2000" aria-label="Монгол орчуулга">${esc(s.text)}</textarea>${s.draft ? `<span class="small nc">Машины ноорог. Уншиж засна уу</span>` : ""}</td></tr>`).join("")}</tbody></table></div><button class="btn" id="dsv" style="margin-top:10px">Хадгалах</button>` : `<input type="hidden" id="dbg" value="${p.background}"><div class="empty">Яриаг таниулах эсвэл SRT файл оруулна уу.</div>`}</div>`;
     $("#dback").onclick = () => { if (dirty && !confirm("Хадгалаагүй засвар алдагдана. Гарах уу?")) return; SS("dubSel", null); dubPage(); };
     $$("#ds [data-k],[data-v],#dbg").forEach(x => x.oninput = () => dirty = true);
     $$("#ds [data-k=speaker]").forEach(x => x.onchange = () => { collect(); draw(); dirty = true; });
     $$("[data-seek]").forEach(b => b.onclick = () => { $("#dvid").currentTime = +b.dataset.seek; $("#dvid").play(); });
     const act = f => async () => { try { await f(); } catch (e) { toast(e.message, true); } };
     if ($("#dsv")) $("#dsv").onclick = act(async () => { await save(); toast("Хадгаллаа"); poll(); });
-    $("#dtr").onclick = act(async () => { if (p.segments.length && !confirm("Одоогийн хэсгүүд солигдоно. Үргэлжлүүлэх үү?")) return; await api(`/api/dub/${id}/transcribe`, { method: "POST" }); poll(); });
+    $("#dtr").onclick = act(async () => { if (p.segments.length && !confirm("Одоогийн хэсгүүд солигдоно. Үргэлжлүүлэх үү?")) return; await api(`/api/dub/${id}/transcribe?language=${$("#dln").value}`, { method: "POST" }); poll(); });
+    if ($("#dsp")) $("#dsp").onclick = act(async () => { if (dirty) await save(); if (spk().length > 1 && !confirm("Яригчийн нэрс солигдоно. Үргэлжлүүлэх үү?")) return; await api(`/api/dub/${id}/speakers`, { method: "POST" }); poll(); });
+    if ($("#dtl")) $("#dtl").onclick = act(async () => { if (dirty) await save(); await api(`/api/dub/${id}/translate?language=${$("#dln").value}`, { method: "POST" }); poll(); });
     $$("[data-srt]").forEach(x => x.onchange = act(async () => { if (dirty) await save(); p = { ...p, ...await api(`/api/dub/${id}/srt`, { method: "POST", body: { srt: await x.files[0].text(), as_translation: x.dataset.srt === "1" } }) }; poll(); }));
     $("#dg").onclick = act(async () => { await save(); await api(`/api/dub/${id}/generate?num_step=${+S.settings.num_step || 32}`, { method: "POST" }); poll(); });
     $("#dm").onclick = act(async () => { if (dirty) await save(); await api(`/api/dub/${id}/mix`, { method: "POST" }); poll(); });
@@ -174,7 +115,7 @@ async function dubProject(id) {
     if (S.route !== "dub" || LS("dubSel") !== id) return;
     p = await api("/api/dub/" + id); const j = p.job_state, run = p.busy || ["queued", "running"].includes(j?.status);
     if (!run || !$("#dbusy")) draw();
-    if (run) { $("#dbusy").textContent = p.busy === "transcribe" ? "Яриаг таньж байна. CPU дээр ажилладаг тул урт видеонд удна…" : p.busy === "mix" ? "Видеотой нийлүүлж байна…" : `Дуу үүсгэж байна: ${Math.round(j.progress * 100)}%`; $$("#dtr,#dg,#dm,#dsv").forEach(b => b.disabled = true); setTimeout(poll, 1500); }
+    if (run) { $("#dbusy").textContent = p.busy === "transcribe" ? "Яриаг таньж байна. CPU дээр ажилладаг тул урт видеонд удна…" : p.busy === "translate" ? "Орчуулж байна. CPU дээр мөр бүр хэдэн секунд болно…" : p.busy === "speakers" ? "Яригчдыг хоолойгоор нь ялгаж байна…" : p.busy === "mix" ? "Видеотой нийлүүлж байна…" : `Дуу үүсгэж байна: ${Math.round(j.progress * 100)}%`; $$("#dtr,#dg,#dm,#dsv,#dsp,#dtl").forEach(b => b.disabled = true); setTimeout(poll, 1500); }
     else if (j?.status === "failed") toast(j.error, true);
   };
   draw(); poll();

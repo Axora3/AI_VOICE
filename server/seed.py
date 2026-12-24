@@ -94,7 +94,7 @@ def seed_donated(db: DB, data: Path, root: Path) -> int:
     bank_p = root / "samples" / "voice_bank" / "bank.json"
     if not bank_p.exists():
         return 0
-    from scripts.voice_bank import REF_MN
+    from scripts.voice_bank import REF_MN, SETS
     checked = bank_p.stat().st_mtime
     ok = sorted((b for b in json.loads(bank_p.read_text(encoding="utf-8")) if b.get("role")), key=lambda b: (b["f0"], b["id"]))
     n = 0
@@ -104,7 +104,7 @@ def seed_donated(db: DB, data: Path, root: Path) -> int:
                       ("намуухан", ["Зөөлөн хоолой"]) if b["f0"] < 195 else ("өндөр", ["Эрч хүчтэй"]))
         vdir = data / "voices" / b["id"]
         fields = {"voice_role": b["role"], "embedding_sim": b.get("self_sim"), "quality_score": round((1 - b["cer2_norm"]) * 100, 1),
-                  "identity_id": "id_" + b["identity"].removeprefix("d_"), "verified_at": checked}
+                  "identity_id": "id_" + b["identity"].removeprefix("d_"), "verified_at": checked, "f0": b["f0"]}
         if db.q("SELECT 1 FROM voices WHERE id=?", (b["id"],)):
             db.update("voices", {"id": b["id"]}, fields)
             continue
@@ -117,8 +117,8 @@ def seed_donated(db: DB, data: Path, root: Path) -> int:
             "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
             "use_cases": dumps([]), "categories": dumps(cats), "engine": "omnivoice", "kind": "donated",
             "ref_audio": f"voices/{b['id']}/reference.wav", "ref_text": REF_MN, "preview_audio": f"voices/{b['id']}/reference.wav",
-            "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
-            "source": f"kyutai/tts-voices@323332d3 {b['source_file']}", "consent": "donor_terms_2025-06-26", "commercial_use": 0,
+            "license": SETS[b.get("set", "donations")]["license"] + "; загвар CC-BY-NC, арилжааны бус",
+            "source": f"kyutai/tts-voices@323332d3 {b['source_file']}", "consent": SETS[b.get("set", "donations")]["consent"], "commercial_use": 0,
             "verification": "verified", "created": now(), **fields})
         n += 1
     return n
@@ -134,7 +134,7 @@ def seed_vits(db: DB, data: Path, root: Path) -> int:
         g = "эрэгтэй" if b["f0"] < 165 else "эмэгтэй"
         vdir, vid = data / "voices" / b["id"], b["id"]
         fields = {"voice_role": b["role"], "identity_id": "id_" + b["identity"].removeprefix("d_"), "embedding_sim": b["self_sim"], "quality_score": round((1 - b["cer"]) * 100, 1),
-                  "verification": "verified" if b["pass"] else "quarantined", "verified_at": b["checked"], "engine_voice": b["key"]}
+                  "verification": "verified" if b["pass"] else "quarantined", "verified_at": b["checked"], "engine_voice": b["key"], "rights": "review_required", "f0": b["f0"]}
         if db.q("SELECT 1 FROM voices WHERE id=?", (vid,)):
             db.update("voices", {"id": vid}, fields)
             continue
@@ -146,7 +146,7 @@ def seed_vits(db: DB, data: Path, root: Path) -> int:
             "id": vid, "name_mn": f"Монгол {g} {next_number(db, f'Монгол {g}'):02d}", "gender": g, "language": "mn",
             "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
             "use_cases": dumps([]), "categories": dumps(["Төрөлх Монгол"]), "engine": "vits_mn", "kind": "native", "preview_audio": f"voices/{vid}/reference.wav",
-            "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно", "source": "Bokhbat/mongolian-vits-tts" + (", almas/mn-tts round2" if b["key"].startswith("round2") else "") + ". Common Voice Монгол",
+            "license": "Загвар Apache-2.0, сургалтын бичлэг CC0 гэж мэдээлсэн. Арилжаанд ашиглахын өмнө шалгах шаардлагатай", "source": "Bokhbat/mongolian-vits-tts" + (", almas/mn-tts round2" if b["key"].startswith("round2") else "") + ". Common Voice Монгол",
             "consent": "common_voice_cc0", "commercial_use": 1, "created": now(), **fields})
         n += 1
     return n

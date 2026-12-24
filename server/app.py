@@ -161,8 +161,8 @@ def engines():
 
 
 def may_sell(v: dict) -> bool:
-    """Commercial Mode: the voice and the weights that speak it must both allow it."""
-    return bool(v["commercial_use"]) and bool(hub.get(v["engine"]).info["commercial_use"])
+    """Commercial Mode: decided on the server from the documented rights (routes_v22)."""
+    return bool(v["commercial_use"]) and bool(hub.get(v["engine"]).info["commercial_use"]) and _rights_ok(v)
 
 
 @app.get("/api/models")
@@ -179,11 +179,13 @@ class TextIn(BaseModel):
     text: str = Field(max_length=200_000)
     project_id: str | None = None
     engine: str = Field("omnivoice", pattern="^[a-z_]{2,20}$")
+    voice_id: str = Field("", max_length=60)
+    language: str = Field("mn", pattern="^[a-z]{2}$")
 
 
 @app.post("/api/text/prepare")
 def text_prepare(body: TextIn):
-    p = jobs.prepare(body.text, body.project_id, body.engine)
+    p = jobs.prepare(body.text, body.project_id, body.engine, jobs.emotions(body.voice_id), body.language)
     p["stats"] = {"chars": len(body.text), "words": len(body.text.split()),
                   "estimated_seconds": estimate_seconds(p["normalized"])}
     return p
@@ -319,6 +321,9 @@ def _voice_out(v: dict) -> dict:
     for k in ("use_cases", "categories"):
         v[k] = json.loads(v[k] or "[]")
     v["favorite"] = bool(v["favorite"])
+    v["emotions"] = sorted(jobs.emotions(v["id"]))
+    v["rights"] = v.get("rights") or "non_commercial"
+    v["sellable"] = may_sell(v)
     v["commercial_use"] = bool(v["commercial_use"])
     v["preview_url"] = f"/api/voices/{v['id']}/preview" if v.get("preview_audio") or v.get("ref_audio") else None
     return v
@@ -584,6 +589,10 @@ class GenIn(BaseModel):
     volume_db: float = Field(0.0, ge=-20, le=6)
     max_chars: int = Field(260, ge=60, le=600)
     pace_cps: float = Field(0.0, ge=0, le=25)
+    language: str = Field("mn", pattern="^(mn|en|ru|ko|ja|zh)$")
+    temperature: float = Field(5.0, ge=0, le=10)
+    pitch: float = Field(0.0, ge=-6, le=6)            # semitones, applied to the finished audio
+    lufs: float | None = Field(None, ge=-30, le=-9)   # loudness target; None keeps the peak level
     commercial: bool = False
 
 
@@ -594,7 +603,7 @@ def generate(body: GenIn):
         raise HTTPException(404, "Хоолой олдсонгүй")
     v = v[0]
     if body.commercial and not may_sell(v):
-        raise HTTPException(403, "Энэ хоолойг арилжаанд ашиглах эрхгүй (OmniVoice загвар CC-BY-NC). Арилжаанд болох хоолой сонгоно уу.")
+        raise HTTPException(403, "Энэ хоолойг арилжаанд ашиглах эрхгүй, эсвэл эрхийн асуулт нь нээлттэй байна. Тохиргооны «Арилжааны эрх» хэсгийг үзнэ үү.")
     settings = body.model_dump(exclude={"text", "voice_id", "project_id", "name", "variants", "seed"})
     import random
     base_seed = body.seed if body.seed is not None else random.randint(0, 2**31 - 1)
@@ -622,7 +631,7 @@ def job(gid: str):
         raise HTTPException(404)
     g = _gen_out(g[0])
     g["elapsed_s"] = round(time.time() - jobs.started, 1) if jobs.current == gid and jobs.started else None
-    g["chunks"] = db.q("SELECT idx,text,status,duration_s,error,pause_after_ms,speaker,voice_id,take FROM chunks "
+    g["chunks"] = db.q("SELECT idx,text,status,duration_s,error,pause_after_ms,speaker,voice_id,take,instruct,emotion,line FROM chunks "
                        "WHERE generation_id=? ORDER BY idx", (gid,))
     speakers = sorted({c["speaker"] for c in g["chunks"] if c["speaker"]})
     g["tracks"] = [{"speaker": sp, "url": f"/api/history/{gid}/tracks/{i}"} for i, sp in enumerate(speakers)
@@ -633,6 +642,9 @@ def job(gid: str):
 class DialogueLine(BaseModel):
     speaker: str = Field(min_length=1, max_length=60)
     text: str = Field(min_length=1, max_length=20_000)
+    line: int | None = Field(None, ge=0)              # scene number
+    speed: float | None = Field(None, ge=0.6, le=1.5)  # overrides the speaker for this line
+    pause_ms: int | None = Field(None, ge=0, le=8000)
 
 
 class Speaker(BaseModel):
@@ -640,6 +652,7 @@ class Speaker(BaseModel):
     speed: float = Field(0.9, ge=0.6, le=1.5)
     volume_db: float = Field(0.0, ge=-20, le=6)
     pause_ms: int = Field(400, ge=0, le=5000)
+    tone: str = Field("", max_length=40)              # default emotion or tone tag of this speaker
 
 
 class DialogueIn(BaseModel):
@@ -652,6 +665,8 @@ class DialogueIn(BaseModel):
     seed: int | None = Field(None, ge=0, le=2**31 - 1)
     sentence_pause_ms: int = Field(250, ge=0, le=3000)
     volume_db: float = Field(0.0, ge=-20, le=6)
+    lufs: float | None = Field(None, ge=-30, le=-9)
+    scenes: bool = False                              # lines are scenes of one narration (TOON ARCHIVE)
     commercial: bool = False
 
 
@@ -660,7 +675,7 @@ def dialogue(body: DialogueIn):
     if len(body.speakers) > 50:
         raise HTTPException(400, "Хэт олон яригч")
     for name, sp in body.speakers.items():
-        v = db.q("SELECT commercial_use, engine, verification FROM voices WHERE id=?", (sp.voice_id,))
+        v = db.q("SELECT commercial_use, engine, verification, rights FROM voices WHERE id=?", (sp.voice_id,))
         if not v:
             raise HTTPException(404, f"'{name}' яригчийн хоолой олдсонгүй")
         if body.commercial and not may_sell(v[0]):
@@ -670,7 +685,7 @@ def dialogue(body: DialogueIn):
     try:
         gid = jobs.create_dialogue(lines=[l.model_dump() for l in body.lines],
                                    speakers={k: v.model_dump() for k, v in body.speakers.items()},
-                                   settings=body.model_dump(include={"num_step", "guidance_scale", "sentence_pause_ms", "volume_db"}),
+                                   settings=body.model_dump(include={"num_step", "guidance_scale", "sentence_pause_ms", "volume_db", "lufs", "scenes"}),
                                    project_id=body.project_id, name=body.name, seed=seed)
     except ValueError as e:
         raise HTTPException(400, str(e))
@@ -827,6 +842,9 @@ def subtitles(gid: str, fmt: str = "srt"):
     t, cues = 0.0, []
     for c in g["chunks"]:
         d = float(c["duration_s"] or 0)
+        if (c["instruct"] or "").startswith("sfx:"):  # a sound effect is heard, not read
+            t += d + (c["pause_after_ms"] or 0) / 1000
+            continue
         # engine nonverbal tokens ([sigh], [laughter]…) are sound events, not subtitle text
         text = re.sub(r"\s*\[[a-z]+(?:-[a-z]+)?\]\s*", " ", c["text"]).strip()
         cues.append({"start": round(t, 3), "end": round(t + d, 3), "text": text})
@@ -856,7 +874,7 @@ def export_bundle(gid: str, commercial: bool = False):
     if g["status"] != "done":
         raise HTTPException(409, "Аудио бэлэн болоогүй")
     voice_ids = {c["voice_id"] or g["voice_id"] for c in g["chunks"]}
-    vs = [db.q("SELECT name_mn, license, commercial_use, engine FROM voices WHERE id=?", (v,)) for v in voice_ids]
+    vs = [db.q("SELECT name_mn, license, commercial_use, engine, rights FROM voices WHERE id=?", (v,)) for v in voice_ids]
     vs = [v[0] for v in vs if v]
     commercial_ok = len(vs) == len(voice_ids) and all(may_sell(v) for v in vs)  # a deleted voice cannot prove its license
     names = sorted({hub.get(v["engine"]).info["name"] for v in vs}) or ["Тодорхойгүй"]
@@ -883,23 +901,46 @@ def export_bundle(gid: str, commercial: bool = False):
         chunk_rows = db.q("SELECT idx, speaker FROM chunks WHERE generation_id=? ORDER BY idx", (gid,))
         master, sr = sf.read(str(inside(DATA, g["output_path"])), dtype="int16", always_2d=True)
         scenes = []
-        for c, cue, row in zip(g["chunks"], cues, chunk_rows):
+        spoken = [k for k, c in enumerate(g["chunks"]) if not (c["instruct"] or "").startswith("sfx:")]
+        for c, cue, row in zip([g["chunks"][k] for k in spoken], cues, [chunk_rows[k] for k in spoken]):
             fn = f"scenes/scene_{c['idx'] + 1:03d}.wav"
             part = io.BytesIO()  # cut from the master: same level as the master, and works for imported or edited audio without a render cache
             sf.write(part, master[int(cue["start"] * sr):int(cue["end"] * sr)], sr, format="WAV", subtype="PCM_16")
-            z.writestr(fn, part.getvalue())
+            if not g["settings"].get("scenes"):
+                z.writestr(fn, part.getvalue())
             scenes.append({"id": c["idx"] + 1, "start": cue["start"], "end": cue["end"], "duration": round(cue["end"] - cue["start"], 3),
                            "startFrame30": round(cue["start"] * 30), "durationInFrames30": max(1, round((cue["end"] - cue["start"]) * 30)),
                            "text": cue["text"], "speaker": row["speaker"], "audio": fn})
+        if g["settings"].get("scenes"):  # one WAV per scene instead of per sentence group, effects included
+            t, at = 0.0, {}
+            for c in g["chunks"]:
+                e = t + float(c["duration_s"] or 0)
+                a, _, txt, sp = at.get(c["line"], (t, e, [], c["speaker"]))
+                if not (c["instruct"] or "").startswith("sfx:"):
+                    txt = txt + [re.sub(r"\s*\[[a-z]+(?:-[a-z]+)?\]\s*", " ", c["text"]).strip()]
+                at[c["line"]] = (a, e, txt, sp)
+                t = e + (c["pause_after_ms"] or 0) / 1000
+            z2 = {f"scenes/scene_{int(k or 0) + 1:03d}.wav": v for k, v in sorted(at.items(), key=lambda kv: kv[1][0])}
+            scenes = []
+            for n, (fn, (a, b, txt, sp)) in enumerate(z2.items(), 1):
+                part = io.BytesIO()
+                sf.write(part, master[int(a * sr):int(b * sr)], sr, format="WAV", subtype="PCM_16")
+                z.writestr(fn, part.getvalue())
+                scenes.append({"id": n, "start": round(a, 3), "end": round(b, 3), "duration": round(b - a, 3), "startFrame30": round(a * 30), "durationInFrames30": max(1, round((b - a) * 30)), "text": " ".join(txt), "speaker": sp, "audio": fn})
         meta = {"title": g["name"], "generation_id": gid, "duration": g["duration_s"], "sample_rate": 24000, "fps_hint": 30,
                 "timing_level": "chunk/sentence (rendered audio durations)" + ("; word times in words.json" if words else "; for word times run Subtitle Studio alignment first"),
                 "engine": ", ".join(names), "license": {"commercial_use": commercial_ok, "model": "Apache-2.0" if commercial_ok else "CC-BY-NC",
                                                            "voices": [{"name": v["name_mn"], "license": v["license"]} for v in vs]},
                 "scenes": scenes}
+        from server import video_export
+        meta["chapters"] = video_export.chapters(scenes, g["original_text"] or "")
+        z.writestr("index.html", video_export.hyperframes(g["name"], g["duration_s"], scenes))
+        z.writestr("Narration.tsx", video_export.remotion(g["duration_s"], scenes))
         z.writestr("scenes.json", json.dumps(meta, ensure_ascii=False, indent=2))
         z.writestr("LICENSE.txt", ("АРИЛЖААНЫ БУС ХЭРЭГЛЭЭНД ЗӨВХӨН / NON-COMMERCIAL USE ONLY\n\n" if not commercial_ok else "") +
                    ("Generated with MONGOL VOICE STUDIO using Mongolian VITS (Bokhbat/mongolian-vits-tts, almas/mn-tts), Apache-2.0.\n"
-                    "Training data: Mozilla Common Voice, CC0. This is the publishers' license statement, not legal advice.\n" if commercial_ok else
+                    "Training data: Mozilla Common Voice (CC0) according to the training script stored with the model.\n"
+                    "COMMERCIAL REVIEW REQUIRED: the publisher has not confirmed the training data formally. The studio user accepted this open point.\n" if commercial_ok else
                     "Generated with MONGOL VOICE STUDIO using OmniVoice by Han Zhu et al. (k2-fsa).\n"
                     "Model weights: CC-BY-NC. Audio tokenizer: Boson AI Higgs Audio 2 and Meta Llama 3 terms (Built with Llama).\n"))
     from urllib.parse import quote
@@ -1338,10 +1379,13 @@ from server import routes_dub, routes_projects, routes_subs, routes_system, rout
 
 routes_subs.register(app, db, DATA, safe_filename)
 from server import training  # noqa: E402
-training.register(app, db, DATA, hub, jobs, routes_train.register(app, DATA))
+training.register(app, db, DATA, hub, jobs, routes_train.register(app, DATA, ffmpeg))
 routes_system.register(app, CFG, DATA, engine, jobs)
 from server import assistant  # noqa: E402
 assistant.register(app, hub, jobs)
+from server import downloads, routes_v22  # noqa: E402
+_rights_ok = routes_v22.register(app, db, DATA, hub, jobs, inside, ffmpeg, safe_filename, _new_audio_generation, new_id, ROOT)
+downloads.register(app, hub, jobs)
 routes_projects.register(app, db, DATA, inside, safe_filename)
 routes_dub.register(app, db, jobs, DATA, ffmpeg, safe_filename)
 

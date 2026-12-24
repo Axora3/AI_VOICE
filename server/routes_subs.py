@@ -94,7 +94,9 @@ def register(app: FastAPI, db, data: Path, safe_filename) -> None:
     def work(gid: str, g: dict) -> None:
         try:
             ch = db.q("SELECT * FROM chunks WHERE generation_id=? ORDER BY idx", (gid,))
-            res = run_align([{"audio": str(data / c["audio_path"]), "text": c["synth_text"]} for c in ch])
+            spoken = [c for c in ch if c["synth_text"]]  # sound effects have no words
+            done = iter(run_align([{"audio": str(data / c["audio_path"]), "text": c["synth_text"]} for c in spoken]))
+            res = [next(done) if c["synth_text"] else [] for c in ch]
             t, words, failed = 0.0, [], 0
             for c, r in zip(ch, res):
                 if isinstance(r, dict):

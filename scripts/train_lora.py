@@ -173,6 +173,13 @@ def main():
             if v < best or not (a.out / "adapter.safetensors").exists():
                 best = min(v, best)
                 save_file(lora_state(m), str(a.out / "adapter.safetensors"), metadata={"rank": str(a.rank), "alpha": str(2 * a.rank), "step": str(n)})
+            keep = a.out / "checkpoints"
+            keep.mkdir(exist_ok=True)
+            save_file(lora_state(m), str(keep / f"{n:04d}.safetensors"), metadata={"rank": str(a.rank), "alpha": str(2 * a.rank), "step": str(n)})
+            vals = {h["step"]: h["val"] for h in log["history"]}
+            files = sorted(keep.glob("*.safetensors"))
+            for f in sorted(files[:-1], key=lambda f: vals.get(int(f.stem), 9))[7:]:  # the latest and the 7 best, 40 MB each
+                f.unlink()
             torch.save({"lora": lora_state(m), "opt": opt.state_dict(), "step": n, "best": best, "history": json.dumps(log["history"])}, a.out / "state.pt")
             sec = (time.time() - t0) / (n - start)
             report(step=n, best=best, sec_per_step=round(sec, 2), peak_vram_gb=round(torch.cuda.max_memory_allocated() / 1024**3, 2), eta_s=round(sec * (a.steps - n)))

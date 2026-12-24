@@ -17,6 +17,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, Response
+from pydantic import BaseModel, Field
 
 SENT_FILE = Path(__file__).with_name("training_sentences_mn.txt")
 
@@ -52,6 +53,8 @@ def judge(rep: dict, text: str) -> tuple[bool, list[str]]:
         bad.append("Дуу хэт чанга, тасарсан (clipping)")
     if rep["peak"] < 0.03:
         bad.append("Дуу бараг сонсогдохгүй")
+    if rep.get("speech_s") is not None and rep["speech_s"] < 0.3:
+        bad.append("Яриа сонсогдсонгүй")
     if not bad and cps > 28:
         bad.append("Өгүүлбэр дутуу бичигдсэн бололтой")
     if rep["snr_estimate_db"] < 20:
@@ -74,8 +77,8 @@ def read_error(said: str, heard: str) -> float:
     return d[-1] / max(1, len(a))
 
 
-def register(app: FastAPI, data: Path) -> None:
-    from .audio_check import inspect
+def register(app: FastAPI, data: Path, ffmpeg=lambda: "ffmpeg"):
+    from .audio_check import inspect, same_recording
     sents = sentences()
     base = data / "training" / "default"
     (base / "wavs").mkdir(parents=True, exist_ok=True)
@@ -98,6 +101,7 @@ def register(app: FastAPI, data: Path) -> None:
     def train_state():
         s = state()
         good = [c for c in s["clips"].values() if c["ok"]]
+        s["clips"] = {k: {a: b for a, b in v.items() if a != "fp"} for k, v in s["clips"].items()}
         return {"sentences": sents, **s, "recorded": len(s["clips"]), "usable": len(good),
                 "usable_minutes": round(sum(c["duration_s"] for c in good) / 60, 1)}
 
@@ -126,11 +130,14 @@ def register(app: FastAPI, data: Path) -> None:
         tmp.replace(p)
         rep = inspect(p)
         ok, notes = judge(rep, it["text"])
+        twin = next((int(k) + 1 for k, v in s["clips"].items() if int(k) != idx and v.get("fp") and same_recording(v["fp"], rep["fingerprint"])), None)
+        if twin:
+            ok, notes = False, [f"{twin}-р өгүүлбэрийн бичлэгтэй яг ижил байна", *notes]
         s["clips"][str(idx)] = {"ok": ok, "notes": notes, "duration_s": rep["duration_s"], "snr_db": rep["snr_estimate_db"],
-                                "peak": rep["peak"], "sample_rate": rep["sample_rate"], "at": time.time()}
+                                "peak": rep["peak"], "sample_rate": rep["sample_rate"], "speech_s": rep["speech_s"], "fp": rep["fingerprint"], "at": time.time()}
         s["skipped"] = [i for i in s["skipped"] if i != idx]
         save(s)
-        return s["clips"][str(idx)]
+        return {k: v for k, v in s["clips"][str(idx)].items() if k != "fp"}
 
     @app.get("/api/train/clips/{idx}")
     def clip_get(idx: int):
@@ -180,6 +187,114 @@ def register(app: FastAPI, data: Path) -> None:
         left = sum(v["ok"] and v.get("read_error") is None for v in s["clips"].values())
         return {"checked": len(todo), "suspicious": bad, "left": left}
 
+    importing: dict = {}
+
+    @app.post("/api/train/import")
+    async def train_import(request: Request, filename: str):
+        """The user's own audio or video: cut at pauses into 3-12 s clips with a draft text. Nothing is used until the user has checked the text."""
+        s = state()
+        if not s["consent"]:
+            raise HTTPException(403, "Эхлээд энэ нь таны өөрийн хоолой гэдгийг баталгаажуулна уу")
+        ext = Path(filename).suffix.lower()
+        if ext not in (".wav", ".mp3", ".flac", ".m4a", ".ogg", ".webm", ".mp4", ".mkv", ".mov"):
+            raise HTTPException(400, "Аудио эсвэл видео файл сонгоно уу")
+        if importing.get("status") == "running":
+            raise HTTPException(409, "Өөр файл боловсруулж байна")
+        d = base / "imports"
+        d.mkdir(exist_ok=True)
+        src, size = d / f"_source{ext}", 0
+        with open(src, "wb") as f:
+            async for part in request.stream():
+                size += len(part)
+                if size > 4 * 1024**3:
+                    raise HTTPException(413, "Файл хэт том (4 GB-аас их)")
+                f.write(part)
+        importing.clear()
+        importing.update(status="running", clips=0)
+
+        def work():
+            try:
+                import subprocess
+                import sys
+
+                import soundfile as sf
+
+                from . import asr_mn_worker
+                from .audio_check import speech_spans
+                wav = d / "_source.wav"
+                r = subprocess.run([ffmpeg(), "-nostdin", "-y", "-i", str(src), "-vn", "-ac", "1", "-ar", "48000", str(wav)], capture_output=True, timeout=3600)
+                if r.returncode:
+                    raise RuntimeError("Файлыг уншиж чадсангүй")
+                y, sr = sf.read(str(wav), dtype="float32")
+                sp = speech_spans(y, sr, min_silence_duration_ms=350, speech_pad_ms=120)
+                if sp is None:
+                    raise RuntimeError("Яриа ялгагч ажиллахгүй байна")
+                groups = []
+                for t in sp:  # join neighbours up to 12 s, a long run is cut
+                    if groups and t["end"] - groups[-1][0] <= 12 and t["start"] - groups[-1][1] < 0.7:
+                        groups[-1][1] = t["end"]
+                    else:
+                        groups.append([t["start"], t["end"]])
+                groups = [(a, b) for a, b in groups if 2 <= b - a <= 14][:400]
+                ids = []
+                for a, b in groups:
+                    i = f"{time.time_ns() // 1000:x}"[-12:] + f"{len(ids):03d}"
+                    sf.write(str(d / f"{i}.wav"), y[int(a * sr):int(b * sr)], sr, subtype="PCM_16")
+                    ids.append(i)
+                texts = [""] * len(ids)
+                if asr_mn_worker.installed() and ids:
+                    q = subprocess.run([sys.executable, "-m", "server.asr_mn_worker"], cwd=str(Path(__file__).resolve().parents[1]), input=json.dumps({"files": [str(d / f"{i}.wav") for i in ids]}).encode(), capture_output=True, timeout=6 * 3600)
+                    if q.returncode == 0:
+                        texts = [" ".join(p["text"] for p in x) for x in json.loads(q.stdout.decode("utf-8").strip().splitlines()[-1])]
+                st = state()
+                for i, t in zip(ids, texts):
+                    rep = inspect(d / f"{i}.wav")
+                    ok, notes = judge(rep, t or "x" * int(rep["duration_s"] * 12))
+                    st.setdefault("imports", {})[i] = {"text": t, "use": False, "ok": ok, "notes": notes, "duration_s": rep["duration_s"], "source": Path(filename).name[:80]}
+                save(st)
+                importing.update(status="done", clips=len(ids))
+            except Exception as e:
+                importing.update(status="failed", error=str(e)[:300])
+            finally:
+                for f in d.glob("_source*"):
+                    f.unlink(missing_ok=True)
+        threading.Thread(target=work, daemon=True).start()
+        return {"ok": True}
+
+    @app.get("/api/train/import")
+    def import_state():
+        return {**importing, "items": [{"id": k, **v} for k, v in sorted(state().get("imports", {}).items())]}
+
+    class ImportEdit(BaseModel):
+        text: str = Field("", max_length=600)
+        use: bool = False
+
+    @app.put("/api/train/import/{iid}")
+    def import_put(iid: str, b: ImportEdit):
+        s = state()
+        if iid not in s.get("imports", {}):
+            raise HTTPException(404)
+        if b.use and not b.text.strip():
+            raise HTTPException(400, "Бичвэргүй бичлэгийг ашиглах боломжгүй")
+        s["imports"][iid].update(text=b.text.strip(), use=b.use)
+        save(s)
+        return {"ok": True}
+
+    @app.delete("/api/train/import/{iid}")
+    def import_delete(iid: str):
+        s = state()
+        if not s.get("imports", {}).pop(iid, None):
+            raise HTTPException(404)
+        (base / "imports" / f"{iid}.wav").unlink(missing_ok=True)
+        save(s)
+        return {"ok": True}
+
+    @app.get("/api/train/import/{iid}/audio")
+    def import_audio(iid: str):
+        if iid not in state().get("imports", {}):
+            raise HTTPException(404)
+        return FileResponse(base / "imports" / f"{iid}.wav", media_type="audio/wav")
+
     @app.get("/api/train/export")
     def train_export():
         s = state()
@@ -226,5 +341,6 @@ def register(app: FastAPI, data: Path) -> None:
         s = state()
         ids = [int(k) for k, v in s["clips"].items() if v["ok"]]
         sp = split_of(ids)
-        return s["consent"], [(i, base / "wavs" / f"{i:04d}.wav", normalize(sents[i]["text"]).text, sp[i], s["clips"][str(i)]["duration_s"]) for i in sorted(ids)]
+        extra = [(1000 + k, base / "imports" / f"{i}.wav", normalize(v["text"]).text, "train", v["duration_s"]) for k, (i, v) in enumerate(sorted(s.get("imports", {}).items())) if v["use"] and v["text"].strip()]
+        return s["consent"], extra + [(i, base / "wavs" / f"{i:04d}.wav", normalize(sents[i]["text"]).text, sp[i], s["clips"][str(i)]["duration_s"]) for i in sorted(ids)]
     return usable

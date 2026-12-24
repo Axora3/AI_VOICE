@@ -48,6 +48,7 @@ def verify_files(model_dir: Path, progress=lambda f: None) -> dict:
 class Compute(BaseModel):
     device: str = Field("", pattern="^(|cuda|cpu)$")
     idle_unload_min: int = Field(15, ge=1, le=240)
+    low_memory: bool = False
 
 
 def register(app: FastAPI, cfg: dict, data: Path, engine, jobs) -> None:
@@ -61,7 +62,7 @@ def register(app: FastAPI, cfg: dict, data: Path, engine, jobs) -> None:
             return Compute(device=cfg.get("device") or "", idle_unload_min=max(1, int(cfg.get("idle_unload_s", 900)) // 60))
 
     def apply(c: Compute) -> None:
-        engine.configure(c.device or None)
+        engine.configure(c.device or None, c.low_memory)
         engine.idle_unload_s = c.idle_unload_min * 60
 
     apply(load())

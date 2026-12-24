@@ -39,6 +39,9 @@ CREATE TABLE IF NOT EXISTS lab_ratings (
   set_name TEXT, file TEXT, voice TEXT, naturalness INTEGER, pronunciation INTEGER, rhythm INTEGER,
   emotion INTEGER, note TEXT, updated REAL, PRIMARY KEY (set_name, file)
 );
+CREATE TABLE IF NOT EXISTS voice_refs (
+  voice_id TEXT, tag TEXT, ref_audio TEXT, ref_text TEXT, created REAL, PRIMARY KEY (voice_id, tag)
+);
 CREATE TABLE IF NOT EXISTS lab_ab (
   id INTEGER PRIMARY KEY AUTOINCREMENT, set_name TEXT, idx INTEGER, a_voice TEXT, b_voice TEXT,
   winner TEXT, created REAL
@@ -55,12 +58,12 @@ class DB:
         self.conn.executescript(SCHEMA)
         # forward-compatible migrations
         cols = {r[1] for r in self.conn.execute("PRAGMA table_info(chunks)").fetchall()}
-        for col, decl in (("voice_id", "TEXT"), ("speaker", "TEXT"), ("gain_db", "REAL"), ("take", "INTEGER DEFAULT 0"), ("line", "INTEGER")):
+        for col, decl in (("voice_id", "TEXT"), ("speaker", "TEXT"), ("gain_db", "REAL"), ("take", "INTEGER DEFAULT 0"), ("line", "INTEGER"), ("emotion", "TEXT")):
             if col not in cols:
                 self.conn.execute(f"ALTER TABLE chunks ADD COLUMN {col} {decl}")
         vcols = {r[1] for r in self.conn.execute("PRAGMA table_info(voices)").fetchall()}
         for col, decl in (("identity_id", "TEXT"), ("voice_role", "TEXT DEFAULT 'identity'"), ("embedding_sim", "REAL"),
-                          ("engine_voice", "TEXT"), ("verified_at", "REAL")):
+                          ("engine_voice", "TEXT"), ("verified_at", "REAL"), ("rights", "TEXT"), ("f0", "REAL")):
             if col not in vcols:
                 self.conn.execute(f"ALTER TABLE voices ADD COLUMN {col} {decl}")
         rcols = {r[1] for r in self.conn.execute("PRAGMA table_info(lab_ratings)").fetchall()}

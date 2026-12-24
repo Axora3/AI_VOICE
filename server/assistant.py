@@ -23,6 +23,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from .engine_base import EngineStatus
+from .textools import dialogue, keeps, split_long, undo_misspellings
 
 log = logging.getLogger("mvs.assistant")
 HOME = Path.home() / ".cache" / "mongol-voice-studio"
@@ -167,20 +168,48 @@ class Assistant:
                        "Most sentences need none.", f"At most {limit} pauses.\n\n" + "\n".join(f"{i + 1}. {text[a:b]}" for i, (a, b) in enumerate(sp)), schema, 60 * limit + 60, 0.2)
         return insert_marks(text, [(m["after_sentence"] - 1, m["pause"], False) for m in json.loads(out)["pauses"]])
 
-    def story(self, text: str, style: str) -> str:
-        out = []
-        for part in re.split(r"(\n\s*\n)", text):
-            if not part.strip():
-                out.append(part)
+    def _rewrite(self, text: str, system: str, head: str, slips: bool) -> tuple[str, int]:
+        """Rewrite in small pieces. A piece that loses a name, number, date, link or tag is tried again, then left as it was."""
+        out, kept = [], 0
+        pieces = [q for para in re.split(r"(\n+)", text) for q in ([para] if not para.strip() else self._group(para))]
+        for p in pieces:
+            if len(p.strip()) < 12:
+                out.append(p)
                 continue
-            r = self.ask("Чи Монгол хэлний туршлагатай редактор. Өгсөн бичвэрийг чангаар уншихад илүү жигд, ойлгомжтой болгож засна. Утга, дараалал, нэр, тоо, огноог яг хэвээр үлдээнэ. Шинэ баримт нэмэхгүй. "
-                         "Зөвхөн кирилл Монголоор, зөвхөн зассан бичвэрээ бичнэ. Тайлбар бичихгүй.", f"Хэв маяг: {style}\n\nБичвэр:\n{part}", None, min(4096, len(part) + 400), 0.3)
-            out.append(r.strip().strip('"'))
-        return "".join(out)
+            lead, tail = p[: len(p) - len(p.lstrip())], p[len(p.rstrip()):]
+            src, got = p.strip(), None
+            for t in (0.2, 0.0):
+                r = self.ask(system, f"{head}{src}", None, min(4096, len(src) + 300), t).strip().strip('"«»').strip()
+                r = re.sub(r"\s*\n\s*", " ", r)
+                if slips:
+                    r = undo_misspellings(src, r)
+                if keeps(src, r) and 0.6 <= len(r) / len(src) <= 1.45 and not re.search(r"[\u4e00-\u9fff]", r):
+                    got = r
+                    break
+            kept += got is None
+            out.append(lead + (got or src) + tail)
+        return "".join(out), kept
+
+    @staticmethod
+    def _group(para: str, size: int = 320) -> list[str]:
+        out = [""]
+        for s in re.split(r"(?<=[.!?…])(?=\s)", para):
+            if out[-1] and len(out[-1]) + len(s) > size:
+                out.append("")
+            out[-1] += s
+        return out
+
+    def story(self, text: str, style: str) -> tuple[str, int]:
+        return self._rewrite(text, "Чи Монгол хэлний туршлагатай редактор. Өгсөн хэсгийг чангаар уншихад жигд, ойлгомжтой болгож бага зэрэг засна. Утга, дараалал, хүний нэр, тоо, огноо, дөрвөлжин хаалттай тэмдэглэгээг яг хэвээр бичнэ. "
+                             "Шинэ баримт нэмэхгүй. Үгийн зөв бичлэгийг бүү өөрчил. Зөвхөн зассан хэсгээ, тайлбаргүй бичнэ.", f"Хэв маяг: {style}\n\nХэсэг:\n", True)
+
+    def spelling(self, text: str) -> tuple[str, int]:
+        return self._rewrite(text, "Чи Монгол кирилл бичгийн зөв бичих дүрмийн хянагч. Зөвхөн үсгийн алдаа, цэг таслал, зайг засна. Үг солихгүй, нэмэхгүй, хасахгүй, найруулгыг өөрчлөхгүй. Алдаагүй бол яг хэвээр нь буцаана. "
+                             "Нэр, тоо, дөрвөлжин хаалттай тэмдэглэгээг хөндөхгүй. Зөвхөн бичвэрээ буцаана.", "", False)
 
 
 class AssistIn(BaseModel):
-    mode: str = Field(pattern="^(emo|read|story)$")
+    mode: str = Field(pattern="^(emo|read|story|spell|split|dialog)$")
     text: str = Field(min_length=1, max_length=6000)
     tags: list[str] = Field(default_factory=list, max_length=200)
     level: str = Field("Байгалийн", max_length=20)
@@ -197,6 +226,10 @@ def register(app: FastAPI, hub, jobs) -> Assistant:
 
     @app.post("/api/assist")
     def assist(b: AssistIn):
+        if b.mode == "split":  # plain rules: no model, no waiting
+            return {"text": split_long(b.text), "seconds": 0, "model": "rules", "kept": 0}
+        if b.mode == "dialog":
+            return dialogue(b.text) | {"seconds": 0, "model": "rules", "kept": 0}
         if not a.installed:
             raise HTTPException(409, "Локал туслах суугаагүй байна. scripts/fetch_llm.py ажиллуулбал 2.8 GB татна.")
         if jobs.current or jobs.q.qsize():
@@ -208,11 +241,29 @@ def register(app: FastAPI, hub, jobs) -> Assistant:
             if e.heavy and e.status().loaded:
                 e.unload()
         try:
-            if b.mode != "story" and not sentences(b.text):
+            if not sentences(b.text):
                 raise RuntimeError("Өгүүлбэр олдсонгүй.")
-            text = a.tone(b.text, tags or PAUSES, b.level) if b.mode == "emo" else a.reading(b.text) if b.mode == "read" else a.story(b.text, b.style if b.style in STYLES else STYLES[0])
+            kept = 0
+            if b.mode == "emo":
+                text = a.tone(b.text, tags or PAUSES, b.level)
+            elif b.mode == "read":
+                text = a.reading(b.text)
+            elif b.mode == "spell":
+                text, kept = a.spelling(b.text)
+            else:
+                text, kept = a.story(b.text, b.style if b.style in STYLES else STYLES[0])
         except (RuntimeError, OSError, ValueError, KeyError) as e:
             log.exception("assistant failed")
             raise HTTPException(503, str(e) if isinstance(e, RuntimeError) else "Туслах загвар хариулсангүй. Дахин оролдоно уу.")
-        return {"text": text, "seconds": round(time.time() - t0, 1), "model": MODEL_NAME}
+        return {"text": text, "seconds": round(time.time() - t0, 1), "model": MODEL_NAME, "kept": kept}
+
+    @app.post("/api/pronunciation")
+    def pronunciation(b: AssistIn):
+        """Words the reader may say wrongly: foreign words and acronyms, with how they are read now and what the user can change."""
+        from mn_layer.normalize import normalize, spell_latin
+        r = normalize(b.text)
+        out = [{"word": c.original, "reads": c.replacement, "sure": True} for c in r.changes if c.rule in ("foreign_word", "abbreviation")]
+        done = {x["word"] for x in out}
+        out += [{"word": w, "reads": spell_latin(w), "sure": False} for w in dict.fromkeys(re.findall(r"[A-Za-z][A-Za-z'-]+", r.text)) if w not in done]
+        return {"words": list({x["word"]: x for x in out}.values())[:200]}
     return a

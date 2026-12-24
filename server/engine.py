@@ -14,7 +14,7 @@ import time
 import numpy as np
 
 from server.engine_base import EngineStatus, TTSEngine
-from server.recovery import NEED_VRAM_GB
+from server.recovery import LOW_VRAM_GB, NEED_VRAM_GB
 
 log = logging.getLogger("mvs.engine")
 
@@ -32,6 +32,7 @@ ENGINE_INFO = {
     },
     # Real engine parameters and their meaning (no fake 'stability %' mapping)
     "parameters": {
+        "temperature": {"min": 0, "max": 10, "default": 5, "label": "Хувиралт", "help": "Загварын position_temperature. Бага бол тогтвортой, их бол олон янз"},
         "speed": {"min": 0.6, "max": 1.5, "default": 0.9, "label": "Хурд", "help": "Ярианы хурд (engine-ийн бодит speed параметр)"},
         "num_step": {"min": 8, "max": 48, "default": 32, "label": "Inference алхам", "help": "Их = чанар сайн, удаан"},
         "guidance_scale": {"min": 1.0, "max": 4.0, "default": 2.0, "label": "Guidance", "help": "Бичвэрт хэр нягт баригдах"},
@@ -59,6 +60,7 @@ class OmniVoiceEngine(TTSEngine):
         self._dtype = "float32"
         self._prompt_cache: dict[str, object] = {}
         self._adapter: str | None = None  # trained voice merged into the weights right now
+        self.low_memory = False
         self._fell_back = False  # on CPU only because the GPU was full
         self.on_note = lambda msg: None
         threading.Thread(target=self._idle_watch, daemon=True).start()
@@ -72,7 +74,7 @@ class OmniVoiceEngine(TTSEngine):
             return "cpu"
         import psutil
         from server.recovery import choose_device
-        d = choose_device(self._free_vram, lambda: psutil.virtual_memory().available / 1024**3)
+        d = choose_device(lambda: self._free_vram() + (NEED_VRAM_GB - LOW_VRAM_GB if self.low_memory else 0), lambda: psutil.virtual_memory().available / 1024**3)
         self._fell_back = d == "cpu"
         if self._fell_back:
             log.warning("CUDA has no room for the model (%.1f GB usable), using CPU", self._free_vram())
@@ -114,16 +116,20 @@ class OmniVoiceEngine(TTSEngine):
         t = time.perf_counter()
         self._model = OmniVoice.from_pretrained(self.model_dir, device_map=self._device,
                                                 dtype=getattr(torch, self._dtype))
+        if self.low_memory and self._device == "cuda":  # voice coder on the CPU: less GPU memory, a little slower
+            self._model.audio_tokenizer.to("cpu")
+            torch.cuda.empty_cache()
         self._load_seconds = round(time.perf_counter() - t, 1)
         self._last_used = time.time()
         log.info("OmniVoice loaded on %s/%s in %ss", self._device, self._dtype, self._load_seconds)
 
-    def configure(self, device: str | None) -> None:
-        """Switch device; takes effect at the next load."""
+    def configure(self, device: str | None, low_memory: bool | None = None) -> None:
+        """Switch device or memory profile; takes effect at the next load."""
         with self._lock:
-            if (device or None) != self.device_pref:
+            low = self.low_memory if low_memory is None else low_memory
+            if (device or None) != self.device_pref or low != self.low_memory:
                 self._unload_locked()
-                self.device_pref = device or None
+                self.device_pref, self.low_memory = device or None, low
 
     def unload(self) -> None:
         with self._lock:
@@ -196,7 +202,8 @@ class OmniVoiceEngine(TTSEngine):
     # ------------------------------------------------------------- inference
     def synthesize(self, text: str, *, ref_audio: str | None = None, ref_text: str | None = None,
                    instruct: str | None = None, speed: float = 1.0, num_step: int = 32,
-                   guidance_scale: float = 2.0, seed: int | None = None, duration: float | None = None, adapter: str | None = None) -> np.ndarray:
+                   guidance_scale: float = 2.0, seed: int | None = None, duration: float | None = None, adapter: str | None = None,
+                   language: str = "mn", temperature: float | None = None) -> np.ndarray:
         """Returns float32 mono waveform at 24 kHz. Raises on OOM (caller handles retry/fallback)."""
         import torch
         with self._lock:
@@ -204,8 +211,10 @@ class OmniVoiceEngine(TTSEngine):
             self._set_adapter(adapter)
             if seed is not None:
                 torch.manual_seed(int(seed))
-            kw = dict(text=text, language="mn", num_step=int(num_step), guidance_scale=float(guidance_scale),
+            kw = dict(text=text, language=language, num_step=int(num_step), guidance_scale=float(guidance_scale),
                       speed=float(speed))
+            if temperature is not None:
+                kw["position_temperature"] = float(temperature)
             if duration:
                 kw["duration"] = float(duration)  # overrides the model's own duration estimate (speed is then ignored)
             if ref_audio:

@@ -58,6 +58,7 @@ _add("emotion", REF, ["тайван", "догдолсон", "гунигтай", 
                       "өрөвдсөн", "эелдэг", "хүйтэн", "дулаан", "сэтгэл хангалуун", "гомдсон", "сандарсан"])
 # --- tone
 _add("tone", NATIVE, [("шивнэх", "Шивнэж ярих")], {"instruct": "whisper"})
+_add("emotion", POST, [("хэвийн өнгө", "Хоолойн ердийн өнгө рүү буцах")], {"emotion": ""})
 _add("tone", REF, ["зөөлөн ярих", "чанга ярих", "хашхирах", "нам дуугаар", "албан ёсны", "нөхөрсөг", "ёжтой",
                    "хатуу", "тушаал өгөх", "ятгах", "тайлбарлах", "асуух өнгө", "эргэцүүлэх", "нууцлаг",
                    "ноомгой", "эрч хүчтэй"])
@@ -94,8 +95,9 @@ _add("character", NATIVE, [("нарийн хоолой", "instruct: high pitch")
 _add("character", UNSUP, ["робот", "мангас", "шулам", "баатар", "хаан", "өвгөн шидтэн", "баруун аялга",
                           "буриад аялга", "ойрд аялга", "хятад аялга", "англи аялга"])
 # --- sfx (need licensed files; none bundled)
-_add("sfx", SFX, ["хаалга хаагдах", "алхаа", "бороо", "салхи", "аянга", "зүрхний цохилт", "цаг", "утасны дуу",
-                  "морины төвөргөөн", "шувуу", "гал шатах", "дэлбэрэлт", "сэлэм", "машин", "олон хүний шуугиан"])
+for _n in ("хаалга хаагдах", "алхаа", "бороо", "салхи", "аянга", "зүрхний цохилт", "цаг", "утасны дуу", "морины төвөргөөн", "гал шатах", "дэлбэрэлт"):
+    _add("sfx", POST, [(_n, "Программ өөрөө үүсгэсэн эффект")], {"sfx": _n})  # server/sfx.py, no recording involved
+_add("sfx", SFX, ["шувуу", "сэлэм", "машин", "олон хүний шуугиан"])
 # --- combos (reference only)
 _add("combo", REF, ["гунигтай шивнэх", "ууртай хашхирах", "айсан шивнэх", "хөгжилтэй инээх", "тайван дулаан",
                     "нууцлаг удаан", "догдолсон хурдан", "эргэлзсэн зөөлөн"])
@@ -117,7 +119,7 @@ CATALOG = {name: {"category": c, "description": d, "omnivoice": s, "mapping": m}
 # Mongolian VITS has a speed control and we can insert silence. It has no laugh, sigh or style control.
 for _t in CATALOG.values():
     _m = _t["mapping"]
-    _t["vits_mn"] = _t["omnivoice"] if _m and not {"token", "instruct"} & set(_m) else UNSUP if _t["omnivoice"] == NATIVE else _t["omnivoice"] if _t["omnivoice"] in (REF, SFX) else UNSUP
+    _t["vits_mn"] = _t["omnivoice"] if _m and not {"token", "instruct", "emotion"} & set(_m) else UNSUP if _t["omnivoice"] == NATIVE else _t["omnivoice"] if _t["omnivoice"] in (REF, SFX) else UNSUP
     if _t["vits_mn"] == REF:
         _t["vits_mn"] = UNSUP  # a fixed speaker table cannot copy a reference
 
@@ -130,6 +132,8 @@ class Segment:
     speed: float | None = None
     instruct: list[str] = field(default_factory=list)
     silence_before_ms: int = 0
+    emotion: str = ""  # tag whose reference clip speaks this segment
+    sfx: str = ""
 
 
 @dataclass
@@ -139,8 +143,9 @@ class ParseResult:
     used: list[str]
 
 
-def parse_tagged(text: str, engine: str = "omnivoice") -> ParseResult:
-    """Split tagged text into segments. Tags are NEVER left in the spoken text:
+def parse_tagged(text: str, engine: str = "omnivoice", emotions: frozenset[str] | set[str] = frozenset()) -> ParseResult:
+    """emotions: tags this voice has its own reference recording for.
+    Split tagged text into segments. Tags are NEVER left in the spoken text:
     native tokens are passed through in engine syntax, everything else is
     mapped to parameters or stripped with a warning."""
     segments: list[Segment] = [Segment("")]
@@ -161,22 +166,31 @@ def parse_tagged(text: str, engine: str = "omnivoice") -> ParseResult:
             warnings.append(f"Үл мэдэгдэх tag хасагдлаа: [{raw}]")
             continue
         status, mp = entry[engine], entry["mapping"]
+        if raw.lower() in emotions:
+            used.append(raw)
+            segments.append(Segment("", speed=segments[-1].speed, instruct=list(segments[-1].instruct), emotion=raw.lower()))
+            continue
         if status in (UNSUP, SFX, REF):
             warnings.append(f"[{raw}] — {STATUS_MN[status]}; энэ engine дээр хасагдлаа.")
             continue
         used.append(raw)
         if "token" in mp:
             segments[-1].text += mp["token"]
+        if "sfx" in mp:
+            last = segments[-1]
+            segments += [Segment("", sfx=mp["sfx"]), Segment("", speed=last.speed, instruct=list(last.instruct), emotion=last.emotion)]
+        if "emotion" in mp:
+            segments.append(Segment("", speed=segments[-1].speed, instruct=list(segments[-1].instruct), emotion=mp["emotion"]))
         if "silence_ms" in mp or "speed" in mp or "instruct" in mp:
             seg = Segment("", speed=mp.get("speed", segments[-1].speed),
-                          instruct=list(segments[-1].instruct), silence_before_ms=mp.get("silence_ms", 0))
+                          instruct=list(segments[-1].instruct), silence_before_ms=mp.get("silence_ms", 0), emotion=segments[-1].emotion)
             if "instruct" in mp and mp["instruct"] not in seg.instruct:
                 seg.instruct.append(mp["instruct"])
             segments.append(seg)
     segments[-1].text += text[pos:]
     for s in segments:
         s.text = re.sub(r"\s+", " ", s.text).strip()
-    segments = [s for s in segments if s.text or s.silence_before_ms]
+    segments = [s for s in segments if s.text or s.silence_before_ms or s.sfx]
     return ParseResult(segments, warnings, used)
 
 

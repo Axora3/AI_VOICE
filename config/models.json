@@ -25,8 +25,8 @@
   "languages": [
    "mn"
   ],
-  "license": "Apache-2.0; сургалтын өгөгдөл Common Voice CC0",
-  "commercial_use": true,
+  "license": "Apache-2.0; сургалтын өгөгдөл Common Voice CC0 (зохиогч албан ёсоор зарлаагүй)",
+  "commercial_use": "review",
   "source": "https://huggingface.co/Bokhbat/mongolian-vits-tts",
   "status": "optional: scripts/fetch_vits.py",
   "cache": "vits/base/model.safetensors"
@@ -40,8 +40,8 @@
   "languages": [
    "mn"
   ],
-  "license": "Apache-2.0; сургалтын өгөгдөл Common Voice CC0",
-  "commercial_use": true,
+  "license": "Apache-2.0; сургалтын өгөгдөл Common Voice CC0 (зохиогч албан ёсоор зарлаагүй)",
+  "commercial_use": "review",
   "source": "https://github.com/almas/mn-tts/releases/tag/tts-vits-round2",
   "status": "optional: scripts/fetch_vits.py",
   "cache": "vits/round2/model.safetensors"
@@ -61,6 +61,20 @@
   "source": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF",
   "status": "optional: scripts/fetch_llm.py",
   "cache": "llm/Qwen3.5-4B-Q4_K_M.gguf"
+ },
+ {
+  "id": "BuzzASR/mongolian",
+  "role": "ASR / QA",
+  "revision": "185f1bf1",
+  "size_gb": 3.1,
+  "languages": [
+   "mn"
+  ],
+  "license": "MIT",
+  "commercial_use": true,
+  "source": "https://huggingface.co/BuzzASR/mongolian",
+  "status": "optional",
+  "cache": "asr/buzzasr-mongolian-int8/model.bin"
  },
  {
   "id": "Systran/faster-whisper-large-v3",

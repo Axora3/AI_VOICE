@@ -42,17 +42,25 @@ def save(b):
     tmp.replace(MAN)
 
 
-def fetch():
+# set -> file pattern, id prefix, licence, consent evidence. Everything is personal-use only because OmniVoice (CC-BY-NC) speaks it.
+SETS = {
+    "donations": {"re": r"voice-donations/[^/]+\.wav", "prefix": "vd_", "license": "CC0", "consent": "donor_terms_2025-06-26"},
+    # "English Multi-speaker Corpus for CSTR Voice Cloning Toolkit", recorded for speaker-adaptive speech synthesis (Univ. of Edinburgh README, v0.92)
+    "vctk": {"re": r"vctk/p\d+_023\.wav|vctk/s5_023\.wav", "prefix": "vc_", "license": "CC BY 4.0, CSTR VCTK Corpus (University of Edinburgh)", "consent": "recorded_for_voice_cloning"},
+}
+
+
+def fetch(which="donations"):
     os.environ["HF_HUB_OFFLINE"] = "0"
     os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
     from huggingface_hub import HfApi, snapshot_download
-    files = [f for f in HfApi().list_repo_files(REPO, revision=REV)
-             if re.fullmatch(r"voice-donations/[^/]+\.wav", f) and not f.endswith("_enhanced.wav")]
+    s = SETS[which]
+    files = [f for f in HfApi().list_repo_files(REPO, revision=REV) if re.fullmatch(s["re"], f) and not f.endswith("_enhanced.wav")]
     snapshot_download(REPO, revision=REV, allow_patterns=files, local_dir=OUT / "src")
     have = {b["source_file"] for b in load()}
-    bank = load() + [{"id": "vd_" + hashlib.sha1(f.encode()).hexdigest()[:8], "source_file": f} for f in files if f not in have]
+    bank = load() + [{"id": s["prefix"] + hashlib.sha1(f.encode()).hexdigest()[:8], "source_file": f, "set": which} for f in files if f not in have]
     save(sorted(bank, key=lambda b: b["id"]))
-    print("donors", len(bank))
+    print(which, len(files), "total", len(bank))
 
 
 def transcribe():
@@ -125,10 +133,11 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("stage", choices=["fetch", "transcribe", "render", "second"])
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--set", choices=list(SETS), default="donations")
     ap.add_argument("--steps", type=int, default=16)
     a = ap.parse_args()
     if a.stage == "fetch":
-        fetch()
+        fetch(a.set)
     elif a.stage == "transcribe":
         transcribe()
     else:

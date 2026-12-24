@@ -7,6 +7,7 @@ and anything still too long is reported instead of silently cut.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -56,6 +57,13 @@ class Segment(BaseModel):
     source: str = Field("", max_length=2000)
     text: str = Field("", max_length=2000)
     speaker: str = Field("Яригч 1", min_length=1, max_length=60)
+    draft: bool = False  # machine translation nobody has checked yet
+
+
+def nllb_dir() -> str:
+    root = load_config().get("voicestudio_root") or ""
+    hits = sorted((Path(root) / "models" / "models--facebook--nllb-200-distilled-600M" / "snapshots").glob("*")) if root else []
+    return str(hits[0]) if hits and (hits[0] / "pytorch_model.bin").exists() else ""
 
 
 class DubPut(BaseModel):
@@ -203,6 +211,12 @@ def register(app: FastAPI, db, jobs, data: Path, ffmpeg, safe_filename) -> None:
             raise HTTPException(400, "Буруу хэлний код")
 
         def run():
+            from . import asr_mn_worker
+            if language == "mn" and asr_mn_worker.installed():  # the general model makes about four times more mistakes in Mongolian
+                r = worker("server.asr_mn_worker", {"files": [str(d / "source_16k.wav")], "segments": True})[0]
+                q = load(pid)
+                q.update(language="mn", stale=True, segments=[{"start": s["start"], "end": s["end"], "source": s["text"], "text": s["text"], "speaker": "Яригч 1"} for s in r])
+                return save(q)
             model = load_config()["whisper_model_dir"]
             if not model:
                 raise RuntimeError("Whisper model олдсонгүй")
@@ -217,6 +231,55 @@ def register(app: FastAPI, db, jobs, data: Path, ffmpeg, safe_filename) -> None:
                 for s in res["segments"]])
             save(q)
         bg(pid, "transcribe", run)
+        return {"ok": True}
+
+    def worker(module: str, job: dict) -> list:
+        r = subprocess.run([sys.executable, "-m", module], cwd=str(Path(__file__).resolve().parents[1]), input=json.dumps(job, ensure_ascii=False).encode("utf-8"),
+                           capture_output=True, timeout=6 * 3600, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+        if r.returncode:
+            raise RuntimeError(r.stderr.decode("utf-8", "replace")[-300:])
+        return json.loads(r.stdout.decode("utf-8").strip().splitlines()[-1])
+
+    @app.post("/api/dub/{pid}/translate")
+    def dub_translate(pid: str, language: str = ""):
+        """Draft translation on this computer. Fills only empty lines, so work done by hand is never replaced."""
+        p = load(pid)
+        src = language or p.get("language") or ""
+        model = nllb_dir()
+        if not model:
+            raise HTTPException(409, "Орчуулгын загвар олдсонгүй")
+        if src not in ("en", "ru", "ko", "ja", "zh", "de", "fr", "es", "kk", "tr"):
+            raise HTTPException(400, "Эх хэлээ сонгоно уу")
+        todo = [i for i, s in enumerate(p["segments"]) if s["source"].strip() and not s["text"].strip()]
+        if not todo:
+            raise HTTPException(409, "Орчуулах хоосон мөр алга")
+
+        def run():
+            out = worker("server.translate_worker", {"model": model, "source": src, "texts": [p["segments"][i]["source"] for i in todo]})
+            q = load(pid)
+            for i, t in zip(todo, out):
+                if i < len(q["segments"]) and not q["segments"][i]["text"].strip():
+                    q["segments"][i].update(text=t, draft=True)
+            q["stale"] = True
+            save(q)
+        bg(pid, "translate", run)
+        return {"ok": True, "lines": len(todo)}
+
+    @app.post("/api/dub/{pid}/speakers")
+    def dub_speakers(pid: str):
+        p, d = load(pid), pdir(pid)
+        if not p["has_audio"] or not p["segments"]:
+            raise HTTPException(409, "Эхлээд яриаг бичвэр болгоно уу")
+
+        def run():
+            from . import diarize, speaker
+            names = diarize.label(d / "source_16k.wav", p["segments"], speaker.embed_many)
+            q = load(pid)
+            for s, n in zip(q["segments"], names):
+                s["speaker"] = n
+            q["stale"] = True
+            save(q)
+        bg(pid, "speakers", run)
         return {"ok": True}
 
     @app.post("/api/dub/{pid}/generate")
