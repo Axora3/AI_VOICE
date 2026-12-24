@@ -1,18 +1,19 @@
 {
-  "generated": "2026-12-24T20:56:17",
+  "generated": "2026-12-24T22:58:48",
   "summary": {
-    "total_entries": 250,
-    "verified": 228,
-    "quarantined": 22,
+    "total_entries": 330,
+    "verified": 282,
+    "quarantined": 48,
     "unverified": 0,
-    "unique_verified_identities": 71,
+    "unique_verified_identities": 148,
     "identities_by_origin": {
       "designed": 3,
-      "donated": 68
+      "donated": 135,
+      "native": 10
     },
-    "similar_versions": 157,
-    "commercial_safe": 0,
-    "note": "donated: CC0 нөхцөлөөр хандивласан бодит хүний хоолойноос энэ компьютер дээр хувилсан. designed: компьютерээр зохиосон. Загварын жин CC-BY-NC тул арилжааны хэрэглээ 0. verified нь автомат шалгалт давсан гэсэн үг, хүн сонсож баталсан биш."
+    "similar_versions": 134,
+    "commercial_safe": 59,
+    "note": "donated: CC0 нөхцөлөөр хандивласан бодит хүний хоолойноос энэ компьютер дээр хувилсан. designed: компьютерээр зохиосон. native: CC0 Common Voice-оор сурсан Монгол VITS, арилжаанд болно. Бусад нь OmniVoice (CC-BY-NC) тул болохгүй. verified нь автомат шалгалт давсан гэсэн үг, хүн сонсож баталсан биш."
   },
   "voices": [
     {
@@ -25,6 +26,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "advertisement",
@@ -62,6 +65,838 @@
       "identity_id": null
     },
     {
+      "id": "mv_0341",
+      "name_mn": "Монгол эрэгтэй 28",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0341",
+      "last_verified": 1798121889.3059082,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0341/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 79.9,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0341"
+    },
+    {
+      "id": "mv_0351",
+      "name_mn": "Монгол эрэгтэй 29",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0351",
+      "last_verified": 1798121890.8599489,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0351/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 79.9,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0351"
+    },
+    {
+      "id": "mv_0332",
+      "name_mn": "Монгол эрэгтэй 30",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0332",
+      "last_verified": 1798121892.3884814,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0332/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 79.2,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0332"
+    },
+    {
+      "id": "mv_0353",
+      "name_mn": "Монгол эрэгтэй 31",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0353",
+      "last_verified": 1798121893.9909823,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0353/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 79.2,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0353"
+    },
+    {
+      "id": "mv_0334",
+      "name_mn": "Монгол эрэгтэй 32",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0334",
+      "last_verified": 1798121895.6761532,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0334/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 79.1,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0334"
+    },
+    {
+      "id": "mv_0282",
+      "name_mn": "Монгол эрэгтэй 33",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0282",
+      "last_verified": 1798121897.0860558,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0282/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 78.9,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0282"
+    },
+    {
+      "id": "mv_0141",
+      "name_mn": "Монгол эрэгтэй 34",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0141",
+      "last_verified": 1798121898.6660984,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0141/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 78.8,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0141"
+    },
+    {
+      "id": "mv_0328",
+      "name_mn": "Монгол эрэгтэй 35",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0328",
+      "last_verified": 1798121900.3959029,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0328/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 78.7,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0328"
+    },
+    {
+      "id": "mv_0285",
+      "name_mn": "Монгол эрэгтэй 36",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "round2/spk_0285",
+      "last_verified": 1798121901.7438648,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0285/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts, almas/mn-tts round2. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 78.7,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0285"
+    },
+    {
+      "id": "mv_0133",
+      "name_mn": "Монгол эрэгтэй 37",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "round2/spk_0133",
+      "last_verified": 1798121903.0107174,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0133/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts, almas/mn-tts round2. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 78.6,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0133"
+    },
+    {
+      "id": "mv_0255",
+      "name_mn": "Монгол эрэгтэй 38",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0255",
+      "last_verified": 1798121904.4973466,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0255/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 78.5,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0255"
+    },
+    {
+      "id": "mv_0276",
+      "name_mn": "Монгол эрэгтэй 39",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0276",
+      "last_verified": 1798121906.4290469,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0276/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 78.4,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0276"
+    },
+    {
+      "id": "mv_0237",
+      "name_mn": "Монгол эрэгтэй 40",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0237",
+      "last_verified": 1798121908.9564307,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0237/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 78.4,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0237"
+    },
+    {
+      "id": "mv_0081",
+      "name_mn": "Монгол эрэгтэй 41",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0081",
+      "last_verified": 1798121910.5401208,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0081/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 78.3,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0081"
+    },
+    {
+      "id": "mv_0200",
+      "name_mn": "Монгол эрэгтэй 42",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0200",
+      "last_verified": 1798121912.0948353,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0200/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 78.1,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0200"
+    },
+    {
+      "id": "mv_0259",
+      "name_mn": "Монгол эрэгтэй 43",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0259",
+      "last_verified": 1798121913.560274,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0259/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 77.7,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0259"
+    },
+    {
+      "id": "mv_0149",
+      "name_mn": "Монгол эрэгтэй 44",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0149",
+      "last_verified": 1798121914.9844673,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0149/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 77.3,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0149"
+    },
+    {
+      "id": "mv_0217",
+      "name_mn": "Монгол эрэгтэй 45",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0217",
+      "last_verified": 1798121916.3840885,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0217/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 76.8,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0217"
+    },
+    {
+      "id": "mv_0053",
+      "name_mn": "Монгол эрэгтэй 46",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "round2/spk_0053",
+      "last_verified": 1798121917.8244088,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0053/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts, almas/mn-tts round2. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 76.5,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0053"
+    },
+    {
+      "id": "mv_0231",
+      "name_mn": "Монгол эрэгтэй 47",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0231",
+      "last_verified": 1798121919.4580538,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0231/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 76.4,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0231"
+    },
+    {
+      "id": "mv_0269",
+      "name_mn": "Монгол эрэгтэй 48",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0269",
+      "last_verified": 1798121921.0697808,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0269/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 76.3,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0269"
+    },
+    {
+      "id": "mv_0338",
+      "name_mn": "Монгол эрэгтэй 49",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0338",
+      "last_verified": 1798121922.5443811,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0338/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 76.0,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0338"
+    },
+    {
+      "id": "mv_0268",
+      "name_mn": "Монгол эрэгтэй 50",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0268",
+      "last_verified": 1798121924.0542111,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0268/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 75.0,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0268"
+    },
+    {
+      "id": "mv_0336",
+      "name_mn": "Монгол эрэгтэй 51",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "round2/spk_0336",
+      "last_verified": 1798121925.5859203,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0336/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts, almas/mn-tts round2. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 72.6,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0336"
+    },
+    {
+      "id": "mv_0299",
+      "name_mn": "Монгол эрэгтэй 52",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "round2/spk_0299",
+      "last_verified": 1798121927.2055867,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0299/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts, almas/mn-tts round2. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 72.6,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0299"
+    },
+    {
+      "id": "mv_0187",
+      "name_mn": "Монгол эрэгтэй 53",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "round2/spk_0187",
+      "last_verified": 1798121928.5480995,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0187/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts, almas/mn-tts round2. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 68.8,
+      "verification_status": "quarantined",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0187"
+    },
+    {
       "id": "d_em_mash_ondor__s33",
       "name_mn": "Маш нарийн эмэгтэй В",
       "gender": "эмэгтэй",
@@ -71,6 +906,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -116,6 +953,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "audiobook",
@@ -161,6 +1000,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "news",
@@ -207,6 +1048,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -251,6 +1094,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -296,6 +1141,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -341,6 +1188,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -386,6 +1235,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "podcast",
@@ -433,6 +1284,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character"
@@ -475,6 +1328,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character"
@@ -518,6 +1373,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -563,6 +1420,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character"
@@ -606,6 +1465,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "news",
@@ -653,6 +1514,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "podcast",
@@ -700,6 +1563,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "podcast",
@@ -747,6 +1612,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "advertisement",
@@ -794,6 +1661,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "advertisement",
@@ -840,6 +1709,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -885,6 +1756,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character"
@@ -928,6 +1801,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -973,6 +1848,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -1018,6 +1895,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "fairy_tale",
@@ -1061,6 +1940,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "news",
@@ -1105,6 +1986,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -1135,6 +2018,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -1152,8 +2037,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_er_zaluu__s33"
+      "voice_role": "identity",
+      "identity_id": "id_vd_f22b53a8"
     },
     {
       "id": "vd_b90a97f7",
@@ -1165,6 +2050,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -1195,6 +2082,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -1216,6 +2105,38 @@
       "identity_id": "id_vd_d5d3ffb7"
     },
     {
+      "id": "vd_416d812a",
+      "name_mn": "Эрэгтэй 171 (гүн)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Гүн хоолой"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_416d812a/reference.wav",
+      "preview_audio": "voices/vd_416d812a/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/Mystery_Sir.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 98.9,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_vd_416d812a"
+    },
+    {
       "id": "vd_57f78d9b",
       "name_mn": "Эрэгтэй 025 (гүн)",
       "gender": "эрэгтэй",
@@ -1225,6 +2146,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -1255,6 +2178,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -1285,6 +2210,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -1315,6 +2242,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -1332,8 +2261,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_57f78d9b"
+      "voice_role": "identity",
+      "identity_id": "id_vd_a2f559dc"
     },
     {
       "id": "vd_68d33718",
@@ -1345,6 +2274,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -1362,8 +2293,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_b90a97f7"
+      "voice_role": "identity",
+      "identity_id": "id_vd_68d33718"
     },
     {
       "id": "vd_a8436d7d",
@@ -1375,6 +2306,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -1405,6 +2338,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "narration",
@@ -1450,6 +2385,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "fairy_tale",
@@ -1493,6 +2430,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "manhwa_recap",
@@ -1536,6 +2475,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "manhwa_recap",
@@ -1579,6 +2520,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "fairy_tale",
@@ -1621,6 +2564,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "fairy_tale",
@@ -1663,6 +2608,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "narration",
@@ -1708,6 +2655,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "narration",
@@ -1753,6 +2702,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -1795,6 +2746,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "manhwa_recap",
@@ -1838,6 +2791,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "manhwa_recap",
@@ -1881,6 +2836,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -1898,8 +2855,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_3c769807"
+      "voice_role": "identity",
+      "identity_id": "id_vd_53b35f76"
     },
     {
       "id": "vd_30bbc3c6",
@@ -1911,6 +2868,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -1941,6 +2900,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -1958,8 +2919,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "identity",
-      "identity_id": "id_vd_f8366132"
+      "voice_role": "style_preset",
+      "identity_id": "id_vd_a2f559dc"
     },
     {
       "id": "vd_2eb01ccc",
@@ -1971,6 +2932,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2001,6 +2964,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2031,6 +2996,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2061,6 +3028,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2091,6 +3060,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2121,6 +3092,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2142,6 +3115,102 @@
       "identity_id": "id_em_ahmad__s11"
     },
     {
+      "id": "vd_9a50ce6e",
+      "name_mn": "Эрэгтэй 174 (дунд)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Өгүүлэгч"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_9a50ce6e/reference.wav",
+      "preview_audio": "voices/vd_9a50ce6e/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/ASEN.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 96.7,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_vd_f22b53a8"
+    },
+    {
+      "id": "vd_2de854a3",
+      "name_mn": "Эрэгтэй 177 (дунд)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Өгүүлэгч"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_2de854a3/reference.wav",
+      "preview_audio": "voices/vd_2de854a3/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/Vivaldi.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 96.7,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_vd_2de854a3"
+    },
+    {
+      "id": "vd_cab84653",
+      "name_mn": "Эрэгтэй 178 (дунд)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Өгүүлэгч"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_cab84653/reference.wav",
+      "preview_audio": "voices/vd_cab84653/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/The_other_brother.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 96.7,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_vd_cab84653"
+    },
+    {
       "id": "d_er_huuhed__s22",
       "name_mn": "Хүү (хүүхэд) Б",
       "gender": "эрэгтэй",
@@ -2151,6 +3220,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -2193,6 +3264,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "fairy_tale",
@@ -2236,6 +3309,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2266,6 +3341,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2283,8 +3360,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_57f78d9b"
+      "voice_role": "identity",
+      "identity_id": "id_vd_d21953eb"
     },
     {
       "id": "vd_c042d783",
@@ -2296,6 +3373,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2326,6 +3405,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2356,6 +3437,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2386,6 +3469,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2403,8 +3488,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_a5c07063"
+      "voice_role": "identity",
+      "identity_id": "id_vd_08d14201"
     },
     {
       "id": "vd_873a7768",
@@ -2416,6 +3501,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2446,6 +3533,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2476,6 +3565,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2506,6 +3597,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2536,6 +3629,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2566,6 +3661,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2596,6 +3693,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2626,6 +3725,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2656,6 +3757,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2673,8 +3776,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_031a0fa1"
+      "voice_role": "identity",
+      "identity_id": "id_vd_7b1717df"
     },
     {
       "id": "vd_bf5cc3e3",
@@ -2686,6 +3789,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -2703,8 +3808,72 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_b90a97f7"
+      "voice_role": "identity",
+      "identity_id": "id_vd_bf5cc3e3"
+    },
+    {
+      "id": "vd_dbb08736",
+      "name_mn": "Эрэгтэй 185 (дунд)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Өгүүлэгч"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_dbb08736/reference.wav",
+      "preview_audio": "voices/vd_dbb08736/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/rshah_1_0.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 95.6,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_vd_dbb08736"
+    },
+    {
+      "id": "vd_16283536",
+      "name_mn": "Эрэгтэй 187 (дунд)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Өгүүлэгч"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_16283536/reference.wav",
+      "preview_audio": "voices/vd_16283536/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/awais_shah.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 95.6,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_vd_16283536"
     },
     {
       "id": "d_er_guun__s22",
@@ -2716,6 +3885,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "narration",
@@ -2761,6 +3932,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -2803,6 +3976,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "audiobook",
@@ -2846,6 +4021,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "fairy_tale",
@@ -2888,6 +4065,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "news",
@@ -2932,6 +4111,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "news",
@@ -2975,6 +4156,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -3017,6 +4200,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -3059,6 +4244,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "fairy_tale",
@@ -3101,6 +4288,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "fairy_tale",
@@ -3143,6 +4332,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3160,8 +4351,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_4d50afff"
+      "voice_role": "identity",
+      "identity_id": "id_vd_7144db47"
     },
     {
       "id": "vd_70df9a36",
@@ -3173,6 +4364,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3190,8 +4383,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_bad7ae70"
+      "voice_role": "identity",
+      "identity_id": "id_vd_70df9a36"
     },
     {
       "id": "vd_a2da3c32",
@@ -3203,6 +4396,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3233,6 +4428,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3263,6 +4460,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3280,8 +4479,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_b8d974e8"
+      "voice_role": "identity",
+      "identity_id": "id_vd_74fd59ef"
     },
     {
       "id": "vd_d52cd275",
@@ -3293,6 +4492,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3323,6 +4524,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3353,6 +4556,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3383,6 +4588,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3401,7 +4608,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_2eb01ccc"
+      "identity_id": "id_vd_2de854a3"
     },
     {
       "id": "vd_9d6f6cd8",
@@ -3413,6 +4620,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3443,6 +4652,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3473,6 +4684,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3503,6 +4716,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3533,6 +4748,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3550,8 +4767,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_30bbc3c6"
+      "voice_role": "identity",
+      "identity_id": "id_vd_84b20eef"
     },
     {
       "id": "vd_9bc5d828",
@@ -3563,6 +4780,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3580,8 +4799,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_b8d974e8"
+      "voice_role": "identity",
+      "identity_id": "id_vd_9bc5d828"
     },
     {
       "id": "vd_ea3d2f7b",
@@ -3593,6 +4812,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3623,6 +4844,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3653,6 +4876,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3671,7 +4896,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_a8436d7d"
+      "identity_id": "id_vd_bf5cc3e3"
     },
     {
       "id": "vd_907e1f04",
@@ -3683,6 +4908,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3700,8 +4927,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_b90a97f7"
+      "voice_role": "identity",
+      "identity_id": "id_vd_907e1f04"
     },
     {
       "id": "vd_9e30b0ca",
@@ -3713,6 +4940,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3743,6 +4972,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -3761,7 +4992,39 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_44d2a2db"
+      "identity_id": "id_vd_9bc5d828"
+    },
+    {
+      "id": "vd_0398ed0b",
+      "name_mn": "Эрэгтэй 180 (дунд)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Өгүүлэгч"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_0398ed0b/reference.wav",
+      "preview_audio": "voices/vd_0398ed0b/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/Nick.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 94.5,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_vd_0398ed0b"
     },
     {
       "id": "d_em_zaluu__s22",
@@ -3773,6 +5036,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "podcast",
@@ -3817,6 +5082,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -3859,6 +5126,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "fairy_tale",
@@ -3902,6 +5171,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "podcast",
@@ -3946,6 +5217,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "news",
@@ -3989,6 +5262,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "advertisement",
@@ -4033,6 +5308,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4063,6 +5340,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4093,6 +5372,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4123,6 +5404,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4153,6 +5436,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4170,8 +5455,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_b8d974e8"
+      "voice_role": "identity",
+      "identity_id": "id_vd_f44f6b6c"
     },
     {
       "id": "vd_6b0829ce",
@@ -4183,6 +5468,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4200,8 +5487,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_ddcb375f"
+      "voice_role": "identity",
+      "identity_id": "id_vd_6b0829ce"
     },
     {
       "id": "vd_988ed399",
@@ -4213,6 +5500,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4230,8 +5519,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_d5d3ffb7"
+      "voice_role": "identity",
+      "identity_id": "id_vd_988ed399"
     },
     {
       "id": "vd_4f909a53",
@@ -4243,6 +5532,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4273,6 +5564,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4290,8 +5583,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_a8436d7d"
+      "voice_role": "identity",
+      "identity_id": "id_vd_3bf824b7"
     },
     {
       "id": "vd_541b552f",
@@ -4303,6 +5596,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4320,8 +5615,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_031a0fa1"
+      "voice_role": "identity",
+      "identity_id": "id_vd_541b552f"
     },
     {
       "id": "vd_0a7acdcb",
@@ -4333,6 +5628,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4363,6 +5660,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4380,8 +5679,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_5dc0fdf7"
+      "voice_role": "identity",
+      "identity_id": "id_vd_ef41291f"
     },
     {
       "id": "vd_61944dd3",
@@ -4393,6 +5692,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4411,7 +5712,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_5dc0fdf7"
+      "identity_id": "id_vd_bf5cc3e3"
     },
     {
       "id": "vd_e1459c81",
@@ -4423,6 +5724,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4440,8 +5743,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_ddcb375f"
+      "voice_role": "identity",
+      "identity_id": "id_vd_e1459c81"
     },
     {
       "id": "vd_d388076f",
@@ -4453,6 +5756,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4470,8 +5775,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_2eb01ccc"
+      "voice_role": "identity",
+      "identity_id": "id_vd_d388076f"
     },
     {
       "id": "vd_c1598f2d",
@@ -4483,6 +5788,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4500,8 +5807,40 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_d5d3ffb7"
+      "voice_role": "identity",
+      "identity_id": "id_vd_c1598f2d"
+    },
+    {
+      "id": "vd_f0d76496",
+      "name_mn": "Эрэгтэй 170 (гүн)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Гүн хоолой"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_f0d76496/reference.wav",
+      "preview_audio": "voices/vd_f0d76496/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/Victor_Garcia.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 93.4,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_vd_f0d76496"
     },
     {
       "id": "d_em_zuuulun__s44",
@@ -4513,6 +5852,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "fairy_tale",
@@ -4556,6 +5897,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -4598,6 +5941,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -4640,6 +5985,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "fairy_tale",
@@ -4682,6 +6029,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "audiobook",
@@ -4725,6 +6074,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4755,6 +6106,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4785,6 +6138,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4815,6 +6170,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4832,8 +6189,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_86af8b36"
+      "voice_role": "identity",
+      "identity_id": "id_vd_dc87abe3"
     },
     {
       "id": "vd_bd1522d2",
@@ -4845,6 +6202,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4863,7 +6222,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_57f78d9b"
+      "identity_id": "id_vd_d21953eb"
     },
     {
       "id": "vd_5805b29a",
@@ -4875,6 +6234,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4905,6 +6266,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4923,7 +6286,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_b8d974e8"
+      "identity_id": "id_vd_d21953eb"
     },
     {
       "id": "vd_95586033",
@@ -4935,6 +6298,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4952,8 +6317,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "identity",
-      "identity_id": "id_vd_95586033"
+      "voice_role": "style_preset",
+      "identity_id": "id_vd_dbb08736"
     },
     {
       "id": "vd_127b6c93",
@@ -4965,6 +6330,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -4995,6 +6362,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5012,8 +6381,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_5dc0fdf7"
+      "voice_role": "identity",
+      "identity_id": "id_vd_e15803b3"
     },
     {
       "id": "vd_b86c60aa",
@@ -5025,6 +6394,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5042,8 +6413,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_873a7768"
+      "voice_role": "identity",
+      "identity_id": "id_vd_b86c60aa"
     },
     {
       "id": "vd_2b642c08",
@@ -5055,6 +6426,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5073,7 +6446,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_b90a97f7"
+      "identity_id": "id_vd_988ed399"
     },
     {
       "id": "vd_c76387b9",
@@ -5085,6 +6458,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5115,6 +6490,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5145,6 +6522,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5162,8 +6541,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_2eb01ccc"
+      "voice_role": "identity",
+      "identity_id": "id_vd_73f7e343"
     },
     {
       "id": "vd_b5d69ec9",
@@ -5175,6 +6554,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5192,8 +6573,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_5dc0fdf7"
+      "voice_role": "identity",
+      "identity_id": "id_vd_b5d69ec9"
     },
     {
       "id": "vd_3e25e914",
@@ -5205,6 +6586,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5235,6 +6618,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5252,8 +6637,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_5dc0fdf7"
+      "voice_role": "identity",
+      "identity_id": "id_vd_9ba066cd"
     },
     {
       "id": "vd_921d617b",
@@ -5265,6 +6650,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5295,6 +6682,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "podcast",
@@ -5339,6 +6728,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5369,6 +6760,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5387,7 +6780,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_b8d974e8"
+      "identity_id": "id_vd_d21953eb"
     },
     {
       "id": "vd_3b0c55e9",
@@ -5399,6 +6792,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5416,8 +6811,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_em_ahmad__s11"
+      "voice_role": "identity",
+      "identity_id": "id_vd_3b0c55e9"
     },
     {
       "id": "vd_5e95f252",
@@ -5429,6 +6824,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5459,6 +6856,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5489,6 +6888,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5507,7 +6908,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_f8366132"
+      "identity_id": "id_vd_d388076f"
     },
     {
       "id": "vd_60f53206",
@@ -5519,6 +6920,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5536,8 +6939,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_b90a97f7"
+      "voice_role": "identity",
+      "identity_id": "id_vd_60f53206"
     },
     {
       "id": "vd_d6d480d6",
@@ -5549,6 +6952,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5579,6 +6984,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5597,7 +7004,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_95586033"
+      "identity_id": "id_vd_3bf824b7"
     },
     {
       "id": "vd_8df2eba1",
@@ -5609,6 +7016,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5639,6 +7048,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5657,7 +7068,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_fc16dee4"
+      "identity_id": "id_vd_3bf824b7"
     },
     {
       "id": "vd_e054ee14",
@@ -5669,6 +7080,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5686,8 +7099,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_caba4487"
+      "voice_role": "identity",
+      "identity_id": "id_vd_e054ee14"
     },
     {
       "id": "vd_caba4487",
@@ -5699,6 +7112,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5716,8 +7131,40 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_vd_bf5cc3e3"
+    },
+    {
+      "id": "vd_56a4129e",
+      "name_mn": "Эрэгтэй 182 (дунд)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Өгүүлэгч"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_56a4129e/reference.wav",
+      "preview_audio": "voices/vd_56a4129e/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/Fred_Mara.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 91.2,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
       "voice_role": "identity",
-      "identity_id": "id_vd_caba4487"
+      "identity_id": "id_vd_56a4129e"
     },
     {
       "id": "d_em_dund__s22",
@@ -5729,6 +7176,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "news",
@@ -5772,6 +7221,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "fairy_tale",
@@ -5815,6 +7266,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "fairy_tale",
@@ -5857,6 +7310,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "podcast",
@@ -5901,6 +7356,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -5943,6 +7400,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5973,6 +7432,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -5990,8 +7451,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_55a9cdb5"
+      "voice_role": "identity",
+      "identity_id": "id_vd_6ac699b8"
     },
     {
       "id": "vd_94dfcc43",
@@ -6003,6 +7464,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6021,7 +7484,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_30bbc3c6"
+      "identity_id": "id_vd_84b20eef"
     },
     {
       "id": "vd_4b9f30d4",
@@ -6033,6 +7496,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6050,8 +7515,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_031a0fa1"
+      "voice_role": "identity",
+      "identity_id": "id_vd_4b9f30d4"
     },
     {
       "id": "vd_15a4d3b7",
@@ -6063,6 +7528,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6093,6 +7560,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6110,8 +7579,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_f8366132"
+      "voice_role": "identity",
+      "identity_id": "id_vd_c5469cf9"
     },
     {
       "id": "vd_5be28fbb",
@@ -6123,6 +7592,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6141,7 +7612,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_a8436d7d"
+      "identity_id": "id_vd_f22b53a8"
     },
     {
       "id": "vd_2d7161ac",
@@ -6153,6 +7624,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6183,6 +7656,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6213,6 +7688,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6230,8 +7707,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_a8436d7d"
+      "voice_role": "identity",
+      "identity_id": "id_vd_81ef4cf2"
     },
     {
       "id": "vd_6505904d",
@@ -6243,6 +7720,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6260,8 +7739,40 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_5d78a985"
+      "voice_role": "identity",
+      "identity_id": "id_vd_6505904d"
+    },
+    {
+      "id": "vd_bf319a6c",
+      "name_mn": "Эрэгтэй 179 (дунд)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Өгүүлэгч"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_bf319a6c/reference.wav",
+      "preview_audio": "voices/vd_bf319a6c/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/Raj25.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 90.1,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_vd_bf319a6c"
     },
     {
       "id": "d_em_zuuulun__s11",
@@ -6273,6 +7784,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "fairy_tale",
@@ -6316,6 +7829,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -6358,6 +7873,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "fairy_tale",
@@ -6401,6 +7918,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6431,6 +7950,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6448,8 +7969,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_5fb14b78"
+      "voice_role": "identity",
+      "identity_id": "id_vd_64c7a50a"
     },
     {
       "id": "vd_a556c291",
@@ -6461,6 +7982,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6491,6 +8014,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6521,6 +8046,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6539,7 +8066,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_f8366132"
+      "identity_id": "id_vd_c5469cf9"
     },
     {
       "id": "vd_9e1b0abd",
@@ -6551,6 +8078,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6581,6 +8110,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6598,8 +8129,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_f8959f0f"
+      "voice_role": "identity",
+      "identity_id": "id_vd_1c894645"
     },
     {
       "id": "vd_29fc3f60",
@@ -6611,6 +8142,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6628,8 +8161,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_5d78a985"
+      "voice_role": "identity",
+      "identity_id": "id_vd_29fc3f60"
     },
     {
       "id": "vd_ce5849a5",
@@ -6641,6 +8174,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6671,6 +8206,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6688,8 +8225,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_921d617b"
+      "voice_role": "identity",
+      "identity_id": "id_vd_ea91d23d"
     },
     {
       "id": "vd_d8c58715",
@@ -6701,6 +8238,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6731,6 +8270,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6761,6 +8302,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6779,7 +8322,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_3e2653d5"
+      "identity_id": "id_vd_29fc3f60"
     },
     {
       "id": "vd_3e2653d5",
@@ -6791,6 +8334,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6812,6 +8357,102 @@
       "identity_id": "id_vd_3e2653d5"
     },
     {
+      "id": "vd_ea74c4b8",
+      "name_mn": "Эрэгтэй 172 (гүн)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Гүн хоолой"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_ea74c4b8/reference.wav",
+      "preview_audio": "voices/vd_ea74c4b8/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/albertoforofo007.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 89.0,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_vd_53b35f76"
+    },
+    {
+      "id": "vd_4192e24d",
+      "name_mn": "Эрэгтэй 173 (гүн)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Гүн хоолой"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_4192e24d/reference.wav",
+      "preview_audio": "voices/vd_4192e24d/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/solace.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 89.0,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_vd_4192e24d"
+    },
+    {
+      "id": "vd_925020fd",
+      "name_mn": "Эрэгтэй 176 (дунд)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Өгүүлэгч"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_925020fd/reference.wav",
+      "preview_audio": "voices/vd_925020fd/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/Bijay.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 89.0,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_vd_925020fd"
+    },
+    {
       "id": "d_er_dund__s22",
       "name_mn": "Дунд насны эрэгтэй Б",
       "gender": "эрэгтэй",
@@ -6821,6 +8462,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "news",
@@ -6865,6 +8508,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "fairy_tale",
@@ -6907,6 +8552,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6925,7 +8572,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_031a0fa1"
+      "identity_id": "id_vd_0398ed0b"
     },
     {
       "id": "vd_bf3d3d4b",
@@ -6937,6 +8584,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6967,6 +8616,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -6997,6 +8648,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7027,6 +8680,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7057,6 +8712,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7087,6 +8744,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7104,8 +8763,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_2eb01ccc"
+      "voice_role": "identity",
+      "identity_id": "id_vd_7cd67205"
     },
     {
       "id": "vd_7bf52374",
@@ -7117,6 +8776,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7147,6 +8808,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7177,6 +8840,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7194,8 +8859,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "identity",
-      "identity_id": "id_vd_ef9bb698"
+      "voice_role": "style_preset",
+      "identity_id": "id_vd_68d33718"
     },
     {
       "id": "vd_87a970ed",
@@ -7207,6 +8872,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7225,7 +8892,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_c28ebe66"
+      "identity_id": "id_vd_2de854a3"
     },
     {
       "id": "vd_8fefa495",
@@ -7237,6 +8904,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7267,6 +8936,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7297,6 +8968,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "podcast",
@@ -7341,6 +9014,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "audiobook",
@@ -7384,6 +9059,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7414,6 +9091,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7431,8 +9110,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_15a4d3b7"
+      "voice_role": "identity",
+      "identity_id": "id_vd_dc721fac"
     },
     {
       "id": "vd_35af0211",
@@ -7444,6 +9123,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7461,8 +9142,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_d52cd275"
+      "voice_role": "identity",
+      "identity_id": "id_vd_35af0211"
     },
     {
       "id": "vd_88c32914",
@@ -7474,6 +9155,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7492,7 +9175,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_57f78d9b"
+      "identity_id": "id_vd_f0d76496"
     },
     {
       "id": "vd_bad57020",
@@ -7504,6 +9187,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7534,6 +9219,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7551,8 +9238,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_2837ff2b"
+      "voice_role": "identity",
+      "identity_id": "id_vd_20272ff8"
     },
     {
       "id": "vd_1e1a69d9",
@@ -7564,6 +9251,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7594,6 +9283,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7624,6 +9315,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7654,6 +9347,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7672,7 +9367,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_3e2653d5"
+      "identity_id": "id_vd_3b0c55e9"
     },
     {
       "id": "vd_4c946a62",
@@ -7684,6 +9379,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7702,7 +9399,7 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_86af8b36"
+      "identity_id": "id_vd_9bc5d828"
     },
     {
       "id": "vd_4df2a6e5",
@@ -7714,6 +9411,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7731,8 +9430,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_44d2a2db"
+      "voice_role": "identity",
+      "identity_id": "id_vd_4df2a6e5"
     },
     {
       "id": "vd_694c23e6",
@@ -7744,6 +9443,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7761,8 +9462,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_a5e710bc"
+      "voice_role": "identity",
+      "identity_id": "id_vd_694c23e6"
     },
     {
       "id": "vd_d21f98de",
@@ -7774,6 +9475,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7791,8 +9494,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_5dc0fdf7"
+      "voice_role": "identity",
+      "identity_id": "id_vd_d21f98de"
     },
     {
       "id": "vd_924379a5",
@@ -7804,6 +9507,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7834,6 +9539,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7864,6 +9571,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7882,7 +9591,199 @@
       "gate": null,
       "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_5d78a985"
+      "identity_id": "id_vd_6505904d"
+    },
+    {
+      "id": "vd_65691d26",
+      "name_mn": "Эрэгтэй 169 (гүн)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Гүн хоолой"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_65691d26/reference.wav",
+      "preview_audio": "voices/vd_65691d26/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/TheFin.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 85.7,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_vd_f22b53a8"
+    },
+    {
+      "id": "vd_06003080",
+      "name_mn": "Эрэгтэй 186 (дунд)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Өгүүлэгч"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_06003080/reference.wav",
+      "preview_audio": "voices/vd_06003080/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/CPS_001.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 85.7,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_vd_06003080"
+    },
+    {
+      "id": "vd_99438ea4",
+      "name_mn": "Эрэгтэй 188 (дунд)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Өгүүлэгч"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_99438ea4/reference.wav",
+      "preview_audio": "voices/vd_99438ea4/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/rewi.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 85.7,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_vd_44d2a2db"
+    },
+    {
+      "id": "mv_0137",
+      "name_mn": "Монгол эрэгтэй 01",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0137",
+      "last_verified": 1798121818.2035096,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0137/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 84.8,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_em_ahmad__s11"
+    },
+    {
+      "id": "mv_0105",
+      "name_mn": "Монгол эмэгтэй 01",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0105",
+      "last_verified": 1798121820.350226,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0105/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 84.8,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_mv_0105"
+    },
+    {
+      "id": "mv_0138",
+      "name_mn": "Монгол эрэгтэй 02",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0138",
+      "last_verified": 1798121822.2511263,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0138/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 84.8,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0105"
     },
     {
       "id": "d_em_osvor__s22",
@@ -7894,6 +9795,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": null,
       "description": "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш.",
       "use_cases": [
         "character",
@@ -7936,6 +9839,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7966,6 +9871,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -7996,6 +9903,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -8013,8 +9922,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "identity",
-      "identity_id": "id_vd_a97c4a32"
+      "voice_role": "style_preset",
+      "identity_id": "id_vd_35af0211"
     },
     {
       "id": "vd_ef03d311",
@@ -8026,6 +9935,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -8043,8 +9954,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_caba4487"
+      "voice_role": "identity",
+      "identity_id": "id_vd_ef03d311"
     },
     {
       "id": "vd_2f1dfd0f",
@@ -8056,6 +9967,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -8073,8 +9986,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_er_ahmad__s11"
+      "voice_role": "identity",
+      "identity_id": "id_vd_2f1dfd0f"
     },
     {
       "id": "vd_816e7133",
@@ -8086,6 +9999,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -8107,6 +10022,198 @@
       "identity_id": "id_vd_816e7133"
     },
     {
+      "id": "vd_6eb3c494",
+      "name_mn": "Эрэгтэй 175 (дунд)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Өгүүлэгч"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_6eb3c494/reference.wav",
+      "preview_audio": "voices/vd_6eb3c494/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/Qasim_Wali_Khan.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 84.6,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_vd_6eb3c494"
+    },
+    {
+      "id": "vd_8bac9281",
+      "name_mn": "Эрэгтэй 183 (дунд)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Өгүүлэгч"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_8bac9281/reference.wav",
+      "preview_audio": "voices/vd_8bac9281/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/Standollars.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 84.6,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_vd_b90a97f7"
+    },
+    {
+      "id": "mv_0331",
+      "name_mn": "Монгол эрэгтэй 03",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0331",
+      "last_verified": 1798121824.312539,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0331/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 84.5,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_vd_031a0fa1"
+    },
+    {
+      "id": "mv_0250",
+      "name_mn": "Монгол эрэгтэй 04",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0250",
+      "last_verified": 1798121826.1157413,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0250/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 84.4,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_vd_031a0fa1"
+    },
+    {
+      "id": "mv_0078",
+      "name_mn": "Монгол эрэгтэй 05",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0078",
+      "last_verified": 1798121828.1194372,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0078/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 84.1,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_mv_0078"
+    },
+    {
+      "id": "mv_0280",
+      "name_mn": "Монгол эрэгтэй 06",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0280",
+      "last_verified": 1798121830.3750575,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0280/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 83.6,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_mv_0280"
+    },
+    {
       "id": "vd_ff478659",
       "name_mn": "Эрэгтэй 080 (дунд)",
       "gender": "эрэгтэй",
@@ -8116,6 +10223,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -8133,8 +10242,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_5fb14b78"
+      "voice_role": "identity",
+      "identity_id": "id_vd_ff478659"
     },
     {
       "id": "vd_818aff6d",
@@ -8146,6 +10255,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -8163,8 +10274,168 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_vd_818aff6d"
+    },
+    {
+      "id": "vd_b3b1f615",
+      "name_mn": "Эрэгтэй 184 (дунд)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Өгүүлэгч"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_b3b1f615/reference.wav",
+      "preview_audio": "voices/vd_b3b1f615/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/Ajith.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 83.5,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_vd_b3b1f615"
+    },
+    {
+      "id": "mv_0177",
+      "name_mn": "Монгол эмэгтэй 02",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0177",
+      "last_verified": 1798121832.4445858,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0177/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 83.4,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_b90a97f7"
+      "identity_id": "id_mv_0078"
+    },
+    {
+      "id": "mv_0290",
+      "name_mn": "Монгол эрэгтэй 07",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0290",
+      "last_verified": 1798121834.095739,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0290/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 83.3,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_mv_0290"
+    },
+    {
+      "id": "mv_0121",
+      "name_mn": "Монгол эрэгтэй 08",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0121",
+      "last_verified": 1798121836.0701637,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0121/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 83.1,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0078"
+    },
+    {
+      "id": "mv_0324",
+      "name_mn": "Монгол эрэгтэй 09",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0324",
+      "last_verified": 1798121838.0844774,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0324/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 83.0,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_vd_031a0fa1"
     },
     {
       "id": "vd_b5010fe0",
@@ -8176,6 +10447,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -8206,6 +10479,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -8227,6 +10502,326 @@
       "identity_id": "id_vd_6c3a2264"
     },
     {
+      "id": "vd_1e2dc555",
+      "name_mn": "Эрэгтэй 181 (дунд)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Өгүүлэгч"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_1e2dc555/reference.wav",
+      "preview_audio": "voices/vd_1e2dc555/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/Aryobe.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 82.4,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_vd_1e2dc555"
+    },
+    {
+      "id": "vd_3f9389c7",
+      "name_mn": "Эрэгтэй 189 (дунд)",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "donated",
+      "engine": "omnivoice",
+      "engine_compatibility": [
+        "omnivoice"
+      ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
+      "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Өгүүлэгч"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": "voices/vd_3f9389c7/reference.wav",
+      "preview_audio": "voices/vd_3f9389c7/reference.wav",
+      "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+      "source": "kyutai/tts-voices@323332d3 voice-donations/fa52.wav",
+      "consent_status": "donor_terms_2025-06-26",
+      "commercial_use": false,
+      "quality_score": 82.4,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_vd_3f9389c7"
+    },
+    {
+      "id": "mv_0352",
+      "name_mn": "Монгол эрэгтэй 10",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0352",
+      "last_verified": 1798121840.0226212,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0352/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 82.4,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0290"
+    },
+    {
+      "id": "mv_0064",
+      "name_mn": "Монгол эмэгтэй 03",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0064",
+      "last_verified": 1798121841.9093788,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0064/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 82.4,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0078"
+    },
+    {
+      "id": "mv_0101",
+      "name_mn": "Монгол эмэгтэй 04",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0101",
+      "last_verified": 1798121843.577389,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0101/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 82.3,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0105"
+    },
+    {
+      "id": "mv_0288",
+      "name_mn": "Монгол эрэгтэй 11",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0288",
+      "last_verified": 1798121845.4094794,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0288/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 82.2,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_mv_0288"
+    },
+    {
+      "id": "mv_0264",
+      "name_mn": "Монгол эрэгтэй 12",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0264",
+      "last_verified": 1798121847.06819,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0264/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 82.2,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_mv_0264"
+    },
+    {
+      "id": "mv_0350",
+      "name_mn": "Монгол эрэгтэй 13",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0350",
+      "last_verified": 1798121848.7285988,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0350/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 82.0,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0280"
+    },
+    {
+      "id": "mv_0099",
+      "name_mn": "Монгол эмэгтэй 05",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0099",
+      "last_verified": 1798121850.3591895,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0099/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 81.9,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0105"
+    },
+    {
+      "id": "mv_0317",
+      "name_mn": "Монгол эрэгтэй 14",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0317",
+      "last_verified": 1798121852.033889,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0317/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 81.7,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0290"
+    },
+    {
       "id": "vd_89711ad4",
       "name_mn": "Эрэгтэй 001 (гүн)",
       "gender": "эрэгтэй",
@@ -8236,6 +10831,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -8266,6 +10863,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -8283,8 +10882,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_fc16dee4"
+      "voice_role": "identity",
+      "identity_id": "id_vd_d325adc7"
     },
     {
       "id": "vd_7a46c473",
@@ -8296,6 +10895,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -8326,6 +10927,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -8343,8 +10946,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_f8366132"
+      "voice_role": "identity",
+      "identity_id": "id_vd_3822310a"
     },
     {
       "id": "vd_038085f0",
@@ -8356,6 +10959,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -8373,8 +10978,328 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_vd_038085f0"
+    },
+    {
+      "id": "mv_0348",
+      "name_mn": "Монгол эрэгтэй 15",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0348",
+      "last_verified": 1798121853.666244,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0348/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 81.3,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_mv_0348"
+    },
+    {
+      "id": "mv_0304",
+      "name_mn": "Монгол эрэгтэй 16",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0304",
+      "last_verified": 1798121855.2552466,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0304/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 81.2,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
       "voice_role": "style_preset",
-      "identity_id": "id_vd_6ee4decf"
+      "identity_id": "id_mv_0288"
+    },
+    {
+      "id": "mv_0128",
+      "name_mn": "Монгол эмэгтэй 06",
+      "gender": "эмэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0128",
+      "last_verified": 1798121857.3371675,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0128/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 81.0,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_em_ahmad__s11"
+    },
+    {
+      "id": "mv_0129",
+      "name_mn": "Монгол эрэгтэй 17",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0129",
+      "last_verified": 1798121861.2371445,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0129/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 80.8,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_vd_3b0c55e9"
+    },
+    {
+      "id": "mv_0116",
+      "name_mn": "Монгол эрэгтэй 18",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0116",
+      "last_verified": 1798121869.546171,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0116/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 80.8,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_mv_0116"
+    },
+    {
+      "id": "mv_0155",
+      "name_mn": "Монгол эрэгтэй 19",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0155",
+      "last_verified": 1798121873.119472,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0155/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 80.7,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0105"
+    },
+    {
+      "id": "mv_0319",
+      "name_mn": "Монгол эрэгтэй 20",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0319",
+      "last_verified": 1798121875.1221898,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0319/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 80.5,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0290"
+    },
+    {
+      "id": "mv_0267",
+      "name_mn": "Монгол эрэгтэй 21",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0267",
+      "last_verified": 1798121877.0364547,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0267/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 80.3,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0290"
+    },
+    {
+      "id": "mv_0173",
+      "name_mn": "Монгол эрэгтэй 22",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0173",
+      "last_verified": 1798121879.2085273,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0173/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 80.3,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0105"
+    },
+    {
+      "id": "mv_0122",
+      "name_mn": "Монгол эрэгтэй 23",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0122",
+      "last_verified": 1798121881.1419895,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0122/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 80.3,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0078"
     },
     {
       "id": "vd_cb57bc33",
@@ -8386,6 +11311,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -8416,6 +11343,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -8433,8 +11362,8 @@
       "verification_status": "verified",
       "gate": null,
       "favorite": false,
-      "voice_role": "style_preset",
-      "identity_id": "id_vd_d6d480d6"
+      "voice_role": "identity",
+      "identity_id": "id_vd_d380f035"
     },
     {
       "id": "vd_d791be48",
@@ -8446,6 +11375,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -8476,6 +11407,8 @@
       "engine_compatibility": [
         "omnivoice"
       ],
+      "engine_voice": null,
+      "last_verified": 1798121649.6187477,
       "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
       "use_cases": [],
       "categories": [
@@ -8495,6 +11428,187 @@
       "favorite": false,
       "voice_role": "identity",
       "identity_id": "id_vd_6d44d682"
+    },
+    {
+      "id": "mv_0184",
+      "name_mn": "Монгол эрэгтэй 24",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0184",
+      "last_verified": 1798121882.6176293,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0184/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 80.1,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0105"
+    },
+    {
+      "id": "mv_0174",
+      "name_mn": "Монгол эрэгтэй 25",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0174",
+      "last_verified": 1798121884.4276822,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0174/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 80.1,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "style_preset",
+      "identity_id": "id_mv_0105"
+    },
+    {
+      "id": "mv_0086",
+      "name_mn": "Монгол эрэгтэй 26",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0086",
+      "last_verified": 1798121885.9531014,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0086/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 80.0,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_mv_0086"
+    },
+    {
+      "id": "mv_0066",
+      "name_mn": "Монгол эрэгтэй 27",
+      "gender": "эрэгтэй",
+      "language": "mn",
+      "kind": "native",
+      "engine": "vits_mn",
+      "engine_compatibility": [
+        "vits_mn"
+      ],
+      "engine_voice": "base/spk_0066",
+      "last_verified": 1798121887.6944382,
+      "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+      "use_cases": [],
+      "categories": [
+        "Төрөлх Монгол"
+      ],
+      "instruct": null,
+      "seed": null,
+      "reference_audio": null,
+      "preview_audio": "voices/mv_0066/reference.wav",
+      "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно",
+      "source": "Bokhbat/mongolian-vits-tts. Common Voice Монгол",
+      "consent_status": "common_voice_cc0",
+      "commercial_use": true,
+      "quality_score": 80.0,
+      "verification_status": "verified",
+      "gate": null,
+      "favorite": false,
+      "voice_role": "identity",
+      "identity_id": "id_mv_0066"
     }
-  ]
+  ],
+  "counts": {
+    "01_voice_sources": {
+      "n": 3,
+      "list": [
+        "kyutai/tts-voices voice-donations (CC0)",
+        "OmniVoice voice design",
+        "Mongolian VITS (Common Voice, CC0)"
+      ],
+      "ready_for_user": [
+        "clone",
+        "trained"
+      ]
+    },
+    "02_reference_recordings": 228,
+    "03_generated_candidates": {
+      "n": 378,
+      "donated": 228,
+      "designed": 72,
+      "vits_speakers": 78
+    },
+    "04_successful": {
+      "n": 282,
+      "donated": 199,
+      "designed": 50,
+      "vits_speakers": 33
+    },
+    "05_failed": {
+      "donated": 29,
+      "designed": 22,
+      "vits_speakers": 45
+    },
+    "06_quarantined_in_library": 48,
+    "07_estimated_unique": 148,
+    "08_verified_unique": {
+      "n": 145,
+      "rule": "docs/V2_VOICE_IDENTITY.md: three rules including a second sentence",
+      "human_approved": 0
+    },
+    "09_style_presets": 134,
+    "10_commercial": {
+      "voices": 33,
+      "unique": 10
+    },
+    "11_mongolian_native": {
+      "voices": 33,
+      "unique": 10
+    },
+    "12_cross_lingual": {
+      "voices": 199,
+      "unique": 135
+    },
+    "13_user_created": 0
+  }
 }

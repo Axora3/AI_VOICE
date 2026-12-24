@@ -16,7 +16,12 @@ from .db import DB, new_id, now
 
 ROOT = Path(__file__).resolve().parents[1]
 MIN_CLIPS = 30
-STEPS = int(os.environ.get("MVS_TRAIN_STEPS", 300))
+STEPS = int(os.environ.get("MVS_TRAIN_STEPS", 0))  # 0: by the number of clips
+
+
+def steps_for(clips: int) -> int:
+    """30 clips gained nothing from 300 steps over 75 (docs/V2_VOICE_TRAINING.md), so the length follows the data."""
+    return STEPS or max(100, min(400, 3 * clips))
 
 
 def register(app: FastAPI, db: DB, data: Path, hub, jobs, usable) -> None:
@@ -39,10 +44,10 @@ def register(app: FastAPI, db: DB, data: Path, hub, jobs, usable) -> None:
             d.setdefault("error", "Сургалт тасарсан. Үргэлжлүүлж болно." if (run / "state.pt").exists() else "Сургалт эхлэхдээ зогссон.")
         return d | {"run": run.name, "adapter": (run / "adapter.safetensors").exists(), "resumable": (run / "state.pt").exists()}
 
-    def launch(run: Path, resume: bool) -> None:
+    def launch(run: Path, resume: bool, steps: int) -> None:
         jobs.paused = True  # one user of the GPU at a time; queued speech waits
         hub.unload_all()
-        cmd = [sys.executable, str(ROOT / "scripts" / "train_lora.py"), "--data", str(run), "--out", str(run), "--steps", str(STEPS)] + (["--resume"] if resume else [])
+        cmd = [sys.executable, str(ROOT / "scripts" / "train_lora.py"), "--data", str(run), "--out", str(run), "--steps", str(steps)] + (["--resume"] if resume else [])
         proc["p"] = subprocess.Popen(cmd, cwd=str(ROOT), stdout=open(run / "log.txt", "ab"), stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
         def wait(p):
@@ -66,7 +71,10 @@ def register(app: FastAPI, db: DB, data: Path, hub, jobs, usable) -> None:
                 r = newest()
                 if not r or not (r / "state.pt").exists():
                     raise HTTPException(404, "Үргэлжлүүлэх сургалт алга")
-                launch(r, True)
+                d = json.loads((r / "progress.json").read_text(encoding="utf-8"))
+                d.pop("error", None)
+                (r / "progress.json").write_text(json.dumps(d | {"status": "loading"}, ensure_ascii=False), encoding="utf-8")  # not "stopped" while the model loads
+                launch(r, True, d["steps"])
                 return {"run": r.name}
             consent, clips = usable()
             if not consent:
@@ -78,8 +86,8 @@ def register(app: FastAPI, db: DB, data: Path, hub, jobs, usable) -> None:
             n_val = max(3, len(clips) // 12)
             rows = [{"file": str(p), "text": t, "idx": i, "duration": d, "split": "val" if k % max(2, len(clips) // n_val) == 1 else "train"} for k, (i, p, t, _, d) in enumerate(clips)]
             (run / "manifest.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
-            (run / "progress.json").write_text(json.dumps({"status": "loading", "step": 0, "steps": STEPS, "history": []}), encoding="utf-8")
-            launch(run, False)
+            (run / "progress.json").write_text(json.dumps({"status": "loading", "step": 0, "steps": steps_for(len(clips)), "history": []}), encoding="utf-8")
+            launch(run, False, steps_for(len(clips)))
             return {"run": run.name}
 
     @app.post("/api/train/run/stop")
@@ -99,7 +107,10 @@ def register(app: FastAPI, db: DB, data: Path, hub, jobs, usable) -> None:
         if d["status"] in ("loading", "training"):
             raise HTTPException(409, "Сургалт дуусаагүй байна")
         if alive():  # the trainer reports "done" a moment before its process ends
-            proc["p"].wait(60)
+            try:
+                proc["p"].wait(60)
+            except subprocess.TimeoutExpired:
+                raise HTTPException(409, "Сургалт дуусаагүй байна")
         if not d.get("best") or d["best"] >= d.get("val_before", 0):
             raise HTTPException(409, "Сургалт хоолойг сайжруулаагүй тул хадгалсангүй. Энгийн «Хоолой хувилах» ашиглана уу")
         rows = [x for x in json.loads((r / "manifest.json").read_text(encoding="utf-8")) if x["split"] == "train"]

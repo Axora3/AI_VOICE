@@ -113,7 +113,7 @@
 18	Олон замт timeline	N		Нэг бичлэг засна, олон бичлэг нийлүүлнэ
 19	SRT, VTT, JSON, transcript	V	modules_e2e	
 19	Sentence-level	V	modules_e2e	
-19	Word-level (бодит alignment)	V	align_accuracy.py: үгийн эхлэлийн алдаа голч 28 мс	10 үгийн 3 нь 100 мс-ээс их зөрнө
+19	Word-level (бодит alignment)	V	align_accuracy.py: үгийн эхлэлийн алдаа голч 28 мс	Үгийн гуравны нэг нь 100 мс-ээс их зөрнө
 19	Хугацаа засах UI	V	browser, modules_e2e	
 20	CER, WER, speaker similarity, RTF, VRAM	V	DUAL_ASR_REPORT.md, BENCHMARK_REPORT.md	
 20	Хоёр ASR cross-check	V	DUAL_ASR_REPORT.md	

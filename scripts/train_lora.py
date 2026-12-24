@@ -69,6 +69,9 @@ def main():
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     log = {"status": "loading", "step": 0, "steps": a.steps, "history": [], "started": time.time()}
+    old = a.out / "progress.json"
+    if a.resume and old.exists():  # keep the starting error: "improved" is measured against the untrained voice
+        log |= {k: v for k, v in json.loads(old.read_text(encoding="utf-8")).items() if k in ("val_before", "history", "step", "best", "started")}
 
     def report(**kw):
         log.update(kw, updated=time.time())
@@ -83,9 +86,10 @@ def main():
     random.seed(1)
     torch.manual_seed(1)
     items = json.loads((a.data / "manifest.json").read_text(encoding="utf-8"))
-    free = torch.cuda.mem_get_info()[0] / 1024**3
-    if free < 4.5:
-        report(status="failed", error=f"GPU-д {free:.1f} GB сул байна. 4.5 GB хэрэгтэй. Бусад програмаа хаана уу.")
+    from server.engine import OmniVoiceEngine
+    free = OmniVoiceEngine._free_vram()
+    if free < 3.6:
+        report(status="failed", error=f"GPU-д {free:.1f} GB сул байна. 3.6 GB хэрэгтэй. Бусад програмаа хаана уу.")
         sys.exit(2)
     m = OmniVoice.from_pretrained(CFG["omnivoice_model_dir"], device_map="cuda", dtype=torch.float32)
     tok, sr = m.audio_tokenizer, m.sampling_rate

@@ -9,16 +9,16 @@
  },
  {
   "page": "studio",
-  "w": 1600,
-  "h": 900,
+  "w": 390,
+  "h": 844,
   "theme": "dark",
   "lang": "mn",
   "problems": []
  },
  {
   "page": "studio",
-  "w": 390,
-  "h": 844,
+  "w": 1600,
+  "h": 900,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -33,14 +33,6 @@
  },
  {
   "page": "voices",
-  "w": 1600,
-  "h": 900,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "voices",
   "w": 390,
   "h": 844,
   "theme": "dark",
@@ -48,15 +40,7 @@
   "problems": []
  },
  {
-  "page": "history",
-  "w": 1280,
-  "h": 720,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "history",
+  "page": "voices",
   "w": 1600,
   "h": 900,
   "theme": "dark",
@@ -64,7 +48,7 @@
   "problems": []
  },
  {
-  "page": "lab",
+  "page": "history",
   "w": 1280,
   "h": 720,
   "theme": "dark",
@@ -81,8 +65,24 @@
  },
  {
   "page": "lab",
+  "w": 1280,
+  "h": 720,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "history",
   "w": 1600,
   "h": 900,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "lab",
+  "w": 390,
+  "h": 844,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -97,8 +97,8 @@
  },
  {
   "page": "lab",
-  "w": 390,
-  "h": 844,
+  "w": 1600,
+  "h": 900,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -107,14 +107,6 @@
   "page": "design",
   "w": 1280,
   "h": 720,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "clone",
-  "w": 1600,
-  "h": 900,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -136,7 +128,7 @@
   "problems": []
  },
  {
-  "page": "design",
+  "page": "clone",
   "w": 1600,
   "h": 900,
   "theme": "dark",
@@ -147,6 +139,14 @@
   "page": "design",
   "w": 390,
   "h": 844,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "design",
+  "w": 1600,
+  "h": 900,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -161,16 +161,16 @@
  },
  {
   "page": "train",
-  "w": 1600,
-  "h": 900,
+  "w": 390,
+  "h": 844,
   "theme": "dark",
   "lang": "mn",
   "problems": []
  },
  {
   "page": "train",
-  "w": 390,
-  "h": 844,
+  "w": 1600,
+  "h": 900,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -185,8 +185,8 @@
  },
  {
   "page": "multi",
-  "w": 1600,
-  "h": 900,
+  "w": 390,
+  "h": 844,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -201,8 +201,8 @@
  },
  {
   "page": "multi",
-  "w": 390,
-  "h": 844,
+  "w": 1600,
+  "h": 900,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -211,14 +211,6 @@
   "page": "subs",
   "w": 1280,
   "h": 720,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "batch",
-  "w": 1600,
-  "h": 900,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -241,6 +233,14 @@
  },
  {
   "page": "editor",
+  "w": 390,
+  "h": 844,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "batch",
   "w": 1600,
   "h": 900,
   "theme": "dark",
@@ -256,23 +256,15 @@
   "problems": []
  },
  {
+  "page": "subs",
+  "w": 390,
+  "h": 844,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
   "page": "editor",
-  "w": 390,
-  "h": 844,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "subs",
-  "w": 390,
-  "h": 844,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "subs",
   "w": 1600,
   "h": 900,
   "theme": "dark",
@@ -283,6 +275,22 @@
   "page": "projects",
   "w": 1280,
   "h": 720,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "dub",
+  "w": 390,
+  "h": 844,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "subs",
+  "w": 1600,
+  "h": 900,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -296,17 +304,9 @@
   "problems": []
  },
  {
-  "page": "dub",
+  "page": "toon",
   "w": 390,
   "h": 844,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "dub",
-  "w": 1600,
-  "h": 900,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -320,17 +320,17 @@
   "problems": []
  },
  {
-  "page": "toon",
-  "w": 390,
-  "h": 844,
+  "page": "dub",
+  "w": 1600,
+  "h": 900,
   "theme": "dark",
   "lang": "mn",
   "problems": []
  },
  {
-  "page": "toon",
-  "w": 1600,
-  "h": 900,
+  "page": "projects",
+  "w": 390,
+  "h": 844,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -344,15 +344,7 @@
   "problems": []
  },
  {
-  "page": "projects",
-  "w": 390,
-  "h": 844,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "projects",
+  "page": "toon",
   "w": 1600,
   "h": 900,
   "theme": "dark",
@@ -376,7 +368,7 @@
   "problems": []
  },
  {
-  "page": "dict",
+  "page": "projects",
   "w": 1600,
   "h": 900,
   "theme": "dark",
@@ -408,7 +400,7 @@
   "problems": []
  },
  {
-  "page": "models",
+  "page": "dict",
   "w": 1600,
   "h": 900,
   "theme": "dark",
@@ -424,6 +416,14 @@
   "problems": []
  },
  {
+  "page": "models",
+  "w": 1600,
+  "h": 900,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
   "page": "settings",
   "w": 390,
   "h": 844,
@@ -448,9 +448,9 @@
   "problems": []
  },
  {
-  "page": "settings",
-  "w": 1600,
-  "h": 900,
+  "page": "studio",
+  "w": 1024,
+  "h": 768,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -464,15 +464,7 @@
   "problems": []
  },
  {
-  "page": "studio",
-  "w": 1024,
-  "h": 768,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "help",
+  "page": "settings",
   "w": 1600,
   "h": 900,
   "theme": "dark",
@@ -488,7 +480,7 @@
   "problems": []
  },
  {
-  "page": "dev",
+  "page": "help",
   "w": 1600,
   "h": 900,
   "theme": "dark",
@@ -504,6 +496,14 @@
   "problems": []
  },
  {
+  "page": "dev",
+  "w": 1600,
+  "h": 900,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
   "page": "lab",
   "w": 1024,
   "h": 768,
@@ -544,14 +544,6 @@
   "problems": []
  },
  {
-  "page": "studio",
-  "w": 1920,
-  "h": 1080,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
   "page": "voices",
   "w": 1440,
   "h": 900,
@@ -568,7 +560,7 @@
   "problems": []
  },
  {
-  "page": "voices",
+  "page": "studio",
   "w": 1920,
   "h": 1080,
   "theme": "dark",
@@ -600,14 +592,6 @@
   "problems": []
  },
  {
-  "page": "history",
-  "w": 1920,
-  "h": 1080,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
   "page": "editor",
   "w": 1024,
   "h": 768,
@@ -616,7 +600,55 @@
   "problems": []
  },
  {
+  "page": "voices",
+  "w": 1920,
+  "h": 1080,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
   "page": "clone",
+  "w": 1440,
+  "h": 900,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "subs",
+  "w": 1024,
+  "h": 768,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "design",
+  "w": 1440,
+  "h": 900,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "history",
+  "w": 1920,
+  "h": 1080,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "dub",
+  "w": 1024,
+  "h": 768,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "train",
   "w": 1440,
   "h": 900,
   "theme": "dark",
@@ -632,7 +664,7 @@
   "problems": []
  },
  {
-  "page": "subs",
+  "page": "toon",
   "w": 1024,
   "h": 768,
   "theme": "dark",
@@ -640,7 +672,7 @@
   "problems": []
  },
  {
-  "page": "design",
+  "page": "multi",
   "w": 1440,
   "h": 900,
   "theme": "dark",
@@ -656,17 +688,9 @@
   "problems": []
  },
  {
-  "page": "dub",
+  "page": "projects",
   "w": 1024,
   "h": 768,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "train",
-  "w": 1440,
-  "h": 900,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -680,7 +704,15 @@
   "problems": []
  },
  {
-  "page": "toon",
+  "page": "batch",
+  "w": 1440,
+  "h": 900,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "dict",
   "w": 1024,
   "h": 768,
   "theme": "dark",
@@ -696,39 +728,7 @@
   "problems": []
  },
  {
-  "page": "multi",
-  "w": 1440,
-  "h": 900,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "projects",
-  "w": 1024,
-  "h": 768,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "multi",
-  "w": 1920,
-  "h": 1080,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "dict",
-  "w": 1024,
-  "h": 768,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "batch",
+  "page": "editor",
   "w": 1440,
   "h": 900,
   "theme": "dark",
@@ -744,23 +744,7 @@
   "problems": []
  },
  {
-  "page": "batch",
-  "w": 1920,
-  "h": 1080,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "editor",
-  "w": 1440,
-  "h": 900,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "editor",
+  "page": "multi",
   "w": 1920,
   "h": 1080,
   "theme": "dark",
@@ -784,6 +768,46 @@
   "problems": []
  },
  {
+  "page": "batch",
+  "w": 1920,
+  "h": 1080,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "dub",
+  "w": 1440,
+  "h": 900,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "editor",
+  "w": 1920,
+  "h": 1080,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "settings",
+  "w": 1024,
+  "h": 768,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "toon",
+  "w": 1440,
+  "h": 900,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
   "page": "subs",
   "w": 1920,
   "h": 1080,
@@ -792,22 +816,6 @@
   "problems": []
  },
  {
-  "page": "dub",
-  "w": 1440,
-  "h": 900,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "settings",
-  "w": 1024,
-  "h": 768,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
   "page": "help",
   "w": 1024,
   "h": 768,
@@ -816,17 +824,9 @@
   "problems": []
  },
  {
-  "page": "toon",
+  "page": "projects",
   "w": 1440,
   "h": 900,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "dub",
-  "w": 1920,
-  "h": 1080,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -840,23 +840,7 @@
   "problems": []
  },
  {
-  "page": "toon",
-  "w": 1920,
-  "h": 1080,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "projects",
-  "w": 1440,
-  "h": 900,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "projects",
+  "page": "dub",
   "w": 1920,
   "h": 1080,
   "theme": "dark",
@@ -872,6 +856,38 @@
   "problems": []
  },
  {
+  "page": "toon",
+  "w": 1920,
+  "h": 1080,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "models",
+  "w": 1440,
+  "h": 900,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "projects",
+  "w": 1920,
+  "h": 1080,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "device",
+  "w": 1440,
+  "h": 900,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
   "page": "dict",
   "w": 1920,
   "h": 1080,
@@ -880,38 +896,6 @@
   "problems": []
  },
  {
-  "page": "models",
-  "w": 1440,
-  "h": 900,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "models",
-  "w": 1920,
-  "h": 1080,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "device",
-  "w": 1440,
-  "h": 900,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "device",
-  "w": 1920,
-  "h": 1080,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
   "page": "settings",
   "w": 1440,
   "h": 900,
@@ -920,39 +904,7 @@
   "problems": []
  },
  {
-  "page": "help",
-  "w": 1440,
-  "h": 900,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "settings",
-  "w": 1920,
-  "h": 1080,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "dev",
-  "w": 1440,
-  "h": 900,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "help",
-  "w": 1920,
-  "h": 1080,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "dev",
+  "page": "models",
   "w": 1920,
   "h": 1080,
   "theme": "dark",
@@ -963,6 +915,30 @@
   "page": "studio",
   "w": 768,
   "h": 1024,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "help",
+  "w": 1440,
+  "h": 900,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "device",
+  "w": 1920,
+  "h": 1080,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "dev",
+  "w": 1440,
+  "h": 900,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -976,6 +952,14 @@
   "problems": []
  },
  {
+  "page": "settings",
+  "w": 1920,
+  "h": 1080,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
   "page": "history",
   "w": 768,
   "h": 1024,
@@ -984,7 +968,39 @@
   "problems": []
  },
  {
+  "page": "help",
+  "w": 1920,
+  "h": 1080,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
   "page": "lab",
+  "w": 768,
+  "h": 1024,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "dev",
+  "w": 1920,
+  "h": 1080,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "clone",
+  "w": 768,
+  "h": 1024,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "design",
   "w": 768,
   "h": 1024,
   "theme": "dark",
@@ -1000,23 +1016,7 @@
   "problems": []
  },
  {
-  "page": "clone",
-  "w": 768,
-  "h": 1024,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "studio",
-  "w": 1536,
-  "h": 864,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "design",
+  "page": "train",
   "w": 768,
   "h": 1024,
   "theme": "dark",
@@ -1032,6 +1032,54 @@
   "problems": []
  },
  {
+  "page": "multi",
+  "w": 768,
+  "h": 1024,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "studio",
+  "w": 1536,
+  "h": 864,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "history",
+  "w": 1366,
+  "h": 768,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "batch",
+  "w": 768,
+  "h": 1024,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "lab",
+  "w": 1366,
+  "h": 768,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "editor",
+  "w": 768,
+  "h": 1024,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
   "page": "voices",
   "w": 1536,
   "h": 864,
@@ -1040,15 +1088,7 @@
   "problems": []
  },
  {
-  "page": "train",
-  "w": 768,
-  "h": 1024,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "history",
+  "page": "clone",
   "w": 1366,
   "h": 768,
   "theme": "dark",
@@ -1056,7 +1096,7 @@
   "problems": []
  },
  {
-  "page": "multi",
+  "page": "subs",
   "w": 768,
   "h": 1024,
   "theme": "dark",
@@ -1072,46 +1112,6 @@
   "problems": []
  },
  {
-  "page": "lab",
-  "w": 1366,
-  "h": 768,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "lab",
-  "w": 1536,
-  "h": 864,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "clone",
-  "w": 1366,
-  "h": 768,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "batch",
-  "w": 768,
-  "h": 1024,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "clone",
-  "w": 1536,
-  "h": 864,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
   "page": "design",
   "w": 1366,
   "h": 768,
@@ -1120,17 +1120,17 @@
   "problems": []
  },
  {
-  "page": "editor",
-  "w": 768,
-  "h": 1024,
+  "page": "lab",
+  "w": 1536,
+  "h": 864,
   "theme": "dark",
   "lang": "mn",
   "problems": []
  },
  {
-  "page": "design",
-  "w": 1536,
-  "h": 864,
+  "page": "dub",
+  "w": 768,
+  "h": 1024,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -1144,7 +1144,39 @@
   "problems": []
  },
  {
-  "page": "subs",
+  "page": "clone",
+  "w": 1536,
+  "h": 864,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "toon",
+  "w": 768,
+  "h": 1024,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "multi",
+  "w": 1366,
+  "h": 768,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "design",
+  "w": 1536,
+  "h": 864,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "projects",
   "w": 768,
   "h": 1024,
   "theme": "dark",
@@ -1160,38 +1192,6 @@
   "problems": []
  },
  {
-  "page": "multi",
-  "w": 1366,
-  "h": 768,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "dub",
-  "w": 768,
-  "h": 1024,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "multi",
-  "w": 1536,
-  "h": 864,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "toon",
-  "w": 768,
-  "h": 1024,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
   "page": "batch",
   "w": 1366,
   "h": 768,
@@ -1200,7 +1200,15 @@
   "problems": []
  },
  {
-  "page": "batch",
+  "page": "dict",
+  "w": 768,
+  "h": 1024,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "multi",
   "w": 1536,
   "h": 864,
   "theme": "dark",
@@ -1216,7 +1224,31 @@
   "problems": []
  },
  {
-  "page": "projects",
+  "page": "models",
+  "w": 768,
+  "h": 1024,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "subs",
+  "w": 1366,
+  "h": 768,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "batch",
+  "w": 1536,
+  "h": 864,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "device",
   "w": 768,
   "h": 1024,
   "theme": "dark",
@@ -1232,17 +1264,9 @@
   "problems": []
  },
  {
-  "page": "subs",
+  "page": "dub",
   "w": 1366,
   "h": 768,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "dict",
-  "w": 768,
-  "h": 1024,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -1256,15 +1280,7 @@
   "problems": []
  },
  {
-  "page": "dub",
-  "w": 1366,
-  "h": 768,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "models",
+  "page": "settings",
   "w": 768,
   "h": 1024,
   "theme": "dark",
@@ -1280,6 +1296,14 @@
   "problems": []
  },
  {
+  "page": "help",
+  "w": 768,
+  "h": 1024,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
   "page": "dub",
   "w": 1536,
   "h": 864,
@@ -1288,9 +1312,17 @@
   "problems": []
  },
  {
-  "page": "device",
+  "page": "dev",
   "w": 768,
   "h": 1024,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "projects",
+  "w": 1366,
+  "h": 768,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -1304,7 +1336,7 @@
   "problems": []
  },
  {
-  "page": "projects",
+  "page": "dict",
   "w": 1366,
   "h": 768,
   "theme": "dark",
@@ -1312,9 +1344,9 @@
   "problems": []
  },
  {
-  "page": "settings",
-  "w": 768,
-  "h": 1024,
+  "page": "models",
+  "w": 1366,
+  "h": 768,
   "theme": "dark",
   "lang": "mn",
   "problems": []
@@ -1329,46 +1361,6 @@
  },
  {
   "page": "dict",
-  "w": 1366,
-  "h": 768,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "help",
-  "w": 768,
-  "h": 1024,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "dict",
-  "w": 1536,
-  "h": 864,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "models",
-  "w": 1366,
-  "h": 768,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "dev",
-  "w": 768,
-  "h": 1024,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "models",
   "w": 1536,
   "h": 864,
   "theme": "dark",
@@ -1384,47 +1376,71 @@
   "problems": []
  },
  {
-  "page": "settings",
-  "w": 1366,
-  "h": 768,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "device",
+  "page": "models",
   "w": 1536,
   "h": 864,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "help",
-  "w": 1366,
-  "h": 768,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "settings",
-  "w": 1536,
-  "h": 864,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "dev",
-  "w": 1366,
-  "h": 768,
   "theme": "dark",
   "lang": "mn",
   "problems": []
  },
  {
   "page": "studio",
+  "w": 1600,
+  "h": 900,
+  "theme": "light",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "settings",
+  "w": 1366,
+  "h": 768,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "device",
+  "w": 1536,
+  "h": 864,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "help",
+  "w": 1366,
+  "h": 768,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "voices",
+  "w": 1600,
+  "h": 900,
+  "theme": "light",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "settings",
+  "w": 1536,
+  "h": 864,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "dev",
+  "w": 1366,
+  "h": 768,
+  "theme": "dark",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "history",
   "w": 1600,
   "h": 900,
   "theme": "light",
@@ -1440,34 +1456,18 @@
   "problems": []
  },
  {
-  "page": "dev",
-  "w": 1536,
-  "h": 864,
-  "theme": "dark",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "voices",
-  "w": 1600,
-  "h": 900,
-  "theme": "light",
-  "lang": "mn",
-  "problems": []
- },
- {
-  "page": "history",
-  "w": 1600,
-  "h": 900,
-  "theme": "light",
-  "lang": "mn",
-  "problems": []
- },
- {
   "page": "lab",
   "w": 1600,
   "h": 900,
   "theme": "light",
+  "lang": "mn",
+  "problems": []
+ },
+ {
+  "page": "dev",
+  "w": 1536,
+  "h": 864,
+  "theme": "dark",
   "lang": "mn",
   "problems": []
  },

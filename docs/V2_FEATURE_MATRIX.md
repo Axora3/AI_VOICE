@@ -268,7 +268,7 @@
 |---|---|---|---|---|
 | R-19.1 | SRT, VTT, JSON, transcript | VERIFIED | modules_e2e |  |
 | R-19.2 | Sentence-level | VERIFIED | modules_e2e |  |
-| R-19.3 | Word-level (бодит alignment) | VERIFIED | align_accuracy.py: үгийн эхлэлийн алдаа голч 28 мс | 10 үгийн 3 нь 100 мс-ээс их зөрнө |
+| R-19.3 | Word-level (бодит alignment) | VERIFIED | align_accuracy.py: үгийн эхлэлийн алдаа голч 28 мс | Үгийн гуравны нэг нь 100 мс-ээс их зөрнө |
 | R-19.4 | Хугацаа засах UI | VERIFIED | browser, modules_e2e |  |
 
 ### R-20 Сонсголын лаборатори, чанар

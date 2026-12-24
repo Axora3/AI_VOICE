@@ -75,14 +75,23 @@ class OmniVoiceEngine(TTSEngine):
         d = choose_device(self._free_vram, lambda: psutil.virtual_memory().available / 1024**3)
         self._fell_back = d == "cpu"
         if self._fell_back:
-            log.warning("CUDA has no room for the model, using CPU")
+            log.warning("CUDA has no room for the model (%.1f GB usable), using CPU", self._free_vram())
             self.on_note("Өөр програм GPU-ийн санах ойг эзэлсэн тул CPU дээр үүсгэж байна, удаан. GPU суларвал дараагийн хэсгээс буцаж шилжинэ.")
         return d
 
     @staticmethod
     def _free_vram() -> float:
+        """GB the next model can use. Asked from the driver: on Windows torch.cuda.mem_get_info stays at an old value in a long-running process
+        (it said 2.7 GB while 4.0 GB were free)."""
+        import subprocess
         import torch
-        return torch.cuda.mem_get_info()[0] / 1024**3
+        own = torch.cuda.memory_reserved() - torch.cuda.memory_allocated()  # kept by this process, reusable
+        try:
+            r = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits", "-i", str(torch.cuda.current_device())],
+                               capture_output=True, text=True, timeout=5, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            return int(r.stdout.strip().splitlines()[0]) / 1024 + own / 1024**3
+        except Exception:
+            return (torch.cuda.mem_get_info()[0] + own) / 1024**3
 
     def load(self) -> None:
         with self._lock:
@@ -130,6 +139,7 @@ class OmniVoiceEngine(TTSEngine):
         try:
             import torch
             if torch.cuda.is_available():
+                getattr(torch._C, "_cuda_clearCublasWorkspaces", lambda: None)()  # 8 MB that would pin a 766 MB block
                 torch.cuda.empty_cache()
         except Exception:  # pragma: no cover
             pass

@@ -76,6 +76,7 @@ try:
     until(lambda d: over(d) or d["step"] >= 25)
     s, r = call("POST", "/api/train/run/stop")
     d = until(over)
+    before = d["val_before"]
     check("stop keeps the work done so far", s == 200 and d["status"] == "stopped" and d["resumable"] and d["step"] >= 25, (s, r, d))
     for _ in range(30):  # the process needs a moment to leave the GPU
         s, r = call("POST", "/api/train/run?resume=true")
@@ -83,7 +84,7 @@ try:
             break
         time.sleep(1)
     d = until(lambda d: over(d) or d["step"] > 25)
-    check("resume continues instead of starting again", s == 200 and d["history"][0]["step"] == 25 and len(d["history"]) >= 1 and d["step"] >= 25, (s, r, d))
+    check("resume continues instead of starting again", s == 200 and d["history"][0]["step"] == 25 and d["step"] >= 25 and d["val_before"] == before, (s, r, d))
     d = until(over)
     check("training finishes", d["status"] == "done", d.get("error"))
     print("   ", {k: d.get(k) for k in ("clips", "trainable", "val_before", "best", "sec_per_step", "peak_vram_gb", "history")})
