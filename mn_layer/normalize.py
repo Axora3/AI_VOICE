@@ -82,7 +82,7 @@ DOTTED_ABBR = {
 }
 
 UNITS = {
-    "км/ц": ("километр цагт", True),
+    "км/ц": ("километр", True),
     "км": ("километр", True),
     "см": ("сантиметр", True),
     "мм": ("миллиметр", True),
@@ -129,6 +129,48 @@ def _roman_to_int(s: str) -> int | None:
         total = total - v if v < prev else total + v
         prev = max(prev, v)
     return total or None
+
+
+_HARD = "бвглмнрй"  # after these the dative -д needs no linking vowel
+_FLEETING = {"хурал": "хурл", "газар": "газр"}  # the last vowel drops before a vowel suffix
+
+
+def _harmony(word: str) -> str:
+    v = re.findall(r"[аоуяёэөүеи]", word.lower())
+    strong = [x for x in v if x != "и"]
+    x = strong[-1] if strong else "э"
+    if x in "ауя":
+        return "а"
+    return {"о": "о", "ё": "о", "ө": "ө"}.get(x, "э")
+
+
+def join_suffix(word: str, suffix: str) -> str:
+    """Attach a case suffix written after an abbreviation to its spoken form: байгууллага + ын -> байгууллагын."""
+    low, vowel_start = word.lower(), suffix[0] in "аоөэуүыиея"
+    if vowel_start:
+        for full, stem in _FLEETING.items():
+            if low.endswith(full):
+                return word[:-len(full)] + (word[-len(full)] + stem[1:]) + suffix
+        if low[-1] == "ь" or (low[-1] == "и" and suffix[0] in "иы"):
+            return word[:-1] + suffix
+        if low[-1] in "аоөэ" and len(low) > 1 and low[-2] not in "аоөэуүяеёий":
+            return word[:-1] + suffix
+        if low[-1] in "аоөэуүий" and suffix in ("ын", "ийн"):  # long vowel or diphthong
+            return word + "гийн"
+        return word + suffix
+    if suffix[0] in "дт" and suffix in ("д", "т", "даа", "дээ", "тай", "тэй", "той") and low[-1] not in _HARD + "аоөэуүяеёиьы" and suffix[0] == "д":
+        return word + _harmony(word) + suffix
+    return word + suffix
+
+
+_TRANSLIT = [("sch", "ск"), ("tion", "шн"), ("sh", "ш"), ("ch", "ч"), ("kh", "х"), ("ph", "ф"), ("th", "т"), ("ts", "ц"), ("ck", "к"), ("oo", "үү"), ("ee", "ий"),
+             ("ya", "я"), ("yo", "ё"), ("yu", "ю"), ("ye", "е"), ("a", "а"), ("b", "б"), ("c", "к"), ("d", "д"), ("e", "е"), ("f", "ф"), ("g", "г"), ("h", "х"),
+             ("i", "и"), ("j", "ж"), ("k", "к"), ("l", "л"), ("m", "м"), ("n", "н"), ("o", "о"), ("p", "п"), ("q", "к"), ("r", "р"), ("s", "с"), ("t", "т"),
+             ("u", "у"), ("v", "в"), ("w", "в"), ("x", "кс"), ("y", "и"), ("z", "з")]
+_TRANSLIT_MAP = dict(_TRANSLIT)
+_TRANSLIT_RE = re.compile("|".join(k for k, _ in _TRANSLIT))
+_DOMAIN = {"mn": "эм эн", "com": "ком", "org": "орг", "net": "нэт", "io": "ай оу", "edu": "эду", "gov": "гов", "info": "инфо", "mail": "мэйл", "news": "ньюс",
+           "shop": "шоп", "online": "онлайн", "support": "саппорт", "contact": "контакт", "admin": "админ", "sales": "сэйлс", "gmail": "жимэйл", "yahoo": "яхүү"}
 
 
 def _followed_by_word(text: str, end: int) -> bool:
@@ -206,14 +248,28 @@ def normalize(text: str, extra_words: dict[str, str] | None = None,
     rw.text = re.sub(r"[ \t ]+", " ", rw.text)
     rw.text = re.sub(r"\n{3,}", "\n\n", rw.text)
 
-    # 2. URL / email (read Latin parts as-is, spell separators)
-    def say_url(m):
-        u = re.sub(r"^https?://", "", m.group(0)).rstrip("/")
-        u = re.sub(r"^www\.", "", u)
-        return u.replace(".", " цэг ").replace("/", " налуу зураас ").replace("-", " зураас ")
-    rw.sub("url", r"https?://[^\s]+|www\.[^\s]+|\b[a-z0-9-]+\.(?:mn|com|org|net|io)\b(?:/[^\s]*)?", say_url)
-    rw.sub("email", r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b",
-           lambda m: m.group(0).replace("@", " эт ").replace(".", " цэг "))
+    # 2. E-mail, then URL: separators are spoken, unknown Latin parts are transliterated (an address has no other reading)
+    words = {**FOREIGN_WORDS, **{k.lower(): v for k, v in (extra_words or {}).items()}}
+
+    def say_label(m):
+        w = m.group(0).lower()
+        if w in words or w in _DOMAIN:
+            return words.get(w) or _DOMAIN[w]
+        if len(w) <= 3 and not re.search("[aeiouy]", w):
+            return " ".join(LETTERS[ch.upper()] for ch in w)
+        return _TRANSLIT_RE.sub(lambda x: _TRANSLIT_MAP[x.group(0)], w)
+
+    def say_address(u: str) -> str:
+        tail = re.search(r"[.,;:!?)]+$", u)
+        u, end = (u[:tail.start()], tail.group(0)) if tail else (u, "")
+        u = re.sub("[A-Za-z]+", say_label, u.rstrip("/"))
+        u = re.sub(r"\d+", lambda m: f" {m.group(0)} ", u)
+        for ch, say in (("@", "эт"), (".", "цэг"), ("/", "налуу зураас"), ("-", "зураас"), ("_", "доогуур зураас"), ("+", "нэмэх")):
+            u = u.replace(ch, f" {say} ")
+        return re.sub(r"\s+", " ", u).strip() + end
+    rw.sub("email", r"\b[A-Za-z0-9_.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", lambda m: say_address(m.group(0)))
+    rw.sub("url", r"https?://[^\s\"<>]+|www\.[^\s\"<>]+|\b[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:mn|com|org|net|io|edu|gov)\b(?:/[^\s\"<>]*)?",
+           lambda m: say_address(re.sub(r"[?#].*$", "", re.sub(r"^(?:https?://)?(?:www\.)?", "", m.group(0)))))
 
     # 3. Abbreviations (dotted first)
     for k, v in DOTTED_ABBR.items():
@@ -269,6 +325,8 @@ def normalize(text: str, extra_words: dict[str, str] | None = None,
 
     def say_unit(m):
         w = _say_number(m.group(1), attributive=True)
+        if w and m.group(2) == "км/ц":
+            return f"цагт {w} километр"
         return f"{w} {UNITS[m.group(2)][0]}" if w else None
     rw.sub("unit", rf"({NUM})\s?({unit_alt})(?![{CYR}A-Za-z])", say_unit)
 
@@ -298,7 +356,6 @@ def normalize(text: str, extra_words: dict[str, str] | None = None,
     rw.sub("number", rf"(?<![\w]){NUM}(?![\w])", say_num)
 
     # 12. Foreign words & Latin acronyms
-    words = {**FOREIGN_WORDS, **{k.lower(): v for k, v in (extra_words or {}).items()}}
     acr = {**LATIN_ACRONYMS, **(acronyms or {})}
 
     def say_latin(m):
@@ -316,11 +373,13 @@ def normalize(text: str, extra_words: dict[str, str] | None = None,
         return None
     rw.sub("foreign_word", r"(?<![\w@])[A-Za-z]+(?:-[A-Za-z]+)*(?![\w@])", say_latin)
 
-    # 13. Case suffix after a replaced acronym/foreign word: "Фэйсбүүк-ээр" -> "Фэйсбүүкээр"
-    said = {c.replacement for c in rw.changes if c.rule in ("abbreviation", "foreign_word")}
+    # 13. Case suffix after a replaced form: "НҮБ-ын" -> "...Байгууллагын", "14:45-д" -> "...минутад", "Сөүл руу" -> "Сөүл рүү"
+    said = {c.replacement for c in rw.changes if c.rule in ("abbreviation", "foreign_word", "time", "unit", "currency", "percent")}
     if said:
         alt = "|".join(re.escape(s) for s in sorted(said, key=len, reverse=True))
-        rw.sub("case_suffix", rf"({alt})-([{CYR}]{{1,6}})(?![{CYR}])", lambda m: m.group(1) + m.group(2))
+        rw.sub("case_suffix", rf"({alt})-([{CYR}]{{1,6}})(?![{CYR}])", lambda m: join_suffix(m.group(1), m.group(2)))
+        rw.sub("harmony", rf"({alt}) ([рл])(?:уу|үү)(?![{CYR}])",
+               lambda m: f"{m.group(1)} {m.group(2)}{'уу' if _harmony(m.group(1)) in 'ао' else 'үү'}")
 
     rw.text = re.sub(r" {2,}", " ", rw.text).strip()
     return NormalizationResult(original=original, text=rw.text, changes=rw.changes, warnings=rw.warnings)

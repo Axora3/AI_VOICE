@@ -79,9 +79,11 @@ class PronunciationDictionary:
         return n
 
     # -- apply
-    def apply(self, text: str) -> tuple[str, list[tuple[str, str]]]:
+    def apply(self, text: str, skip: frozenset | set = frozenset()) -> tuple[str, list[tuple[str, str]]]:
         applied: list[tuple[str, str]] = []
         for e in sorted(self.entries.values(), key=lambda e: len(e.word), reverse=True):
+            if e.word in skip:
+                continue
             pat = re.escape(e.word)
             if e.whole_word:
                 pat = rf"(?<![\w]){pat}(?![\w])"
@@ -99,3 +101,15 @@ def merged(global_dict: PronunciationDictionary, project_dict: PronunciationDict
     if project_dict:
         d.entries.update(project_dict.entries)
     return d
+
+
+def apply_with_normalizer(d: PronunciationDictionary, text: str):
+    """The user's words win over the built-in rules, so they are replaced first (otherwise "НҮБ" would already be expanded and never match).
+    Entries that only match the normalized reading ("байгууллага") are applied afterwards. Returns (result, spoken text, applied)."""
+    from .normalize import CYR, join_suffix, normalize
+    text, first = d.apply(text)
+    for _, say in first:  # "Sung Jin-Woo-гийн" -> "Сон Жин Үгийн"
+        text = re.sub(rf"{re.escape(say)}-([{CYR}]{{1,6}})(?![{CYR}])", lambda m, s=say: join_suffix(s, m.group(1)), text)
+    nr = normalize(text)
+    out, second = d.apply(nr.text, skip={w for w, _ in first})
+    return nr, out, first + second

@@ -78,8 +78,8 @@ async function trainPage() {
     <div id="tmain" ${st.consent ? "" : "hidden"}><div class="card rec"><div class="row small muted"><span id="tn"></span><span class="sp"></span><span id="tp"></span></div><div class="prog"><i id="tb"></i></div>
       <p class="say" id="tt"></p><div class="meter" aria-hidden="true"><i id="tm"></i></div><div id="tq" class="small" role="status"></div>
       <div class="row wrap" style="justify-content:center;margin-top:12px"><button class="btn" id="tprev">Өмнөх</button><button class="btn primary" id="trec">Бичих <span class="kbd">Space</span></button><button class="btn" id="tplay">Сонсох</button><button class="btn" id="tnext">Дараах</button><button class="btn ghost" id="tskip">Алгасах</button></div></div>
-      <div class="row wrap" style="margin-top:10px"><label class="small muted row">Микрофон <select id="tdev" style="width:auto;max-width:320px"><option value="">Анхдагч</option></select></label><span class="sp"></span><a class="btn" id="tex" href="/api/train/export">Dataset татах (ZIP)</a></div></div>
-    <h3>Энэ компьютер дээр LoRA сургалт</h3><div class="card">${rd.checks.map(c => `<div class="row small"><i class="dot ${c.ok ? "ok" : "err"}"></i>${esc(c.name)}<span class="muted">${esc(c.note)}</span></div>`).join("")}
+      <div class="row wrap" style="margin-top:10px"><label class="small muted row">Микрофон <select id="tdev" style="width:auto;max-width:320px"><option value="">Анхдагч</option></select></label><span class="sp"></span><a class="btn" id="tex" href="/api/train/export">Бичлэгүүдийг татах (ZIP)</a></div></div>
+    <h3>Энэ компьютер дээр сургах боломж</h3><div class="card">${rd.checks.map(c => `<div class="row small"><i class="dot ${c.ok ? "ok" : "err"}"></i>${esc(c.name)}<span class="muted">${esc(c.note)}</span></div>`).join("")}
       <p class="small" style="margin-bottom:0">${rd.can_train ? "Шаардлага хангагдсан." : "Сургалт одоогоор боломжгүй. " + esc(rd.alternative)}</p></div></div>`;
   const alive = () => !!$("#tmain");
   const draw = () => {
@@ -129,7 +129,7 @@ async function dubPage() {
     try { const r = await fetch("/api/dub/upload?filename=" + encodeURIComponent(f.name), { method: "POST", body: f }); const j = await r.json(); if (!r.ok) throw new Error(j.detail); SS("dubSel", j.id); dubPage(); } catch (er) { $("#dst").textContent = ""; toast(er.message, true); }
   };
   $$("[data-o]").forEach(b => b.onclick = () => { SS("dubSel", b.dataset.o); dubPage(); });
-  $$("[data-d]").forEach(b => b.onclick = async () => { if (confirm("Энэ dubbing төсөл болон программ доторх видеоны хуулбарыг устгах уу? Таны эх файл хэвээр үлдэнэ.")) { await api("/api/dub/" + b.dataset.d, { method: "DELETE" }); dubPage(); } });
+  $$("[data-d]").forEach(b => b.onclick = async () => { if (confirm("Энэ төсөл болон программ доторх видеоны хуулбарыг устгах уу? Таны эх файл хэвээр үлдэнэ.")) { await api("/api/dub/" + b.dataset.d, { method: "DELETE" }); dubPage(); } });
 }
 async function dubProject(id) {
   let p = await api("/api/dub/" + id), dirty = false;
@@ -143,7 +143,7 @@ async function dubProject(id) {
       <ol class="steps">${["Бичвэр таних", "Орчуулга", "Дуу үүсгэх", "Нийлүүлэх", "Экспорт"].map((x, k) => `<li class="${k + 1 < step ? "ok" : k + 1 === step ? "on" : ""}">${x}</li>`).join("")}</ol>
       <video controls id="dvid" src="/api/dub/${id}/file/${p.ready ? "video" : "source"}?v=${p.ready ? p.job : ""}"></video>
       ${p.error ? `<div class="errbox">${esc(p.error)}</div>` : ""}<div id="dbusy" class="small muted" role="status"></div>
-      <div class="row wrap" style="margin:10px 0"><button class="btn" id="dtr" ${p.has_audio ? "" : "disabled"}>Яриаг таних (Whisper)</button><label class="btn">Эх SRT<input type="file" data-srt="0" accept=".srt" hidden></label><label class="btn">Орчуулгын SRT<input type="file" data-srt="1" accept=".srt" hidden></label><span class="sp"></span>
+      <div class="row wrap" style="margin:10px 0"><button class="btn" id="dtr" ${p.has_audio ? "" : "disabled"}>Яриаг таних</button><label class="btn">Эх хадмал (SRT)<input type="file" data-srt="0" accept=".srt" hidden></label><label class="btn">Орчуулга (SRT)<input type="file" data-srt="1" accept=".srt" hidden></label><span class="sp"></span>
         <button class="btn ${step === 3 ? "primary" : ""}" id="dg" ${p.segments.some(s => s.text) ? "" : "disabled"}>Дуу үүсгэх</button><button class="btn ${step === 4 ? "primary" : ""}" id="dm" ${done ? "" : "disabled"}>Видеотой нийлүүлэх</button>${p.ready ? `<a class="btn primary" download href="/api/dub/${id}/file/video">Видео татах</a><a class="btn" download href="/api/dub/${id}/file/track">Дуу татах</a>` : ""}</div>
       ${over.length ? `<div class="warnbox">${over.length} хэсэг ${"1.35×"} хурдасгасан ч багтаагүй: ${over.slice(0, 6).map(f => `#${f.segment + 1} (+${f.overflow_s}с)`).join(", ")}. Орчуулгыг богиносгох эсвэл хугацааг нь уртасгана уу.</div>` : ""}
       ${p.segments.length ? `<div class="row wrap">${spk().map(s => `<label class="small muted row">${esc(s)} <select data-v="${esc(s)}" style="width:auto;max-width:220px">${S.voices.map(v => `<option value="${v.id}" ${v.id === (p.voices[s] || S.voiceId) ? "selected" : ""}>${esc(v.name_mn)}</option>`).join("")}</select></label>`).join("")}<label class="small muted row">Эх дууны түвшин <input type="range" id="dbg" min="0" max="1" step="0.05" value="${p.background}" style="width:120px"></label></div>
@@ -179,7 +179,7 @@ async function labQuick() {
     $("#lab").innerHTML = `<div class="card quick" id="qk"><div class="row small muted"><span>${k + 1} / ${items.length} · ${esc(it.why)}</span><span class="sp"></span><span>${n} үнэлсэн</span></div><div class="prog"><i style="width:${n / items.length * 100}%"></i></div>
       <p class="say">${esc(it.text)}</p><div class="row" style="justify-content:center"><button class="btn primary" id="qp">${I("play", 14)} Сонсох <span class="kbd">Space</span></button></div>
       <div class="qs">${QUICK_Q.map(([q, l]) => `<div class="q" role="radiogroup" aria-label="${l}"><span>${l}</span>${[1, 2, 3, 4, 5].map(v => `<button class="${r[q] === v ? "on" : ""}" data-q="${q}" data-n="${v}" role="radio" aria-checked="${r[q] === v}">${v}</button>`).join("")}</div>`).join("")}</div>
-      <div class="row" style="justify-content:space-between"><button class="btn" id="qb" ${k ? "" : "disabled"}>← Өмнөх</button><span class="small dim">1–5 товчоор дараагийн асуултад хариулна</span><button class="btn" id="qn" ${k < items.length - 1 ? "" : "disabled"}>Дараах →</button></div></div>`;
+      <div class="row" style="justify-content:space-between"><button class="btn" id="qb" ${k ? "" : "disabled"}>Өмнөх</button><span class="small dim">1–5 товчоор дараагийн асуултад хариулна</span><button class="btn" id="qn" ${k < items.length - 1 ? "" : "disabled"}>Дараах</button></div></div>`;
     const go = d => { k = Math.max(0, Math.min(items.length - 1, k + d)); draw(true); };
     $("#qp").onclick = () => playUrl(it.url); $("#qb").onclick = () => go(-1); $("#qn").onclick = () => go(1);
     $$("[data-q]").forEach(b => b.onclick = () => rate(b.dataset.q, +b.dataset.n)); if (play) playUrl(it.url);

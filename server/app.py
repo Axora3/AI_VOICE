@@ -69,7 +69,7 @@ SAFE_NAME = re.compile(r"[^\w\-. ]+", re.UNICODE)
 async def guard(request: Request, call_next):
     # request size limit
     cl = request.headers.get("content-length")
-    if cl and cl.isdigit() and int(cl) > MAX_BODY and request.url.path != "/api/dub/upload":  # video upload streams to disk with its own cap
+    if cl and cl.isdigit() and int(cl) > MAX_BODY and request.url.path not in ("/api/dub/upload", "/api/projects/import"):  # video upload streams to disk with its own cap
         return JSONResponse({"detail": "Хүсэлт хэт том"}, status_code=413)
     # host check (DNS rebinding) + origin check for state-changing requests (CSRF from other sites)
     host = (request.headers.get("host") or "").split(":")[0]
@@ -109,7 +109,7 @@ def ffmpeg() -> str | None:
 def health():
     st = engine.status()
     return {"ok": True, "app": CFG["app_name"], "engine": ENGINE_INFO["id"], "engine_loaded": st.loaded,
-            "device": st.device, "dtype": st.dtype, "current_job": jobs.current, "queue": jobs.q.qsize(),
+            "device": st.device, "dtype": st.dtype, "current_job": jobs.current, "notice": jobs.notice, "device_pref": engine.device_pref or "", "queue": jobs.q.qsize(),
             "offline": os.environ.get("HF_HUB_OFFLINE") == "1", "ffmpeg": bool(ffmpeg())}
 
 
@@ -847,6 +847,7 @@ def export_bundle(gid: str, commercial: bool = False):
     if commercial and not commercial_ok:
         raise HTTPException(403, "Арилжааны экспорт хориглогдсон: OmniVoice weights CC-BY-NC, хоолой арилжааны эрхгүй. "
                                  "Monetized YouTube-д ашиглах боломжгүй.")
+    import soundfile as sf
     mp3 = history_audio(gid, fmt="mp3")  # ensures exports/<gid>.mp3 exists
     srt = subtitles(gid, "srt").body
     vtt = subtitles(gid, "vtt").body
@@ -857,11 +858,14 @@ def export_bundle(gid: str, commercial: bool = False):
         z.write(mp3.path, "master.mp3")
         z.writestr("subtitles.srt", srt)
         z.writestr("subtitles.vtt", vtt)
-        chunk_rows = db.q("SELECT idx, audio_path, speaker FROM chunks WHERE generation_id=? ORDER BY idx", (gid,))
+        chunk_rows = db.q("SELECT idx, speaker FROM chunks WHERE generation_id=? ORDER BY idx", (gid,))
+        master, sr = sf.read(str(inside(DATA, g["output_path"])), dtype="int16", always_2d=True)
         scenes = []
         for c, cue, row in zip(g["chunks"], cues, chunk_rows):
             fn = f"scenes/scene_{c['idx'] + 1:03d}.wav"
-            z.write(inside(DATA, row["audio_path"]), fn)
+            part = io.BytesIO()  # cut from the master: same level as the master, and works for imported or edited audio without a render cache
+            sf.write(part, master[int(cue["start"] * sr):int(cue["end"] * sr)], sr, format="WAV", subtype="PCM_16")
+            z.writestr(fn, part.getvalue())
             scenes.append({"id": c["idx"] + 1, "start": cue["start"], "end": cue["end"], "duration": round(cue["end"] - cue["start"], 3),
                            "startFrame30": round(cue["start"] * 30), "durationInFrames30": max(1, round((cue["end"] - cue["start"]) * 30)),
                            "text": cue["text"], "speaker": row["speaker"], "audio": fn})
@@ -1306,10 +1310,12 @@ def lab_summary(set: str = "eval20"):
 
 
 # ================================================================ studio modules
-from server import routes_dub, routes_subs, routes_train  # noqa: E402
+from server import routes_dub, routes_projects, routes_subs, routes_system, routes_train  # noqa: E402
 
 routes_subs.register(app, db, DATA, safe_filename)
 routes_train.register(app, DATA)
+routes_system.register(app, CFG, DATA, engine, jobs)
+routes_projects.register(app, db, DATA, inside, safe_filename)
 routes_dub.register(app, db, jobs, DATA, ffmpeg, safe_filename)
 
 

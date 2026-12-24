@@ -16,12 +16,12 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from mn_layer import normalize
 from mn_layer.chunker import chunk_text
 from mn_layer.dictionary import PronunciationDictionary
 from mn_layer.tags import parse_tagged
 
 from .db import DB, dumps, new_id, now
+from .recovery import is_oom, synth_with_recovery
 
 log = logging.getLogger("mvs.jobs")
 SR = 24000
@@ -98,6 +98,7 @@ class JobManager:
         self.cancel: set[str] = set()
         self.current: str | None = None
         self.started: float | None = None
+        self.notice: dict | None = None  # last memory-recovery message for the UI
         self.paused = False  # batch queue pause: worker finishes the current chunk, then waits
         # crash recovery: anything left running becomes paused (resumable)
         self.db.x("UPDATE generations SET status='paused' WHERE status IN ('running','queued')")
@@ -112,13 +113,12 @@ class JobManager:
 
     def prepare(self, text: str, project_id: str | None = None) -> dict:
         """Original -> normalized -> dictionary -> tag segments (no audio)."""
-        from mn_layer.dictionary import merged
+        from mn_layer.dictionary import apply_with_normalizer, merged
         d = merged(self.gdict, self.project_dict(project_id))
         parsed = parse_tagged(text)
         segs, changes, warnings = [], [], list(parsed.warnings)
         for s in parsed.segments:
-            nr = normalize(s.text)
-            synth, applied = d.apply(nr.text)
+            nr, synth, applied = apply_with_normalizer(d, s.text)
             changes += [c.__dict__ for c in nr.changes] + [{"rule": "dictionary", "original": a, "replacement": b} for a, b in applied]
             warnings += nr.warnings
             segs.append({"text": s.text, "synth": synth, "speed": s.speed, "instruct": s.instruct,
@@ -221,6 +221,9 @@ class JobManager:
         self.cancel.discard(gid)
         self.q.put(gid)
 
+    def _note(self, msg: str) -> None:
+        self.notice = {"text": msg, "at": time.time()}
+
     def request_cancel(self, gid: str) -> None:
         self.cancel.add(gid)
         self.db.x("UPDATE generations SET status='cancelled', updated=? WHERE id=? AND status='queued'", (now(), gid))
@@ -299,7 +302,7 @@ class JobManager:
                     base = (seed + c["idx"] + 104729 * int(c.get("take") or 0)) if seed is not None else None
                     for attempt in range(3):  # retry degenerate output with a different seed
                         sd = None if base is None else base + attempt * 7919
-                        wav = self.engine.synthesize(c["synth_text"], speed=speed, num_step=int(s.get("num_step", 32)),
+                        wav = synth_with_recovery(self.engine, c["synth_text"], on_note=self._note, speed=speed, num_step=int(s.get("num_step", 32)),
                                                      guidance_scale=float(s.get("guidance_scale", 2.0)), seed=sd,
                                                      duration=pace_duration(c["synth_text"], s, speed), **va)
                         ok, why = looks_like_speech(wav)
@@ -316,9 +319,8 @@ class JobManager:
                                {"status": "done", "audio_path": rel, "duration_s": round(dur, 2), "error": None})
             except Exception as e:
                 msg = str(e)
-                if "out of memory" in msg.lower():
-                    msg = ("GPU санах ой хүрсэнгүй (OOM). Ажлыг хадгаллаа — 'Дахин оролдох' дарж үргэлжлүүлнэ үү; "
-                           "chunk-ийн хэмжээг багасгах эсвэл CPU горим сонгох боломжтой.")
+                if is_oom(e):
+                    msg = "Санах ой хүрэлцсэнгүй. Бэлэн болсон хэсгүүд хадгалагдсан. Бусад программаа хаагаад «Үргэлжлүүлэх» дарна уу."
                 self.db.update("chunks", {"generation_id": gid, "idx": c["idx"]}, {"status": "failed", "error": msg[:500]})
                 self.db.update("generations", {"id": gid}, {"status": "failed", "error": msg[:500], "updated": now()})
                 return

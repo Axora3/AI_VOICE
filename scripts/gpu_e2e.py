@@ -6,7 +6,7 @@ import time
 import urllib.error
 import urllib.request
 
-BASE = "http://127.0.0.1:3910"
+BASE = sys.argv[1].rstrip("/") if len(sys.argv) > 1 and sys.argv[1].startswith("http") else "http://127.0.0.1:3914"  # an isolated server, never the user's 3910
 fails = []
 
 

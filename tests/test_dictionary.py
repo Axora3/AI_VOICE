@@ -31,3 +31,17 @@ def test_roundtrip_json_csv(tmp_path):
 def test_rejects_empty():
     with pytest.raises(ValueError):
         PronunciationDictionary().set("", "x")
+
+
+def test_user_words_win_over_builtin_rules():
+    from mn_layer.dictionary import PronunciationDictionary, apply_with_normalizer
+    d = PronunciationDictionary()
+    d.set("НҮБ", "Эн Ү Бэ")
+    d.set("Solo Leveling", "Соло Левелинг")
+    d.set("Sung Jin-Woo", "Сон Жин Ү")
+    d.set("градус", "градуус")
+    say = lambda t: apply_with_normalizer(d, t)[1]  # noqa: E731
+    assert say("НҮБ хуралдав.") == "Эн Ү Бэ хуралдав."
+    assert say("Solo Leveling") == "Соло Левелинг"
+    assert say("Sung Jin-Woo-гийн сэлэм") == "Сон Жин Үгийн сэлэм"
+    assert say("25°C") == "хорин таван градуус"  # matches only after normalization

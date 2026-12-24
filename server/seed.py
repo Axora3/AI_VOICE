@@ -13,6 +13,7 @@ from pathlib import Path
 
 from .db import DB, dumps, now
 
+DESC = "Компьютерээр бүтээсэн синтетик хоолой. Бодит хүнийх биш."
 GENDER = {"er": "эрэгтэй", "em": "эмэгтэй"}
 USE = {
     "er_guun": (["Өгүүлэгч", "Аудио ном", "Нууцлаг", "Гүн хоолой"], ["narration", "audiobook", "manhwa_recap"]),
@@ -62,13 +63,13 @@ def seed_voices(db: DB, data: Path, root: Path) -> int:
         if existing:
             shutil.copy(src, vdir / "reference.wav")  # regenerated candidates replace their reference
             db.update("voices", {"id": vid}, {"verification": status, "quality_score": g.get("quality"),
-                                              "name_mn": f"{d['name_mn']} {letter}", **extra})
+                                              "description": DESC, "name_mn": f"{d['name_mn']} {letter}", **extra})
             continue
         shutil.copy(src, vdir / "reference.wav")
         cats, uses = USE.get(d["voice_key"], ([], []))
         db.insert("voices", {
             "id": vid, "name_mn": f"{d['name_mn']} {letter}", "gender": GENDER.get(d["voice_key"][:2]),
-            "language": "mn", "description": f"OmniVoice voice design ({d['instruct']}, seed {d['seed']}) — синтетик хоолой, бодит хүн биш",
+            "language": "mn", "description": DESC,
             "use_cases": dumps(uses), "categories": dumps(cats), "engine": "omnivoice", "kind": "designed",
             "instruct": d["instruct"], "seed": d["seed"], "ref_audio": f"voices/{vid}/reference.wav",
             "ref_text": d["text"], "preview_audio": f"voices/{vid}/reference.wav",

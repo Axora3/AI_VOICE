@@ -97,6 +97,13 @@ class OmniVoiceEngine:
         self._last_used = time.time()
         log.info("OmniVoice loaded on %s/%s in %ss", self._device, self._dtype, self._load_seconds)
 
+    def configure(self, device: str | None) -> None:
+        """Switch device; takes effect at the next load."""
+        with self._lock:
+            if (device or None) != self.device_pref:
+                self._unload_locked()
+                self.device_pref = device or None
+
     def unload(self) -> None:
         with self._lock:
             self._unload_locked()
@@ -158,7 +165,7 @@ class OmniVoiceEngine:
             try:
                 audios = self._model.generate(**kw)
             except torch.cuda.OutOfMemoryError:
-                self._unload_locked()
+                self._unload_locked()  # give the memory back; jobs.synth_with_recovery decides how to continue
                 raise
             self._last_used = time.time()
             return audios[0].detach().float().cpu().numpy().squeeze().astype(np.float32)

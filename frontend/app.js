@@ -35,264 +35,214 @@ function readingRules(t) {
     return l;
   }).join("\n");
 }
+// Story editing may change words, so it gets a word-level diff: every hunk is accepted alone and changed numbers or names are flagged.
+function wordDiff(orig, cand) {
+  const tok = t => t.match(/\[[^\[\]\n]{1,40}\]|\s+|[\p{L}\p{N}]+(?:[.,:-]\p{N}+)*|[^\s]/gu) || [], A = tok(orig), B = tok(cand);
+  let s = 0, ea = A.length, eb = B.length; while (s < ea && s < eb && A[s] === B[s]) s++; while (ea > s && eb > s && A[ea - 1] === B[eb - 1]) { ea--; eb--; }
+  const n = ea - s, m = eb - s; if (n * m > 25e6) return null; const W = m + 1, L = new Uint16Array((n + 1) * W);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i * W + j] = A[s + i] === B[s + j] ? L[(i + 1) * W + j + 1] + 1 : Math.max(L[(i + 1) * W + j], L[i * W + j + 1]);
+  const raw = []; let i = 0, j = 0, h = null;
+  while (i < n || j < m) { if (i < n && j < m && A[s + i] === B[s + j]) { if (h) { raw.push(h); h = null; } i++; j++; continue; } h = h || { a: s + i, a2: s + i, b: s + j, b2: s + j }; if (j >= m || (i < n && L[(i + 1) * W + j] >= L[i * W + j + 1])) h.a2 = s + ++i; else h.b2 = s + ++j; }
+  if (h) raw.push(h);
+  const hunks = []; for (const x of raw) { const q = hunks.at(-1); if (q && A.slice(q.a2, x.a).every(t => /^\s+$/.test(t))) { q.a2 = x.a2; q.b2 = x.b2; } else hunks.push(x); }
+  const names = (T, k0, k1) => T.slice(k0, k1).filter((t, k) => { if (!/^\p{Lu}/u.test(t)) return false; const before = T.slice(0, k0 + k).filter(x => x.trim() && !/^["«“(]$/.test(x)).at(-1); return before && !/[.!?…—–\]:]$/.test(before); }), nums = (T, k0, k1) => T.slice(k0, k1).filter(t => /\p{N}/u.test(t));
+  for (const x of hunks) { x.from = A.slice(x.a, x.a2).join(""); x.to = B.slice(x.b, x.b2).join(""); x.before = A.slice(Math.max(0, x.a - 5), x.a).join(""); x.after = A.slice(x.a2, x.a2 + 5).join(""); x.risk = nums(A, x.a, x.a2).join() !== nums(B, x.b, x.b2).join() ? "тоо" : names(A, x.a, x.a2).join() !== names(B, x.b, x.b2).join() ? "нэр" : ""; }
+  return { A, B, hunks };
+}
+function applyHunks(d, sel) { let out = "", k = 0; d.hunks.forEach((x, i) => { out += d.A.slice(k, x.a).join("") + (sel.has(i) ? x.to : x.from); k = x.a2; }); return out + d.A.slice(k).join(""); }
 async function aiAssistant(ed) {
-  S.tags = S.tags || await api("/api/tags");
+  S.tags = S.tags || await api("/api/tags"); closePop(); $("#aibox")?.remove();
   const supported = S.tags.tags.filter(t => ["native", "post_processing", "experimental"].includes(t.omnivoice)).map(t => t.tag);
-  $(".pop")?.remove(); $("#aibox")?.remove();
-  const intens = LS("aiIntensity", "Байгалийн");
-  const box = h(`<div class="card" id="aibox" style="margin-top:4px"><div class="row"><b style="flex:1">AI туслах</b><button class="icon-btn" data-x>${I("x", 12)}</button></div>
-    <div class="tabs" style="padding:0;margin-bottom:8px"><button class="on" data-mode="emo">Өнгө аяс</button><button data-mode="read">Уншлага сайжруулах</button></div>
-    <p class="small muted">Горим A: prompt-ийг хуулж <b>ChatGPT</b>-д өгөөд хариултыг энд буулгана. Таны бичвэр автоматаар гадагш илгээгдэхгүй. Систем <b>үг, тоо, нэр өөрчлөгдөөгүйг</b> шалгаж, өөрчлөлт бүрийг тусад нь сонгох боломж олгоно.</p>
-    <div class="row wrap"><label class="small muted row" data-only="emo">Түвшин <select data-int style="width:auto">${["Байгалийн", "Илэрхий", "Жүжигчилсэн"].map(x => `<option ${x === intens ? "selected" : ""}>${x}</option>`).join("")}</select></label>
-    <button class="btn sm" data-copy>Prompt хуулах</button><a class="btn sm" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT нээх</a>
-    <button class="btn sm" data-rule title="AI биш — энгийн дүрэм">Дүрмээр санал болгох</button></div>
-    <label class="f">ChatGPT-ийн хариулт (JSON эсвэл бичвэр)</label><textarea rows="4" data-in></textarea>
-    <div data-res class="small" style="margin-top:8px"></div><div data-list style="max-height:260px;overflow:auto;margin-top:6px"></div>
-    <div class="row" style="margin-top:8px"><button class="btn sm" data-all disabled>Бүгдийг сонгох</button><button class="btn sm primary" data-apply disabled>Сонгосныг хэрэглэх</button></div></div>`);
+  const MODES = { emo: ["Өнгө аяс", "Үгийг өөрчлөхгүй, зөвхөн инээх, шивнэх, завсарлах тэмдэглэгээ нэмнэ."], read: ["Уншлага", "Үгийг өөрчлөхгүй, зөвхөн цэг таслал, завсарлагыг засна."], story: ["Найруулга", "Өгүүлбэрийг илүү сонирхолтой болгоно. Үг өөрчлөгддөг тул засвар бүрийг хянаж зөвшөөрнө."] };
+  const box = h(`<div class="card" id="aibox"><div class="row"><div class="seg" role="group" aria-label="Туслахын горим">${Object.entries(MODES).map(([k, [l]]) => `<button data-mode="${k}" aria-pressed="${k === "emo"}">${l}</button>`).join("")}</div><span class="sp"></span><button class="icon-btn" data-x aria-label="Туслахыг хаах">${I("x", 16)}</button></div>
+    <p class="small muted" data-desc style="margin:12px 0"></p>
+    <div class="row wrap"><label class="small muted row" data-only="emo">Түвшин <select data-int style="width:auto">${["Байгалийн", "Илэрхий", "Жүжигчилсэн"].map(x => `<option ${x === LS("aiIntensity", "Байгалийн") ? "selected" : ""}>${x}</option>`).join("")}</select></label><label class="small muted row" data-only="story">Хэв маяг <select data-style style="width:auto">${["Түүх өгүүлэх", "Мэдээ, тайлбар", "Хүүхдийн үлгэр", "Товч, цэгцтэй"].map(x => `<option>${x}</option>`).join("")}</select></label>
+      <button class="btn sm primary" data-copy>Заавар хуулах</button><a class="btn sm" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT нээх</a><button class="btn sm ghost" data-rule>Интернэтгүй засах</button></div>
+    <label class="f" for="aiIn">ChatGPT-ийн хариултыг энд буулгана</label><textarea rows="3" data-in id="aiIn"></textarea>
+    <div data-res class="small" role="status" style="margin-top:8px"></div><div data-list class="aichg"></div>
+    <div class="row" data-foot hidden style="margin-top:12px"><button class="btn sm" data-all>Бүгдийг сонгох</button><button class="btn sm" data-none>Бүгдийг болих</button><span class="sp"></span><button class="btn sm primary" data-apply>Сонгосныг хэрэглэх</button></div></div>`);
   ($("#aislot") || ed.parentElement).append(box);
-  let mode = "emo", diff = null;
-  const promptFor = () => mode === "emo"
-    ? `Чи Монгол хэлний аудио найруулагч. Доорх бичвэрийн ҮГ, ТОО, НЭР, ЦЭГ ТЭМДЭГИЙГ ӨӨРЧЛӨХГҮЙГЭЭР зөвхөн өнгө аясын tag оруул.
-Зөвхөн дараах tag ашигла (дөрвөлжин хаалтанд): ${supported.map(t => "[" + t + "]").join(", ")}
-Илэрхийллийн түвшин: ${$("[data-int]", box).value}. Tag-ийг хэт олон бүү хэрэглэ.
-Хариултаа ЗӨВХӨН JSON-оор өг: {"tagged_text": "..."}
-
-Бичвэр:
-"""${ed.value}"""`
-    : `Чи Монгол хэлний редактор. Доорх бичвэрийг чангаар уншихад тохиромжтой болго.
+  let mode = "emo", diff = null; const Q = s => $(s, box);
+  const promptFor = () => ({ emo: () => `Чи Монгол хэлний аудио найруулагч. Доорх бичвэрийн ҮГ, ТОО, НЭР, ЦЭГ ТЭМДЭГИЙГ ӨӨРЧЛӨХГҮЙГЭЭР зөвхөн өнгө аясын тэмдэглэгээ оруул.
+Зөвхөн дараахыг дөрвөлжин хаалтад ашигла: ${supported.map(t => "[" + t + "]").join(", ")}
+Илэрхийллийн түвшин: ${Q("[data-int]").value}. Хэт олон бүү хэрэглэ.
+Хариултаа ЗӨВХӨН JSON-оор өг: {"tagged_text": "..."}`, read: () => `Чи Монгол хэлний редактор. Доорх бичвэрийг чангаар уншихад тохиромжтой болго.
 ЗӨВХӨН цэг тэмдэг, зай, мөр шилжилт өөрчилж болно; уншлагын завсар хэрэгтэй бол [богино завсарлага] эсвэл [завсарлах] оруулж болно.
-ҮГ, ТОО, НЭР, URL-ыг огт өөрчлөхгүй, үг нэмэхгүй, хасахгүй.
-Хариултаа ЗӨВХӨН JSON-оор өг: {"text": "..."}
+ҮГ, ТОО, НЭР, холбоосыг огт өөрчлөхгүй, үг нэмэхгүй, хасахгүй.
+Хариултаа ЗӨВХӨН JSON-оор өг: {"text": "..."}`, story: () => `Чи Монгол хэлний туршлагатай найруулагч. Доорх бичвэрийг чангаар уншихад илүү сонирхолтой, ойлгомжтой болгож найруул. Хэв маяг: ${Q("[data-style]").value}.
+Дүрэм: утга, үйл явдал, дараалал, хүний нэр, газрын нэр, тоо, огноог яг хэвээр үлдээ. Шинэ баримт бүү зохио. Урт нь эхийнхээс 20 хувиас илүү зөрөхгүй. Богино, амьд өгүүлбэр ашигла.
+Хариултаа ЗӨВХӨН JSON-оор өг: {"text": "..."}` })[mode]() + `
 
 Бичвэр:
 """${ed.value}"""`;
-  const parseResp = txt => { let t = txt.trim(); try { const j = JSON.parse(t.replace(/^```(json)?\s*|\s*```$/g, "")); t = j.tagged_text ?? j.text ?? t; } catch { } return t; };
+  const parseResp = txt => { let t = txt.trim(); try { const j = JSON.parse(t.replace(/^```(json)?\s*|\s*```$/g, "")); t = j.tagged_text ?? j.text ?? t; } catch { } return String(t).trim(); };
+  const ctx = (b, f, t, a) => `<span>${esc(b)}${f ? `<del>${esc(f)}</del>` : ""}${t ? `<ins>${esc(t)}</ins>` : ""}${esc(a)}</span>`;
+  const tagsOf = s => [...s.matchAll(/\[([^\[\]\n]{1,40})\]/g)].map(m => m[1]).filter(x => !supported.includes(x.toLowerCase()) && !/^(laughter|sigh)$/.test(x));
   const render = () => {
-    const t = parseResp($("[data-in]", box).value);
-    const res = $("[data-res]", box), list = $("[data-list]", box);
-    if (!t) { res.innerHTML = ""; list.innerHTML = ""; diff = null; return; }
-    diff = diffSeps(ed.value, t);
-    if (!diff.ok) {
-      res.innerHTML = `<span style="color:var(--err)">✗ Үг өөрчлөгдсөн байна (${diff.at + 1}-р үг: “${esc(diff.expected ?? "—")}” → “${esc(diff.got ?? "—")}”). Хэрэглэх боломжгүй.</span>`;
-      list.innerHTML = ""; $("[data-apply]", box).disabled = $("[data-all]", box).disabled = true; return;
-    }
-    const tagsOf = s => [...s.matchAll(/\[([^\[\]\n]{1,40})\]/g)].map(m => m[1]);
-    res.innerHTML = `<span style="color:var(--ok)">✓ Үг, тоо, нэр өөрчлөгдөөгүй</span> · ${diff.changes.length} өөрчлөлт`;
-    list.innerHTML = diff.changes.map((c, k) => {
-      const bad = tagsOf(c.to).filter(x => !supported.includes(x.toLowerCase()) && !/^(laughter|sigh)$/.test(x));
-      return `<label class="row small" style="padding:4px 0;border-bottom:1px solid var(--bd);align-items:flex-start"><input type="checkbox" data-c="${c.i}" ${bad.length ? "" : "checked"}>
-      <span>…${esc(c.before.slice(-12))}<del style="color:var(--err)">${esc(c.from) || "·"}</del><ins style="color:var(--ok);text-decoration:none">${esc(c.to) || "·"}</ins>${esc(c.after.slice(0, 12))}…
-      ${bad.length ? `<span class="st">дэмжигдээгүй tag: ${bad.map(esc).join(", ")}</span>` : ""}</span></label>`;
-    }).join("");
-    $("[data-apply]", box).disabled = $("[data-all]", box).disabled = !diff.changes.length;
+    const t = parseResp(Q("[data-in]").value), res = Q("[data-res]"), list = Q("[data-list]"); diff = null; list.innerHTML = res.innerHTML = ""; Q("[data-foot]").hidden = true; if (!t) return;
+    let items;
+    if (mode === "story") { const d = wordDiff(ed.value.trim(), t); if (!d) return void (res.innerHTML = `<span style="color:var(--err)">Бичвэр хэт урт байна. Хэсэгчлэн найруулна уу.</span>`); diff = { d, story: true }; items = d.hunks.map((x, i) => { const bad = tagsOf(x.to); return { i, html: ctx(x.before, x.from, x.to, x.after), warn: x.risk ? `${x.risk} өөрчлөгдсөн` : bad.length ? "дэмжигдээгүй тэмдэглэгээ: " + bad.join(", ") : "" }; }); }
+    else { diff = diffSeps(ed.value, t); if (!diff.ok) return void (res.innerHTML = `<span style="color:var(--err)">${diff.at + 1}-р үг өөрчлөгдсөн байна: «${esc(diff.expected ?? "байхгүй")}» нь «${esc(diff.got ?? "байхгүй")}» болжээ. ChatGPT-ээс үгийг өөрчлөхгүй дахин хийхийг хүснэ үү, эсвэл «Найруулга» горимыг ашиглана уу.</span>`); items = diff.changes.map(x => { const bad = tagsOf(x.to); return { i: x.i, html: ctx(x.before.slice(-14), x.from.trim() ? x.from : "", x.to.trim() ? x.to : "␣", x.after.slice(0, 14)), warn: bad.length ? "дэмжигдээгүй тэмдэглэгээ: " + bad.join(", ") : "" }; }); }
+    const risky = items.filter(x => x.warn).length; res.textContent = !items.length ? "Өөрчлөлт алга." : `${mode === "story" ? "" : "Үг, тоо, нэр хэвээрээ. "}${items.length} засвар${risky ? `, үүнээс ${risky} нь анхаарал шаардана` : ""}`;
+    list.innerHTML = items.map(x => `<label><input type="checkbox" data-c="${x.i}" ${x.warn ? "" : "checked"}>${x.html}${x.warn ? `<em>${esc(x.warn)}</em>` : ""}</label>`).join(""); Q("[data-foot]").hidden = !items.length;
   };
-  $$("[data-mode]", box).forEach(b => b.onclick = () => { mode = b.dataset.mode; $$("[data-mode]", box).forEach(x => x.classList.toggle("on", x === b)); $$("[data-only]", box).forEach(x => x.hidden = x.dataset.only !== mode); $("[data-in]", box).value = ""; render(); });
-  $("[data-int]", box).onchange = e => SS("aiIntensity", e.target.value);
-  $("[data-x]", box).onclick = () => box.remove();
-  $("[data-copy]", box).onclick = () => navigator.clipboard.writeText(promptFor()).then(() => toast("Prompt хуулагдлаа"));
-  $("[data-in]", box).oninput = render;
-  $("[data-all]", box).onclick = () => $$("[data-c]", box).forEach(c => c.checked = true);
-  $("[data-rule]", box).onclick = () => {
-    const out = mode === "read" ? readingRules(ed.value)
-      : ed.value.split(/\n\s*\n/).map(p => p.replace(/([.!?…])\s+(?=[—–-]|")/g, "$1 [богино завсарлага] ").replace(/(…)\s/g, "$1 [богино завсарлага] ")).join("\n\n[завсарлах]\n\n");
-    $("[data-in]", box).value = out; render();
-  };
-  $("[data-apply]", box).onclick = () => {
-    if (!diff?.ok) return;
-    const sel = new Set($$("[data-c]:checked", box).map(c => +c.dataset.c));
-    if (!sel.size) return toast("Өөрчлөлт сонгоогүй байна", true);
-    S.setText(rebuild(diff.a, diff.b, sel));
-    toast(`${sel.size} өөрчлөлт хэрэглэлээ (Буцаах: Ctrl+Z)`); $("[data-in]", box).value = ""; render();
-  };
+  const setMode = m => { mode = m; $$("[data-mode]", box).forEach(x => x.setAttribute("aria-pressed", x.dataset.mode === m)); $$("[data-only]", box).forEach(x => x.hidden = x.dataset.only !== m); Q("[data-desc]").textContent = MODES[m][1]; Q("[data-rule]").hidden = m === "story"; Q("[data-in]").value = ""; render(); }; setMode("emo");
+  $$("[data-mode]", box).forEach(b => b.onclick = () => setMode(b.dataset.mode)); Q("[data-int]").onchange = e => SS("aiIntensity", e.target.value); Q("[data-x]").onclick = () => box.remove(); Q("[data-in]").oninput = render;
+  Q("[data-copy]").onclick = () => ed.value.trim() ? navigator.clipboard.writeText(promptFor()).then(() => toast("Заавар хуулагдлаа. ChatGPT-д буулгаарай"), () => toast("Хуулж чадсангүй", true)) : toast("Эхлээд бичвэрээ бичнэ үү", true);
+  Q("[data-all]").onclick = () => $$("[data-c]", box).forEach(c => c.checked = true); Q("[data-none]").onclick = () => $$("[data-c]", box).forEach(c => c.checked = false);
+  Q("[data-rule]").onclick = () => { Q("[data-in]").value = mode === "read" ? readingRules(ed.value) : ed.value.split(/\n\s*\n/).map(p => p.replace(/([.!?…])\s+(?=[—–-]|")/g, "$1 [богино завсарлага] ").replace(/(…)\s/g, "$1 [богино завсарлага] ")).join("\n\n[завсарлах]\n\n"); render(); };
+  Q("[data-apply]").onclick = () => { if (!diff) return; const sel = new Set($$("[data-c]:checked", box).map(c => +c.dataset.c)); if (!sel.size) return toast("Засвар сонгоогүй байна", true); S.setText(diff.story ? applyHunks(diff.d, sel) : rebuild(diff.a, diff.b, sel)); toast(`${sel.size} засвар хийлээ. Буцаах бол Ctrl+Z`); Q("[data-in]").value = ""; render(); };
 }
-window.__mvs = { splitSeps, diffSeps, rebuild, readingRules };
 
 // ---------------------------------------------------------------- history page
 async function historyPage() {
   setRight(null);
-  $("#page").innerHTML = `<h2>Үүсгэлтийн түүх</h2><div class="filters"><input type="search" id="hq" placeholder="Нэр, бичвэрээр хайх…" style="width:260px">
-    <select id="hs"><option value="">Бүх төлөв</option><option value="done">Бэлэн</option><option value="failed">Алдаа</option><option value="paused">Түр зогссон</option><option value="cancelled">Цуцалсан</option></select>
-    <button class="btn sm" id="hdel" disabled>${I("trash", 12)} Сонгосныг устгах</button><button class="btn sm ghost" id="hexp">Жагсаалтыг JSON-оор татах</button></div>
-    <div id="hplayer"></div><table class="t"><thead><tr><th><input type="checkbox" id="hall"></th><th></th><th>Нэр</th><th>Төлөв</th><th>Хугацаа</th><th>Seed</th><th>Огноо</th><th></th></tr></thead><tbody id="hb"></tbody></table>`;
-  let rows = [];
+  $("#page").innerHTML = `<div class="lhead"><h2>Үүсгэлтийн түүх</h2><span class="sp"></span><button class="btn" id="hfold">${I("folder", 16)} Фолдер нээх</button><button class="btn" id="hexp">Жагсаалт татах</button></div>
+    <div class="filters"><input type="search" id="hq" placeholder="Нэр, бичвэрээр хайх" aria-label="Түүхээс хайх"><select id="hs" aria-label="Төлөв"><option value="">Бүх төлөв</option><option value="done">Бэлэн</option><option value="failed">Алдаа гарсан</option><option value="paused">Түр зогссон</option><option value="cancelled">Цуцалсан</option></select>
+      <select id="hp" aria-label="Төсөл"><option value="">Бүх төсөл</option>${(S.projects || []).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select><select id="ho" aria-label="Эрэмбэ"><option value="new">Шинэ нь эхэндээ</option><option value="old">Хуучин нь эхэндээ</option><option value="long">Урт нь эхэндээ</option><option value="name">Нэрээр</option></select></div>
+    <div class="row" id="hsel" style="margin-bottom:12px" hidden><span class="small muted" id="hn" role="status"></span><button class="btn sm" id="hmove">Төсөлд шилжүүлэх</button><button class="btn sm" id="hdel" style="color:var(--err)">Устгах</button></div>
+    <div id="hplayer"></div><div class="scroll-x"><table class="t"><thead><tr><th style="width:32px"><input type="checkbox" id="hall" aria-label="Бүгдийг сонгох"></th><th style="width:44px"></th><th>Нэр</th><th>Хугацаа</th><th>Огноо</th><th></th></tr></thead><tbody id="hb"></tbody></table></div>`;
+  let rows = []; const picked = () => $$("input[data-id]:checked").map(x => x.dataset.id), sel = () => { const n = picked().length; $("#hsel").hidden = !n; $("#hn").textContent = `${n} сонгосон`; };
   const render = async () => {
-    rows = await api(`/api/history?q=${encodeURIComponent($("#hq").value)}&status=${$("#hs").value}`);
-    $("#hb").innerHTML = rows.map(g => `<tr><td><input type="checkbox" data-id="${g.id}"></td><td><button class="icon-btn" data-play="${g.id}" ${g.audio_url ? "" : "disabled"}>${I("play", 14)}</button></td>
-      <td><div contenteditable="true" data-ren="${g.id}" spellcheck="false" title="Засаж нэр өөрчлөх">${esc(g.name)}</div><div class="small dim" style="max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.original_text)}</div></td>
-      <td class="small">${statusMn(g.status)}</td><td class="small">${g.duration_s ? g.duration_s + "с" : "—"}</td><td class="small dim">${g.seed ?? ""}</td>
-      <td class="small dim">${new Date(g.created * 1000).toLocaleString("mn-MN")}</td>
-      <td class="row" style="gap:2px">${g.audio_url ? `<a class="btn sm" href="/api/history/${g.id}/audio?download=1">WAV</a><a class="btn sm" href="/api/history/${g.id}/audio?fmt=mp3&download=1">MP3</a>` : ""}
-      <button class="btn sm ghost" data-reuse="${g.id}" title="Студид дахин ашиглах">Студи</button>${["failed", "paused", "cancelled"].includes(g.status) ? `<button class="btn sm" data-retry="${g.id}">Дахин</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="8" class="empty">Түүх хоосон</td></tr>`;
-    $$("[data-play]", $("#hb")).forEach(b => b.onclick = async () => { const g = await api("/api/jobs/" + b.dataset.play); $("#hplayer").innerHTML = ""; $("#hplayer").append(player(g)); window._activePlayer.play(); });
-    $$("[data-reuse]", $("#hb")).forEach(b => b.onclick = () => { const g = rows.find(x => x.id === b.dataset.reuse); SS("draft", g.original_text); if (g.voice_id) { S.voiceId = g.voice_id; SS("voiceId", g.voice_id); } Object.assign(S.settings, g.settings); SS("settings", S.settings); go("studio"); });
-    $$("[data-retry]", $("#hb")).forEach(b => b.onclick = async () => { await api(`/api/jobs/${b.dataset.retry}/retry`, { method: "POST", body: {} }); S.activeJobs.add(b.dataset.retry); SS("activeJobs", [...S.activeJobs]); toast("Дахин дараалалд орлоо"); render(); });
-    $$("[data-ren]", $("#hb")).forEach(d => d.onblur = () => api("/api/history/" + d.dataset.ren, { method: "PATCH", body: { name: d.textContent.trim().slice(0, 120) } }).catch(e => toast(e.message, true)));
-    $$("input[data-id]", $("#hb")).forEach(c => c.onchange = () => $("#hdel").disabled = !$$("input[data-id]:checked").length);
+    rows = await api(`/api/history?limit=500&q=${encodeURIComponent($("#hq").value)}&status=${$("#hs").value}&project_id=${$("#hp").value}`); if (!$("#hb")) return;
+    rows.sort({ new: (a, b) => b.created - a.created, old: (a, b) => a.created - b.created, long: (a, b) => (b.duration_s || 0) - (a.duration_s || 0), name: (a, b) => (a.name || "").localeCompare(b.name || "", "mn", { numeric: true }) }[$("#ho").value]);
+    $("#hb").innerHTML = rows.map(g => `<tr><td><input type="checkbox" data-id="${g.id}" aria-label="${esc(g.name)} сонгох"></td><td>${g.audio_url ? `<button class="icon-btn" data-play="${g.id}" aria-label="Сонсох">${I("play", 18)}</button>` : ""}</td>
+      <td style="min-width:220px;max-width:520px"><div style="font-weight:550">${esc(g.name)}</div><div class="small dim" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${g.status === "done" ? esc(g.original_text) : `<span style="color:var(--${g.status === "failed" ? "err" : "warn"})">${statusMn(g.status)}</span>${g.error ? " " + esc(g.error) : ""}`}</div></td>
+      <td class="small" style="white-space:nowrap">${g.duration_s ? fmtT(g.duration_s) : ""}</td><td class="small dim" style="white-space:nowrap">${new Date(g.created * 1000).toLocaleString("sv").slice(0, 16)}</td>
+      <td class="row">${["failed", "paused", "cancelled"].includes(g.status) ? `<button class="btn sm" data-retry="${g.id}">Үргэлжлүүлэх</button>` : ""}<button class="btn sm ghost" data-reuse="${g.id}">Студид нээх</button></td></tr>`).join("") || `<tr><td colspan="6"><div class="empty">${$("#hq").value || $("#hs").value ? "Тохирох аудио олдсонгүй." : "Үүсгэсэн аудио энд хадгалагдана."}</div></td></tr>`; sel();
+    $$("[data-play]").forEach(b => b.onclick = async () => { const g = await api("/api/jobs/" + b.dataset.play), box = $("#hplayer"); box.firstChild?._audio?.pause(); const c = h(`<div class="card" style="margin-bottom:20px"></div>`), p = player(g, { onclose: () => box.innerHTML = "", onchange: render }); c.append(p); c._audio = p._audio; box.innerHTML = ""; box.append(c); p._audio.play(); $("#page").scrollTo({ top: 0, behavior: "smooth" }); });
+    $$("[data-reuse]").forEach(b => b.onclick = () => { const g = rows.find(x => x.id === b.dataset.reuse), k = Object.keys(DEFAULTS); if (LS("draft") && LS("draft") !== g.original_text && !confirm("Студи дэх одоогийн бичвэр солигдоно. Үргэлжлүүлэх үү?")) return; SS("draft", g.original_text); if (g.voice_id) SS("voiceId", S.voiceId = g.voice_id); for (const [a, v] of Object.entries(g.settings)) if (k.includes(a)) S.settings[a] = v; SS("settings", S.settings); go("studio"); });
+    $$("[data-retry]").forEach(b => b.onclick = async () => { b.disabled = true; await api(`/api/jobs/${b.dataset.retry}/retry`, { method: "POST", body: {} }); S.activeJobs.add(b.dataset.retry); SS("activeJobs", [...S.activeJobs]); toast("Дараалалд орлоо"); render(); }); $$("input[data-id]").forEach(x => x.onchange = sel);
   };
-  $("#hq").oninput = render; $("#hs").onchange = render;
-  $("#hall").onchange = e => { $$("input[data-id]").forEach(c => c.checked = e.target.checked); $("#hdel").disabled = !e.target.checked; };
-  $("#hdel").onclick = async () => { const ids = $$("input[data-id]:checked").map(c => c.dataset.id); if (!confirm(`${ids.length} бичлэг болон аудио файлыг устгах уу? Буцаах боломжгүй.`)) return; const r = await api("/api/history/delete", { method: "POST", body: { ids } }); toast(`${r.deleted} устгалаа`); render(); };
-  $("#hexp").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" })); a.download = "history.json"; a.click(); };
-  render();
+  let t; $("#hq").oninput = () => { clearTimeout(t); t = setTimeout(render, 200); }; $("#hs").onchange = $("#hp").onchange = $("#ho").onchange = render; $("#hall").onchange = e => { $$("input[data-id]").forEach(x => x.checked = e.target.checked); sel(); };
+  $("#hdel").onclick = async () => { const ids = picked(); if (!confirm(`${ids.length} аудиог устгах уу? Буцаах боломжгүй.`)) return; const r = await api("/api/history/delete", { method: "POST", body: { ids } }); toast(`${r.deleted} аудио устгалаа`); render(); };
+  $("#hmove").onclick = () => { const ps = S.projects || []; if (!ps.length) return toast("Эхлээд төсөл үүсгэнэ үү", true); const m = openPop($("#hmove"), ps.map(p => `<button data-p="${p.id}">${I("folder", 16)} ${esc(p.name)}</button>`).join(""), "menu"); if (m) $$("[data-p]", m).forEach(b => b.onclick = async () => { const ids = picked(); for (const id of ids) await api("/api/history/" + id, { method: "PATCH", body: { project_id: b.dataset.p } }); toast(`${ids.length} аудиог шилжүүллээ`); render(); }); };
+  $("#hexp").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" })); a.download = "history.json"; a.click(); }; $("#hfold").onclick = () => api("/api/open-folder", { method: "POST" }).catch(e => toast(e.message, true)); render();
 }
 
 // ---------------------------------------------------------------- clone page
 function clonePage() {
-  setRight(null);
-  $("#page").innerHTML = `<div style="max-width:720px"><h2>Хоолой хувилах</h2>
-  <p class="muted">3–20 секундийн цэвэр бичлэгээс хоолойн профайл үүсгэнэ. Энэ нь сургалт (LoRA) биш — reference дээр суурилсан zero-shot clone.</p>
-  <div class="card grid">
-    <label class="f">Аудио файл (WAV, MP3, FLAC, M4A) эсвэл микрофон</label>
-    <div class="row"><input type="file" id="cf" accept=".wav,.mp3,.flac,.m4a,.ogg,.webm"><button class="btn sm" id="rec">${I("mic", 12)} Бичих</button><span id="recst" class="small dim"></span></div>
-    <label class="f" for="cn">Хоолойн нэр</label><input type="text" id="cn" maxlength="80" placeholder="Жишээ: Миний өгүүлэгч хоолой">
-    <label class="f" for="cg">Хүйс</label><select id="cg"><option value="">—</option><option>эрэгтэй</option><option>эмэгтэй</option></select>
-    <label class="f" for="ct">Бичлэгт хэлсэн яг бичвэр (заавал)</label><textarea id="ct" rows="3" placeholder="Бичлэгт юу хэлснийг үгчлэн бичнэ үү — clone-ийн чанарт шууд нөлөөлнө"></textarea>
-    <label class="f">Зөвшөөрөл</label>
-    <label class="row small"><input type="radio" name="cons" value="own"> Энэ бол миний өөрийн хоолой</label>
-    <label class="row small"><input type="radio" name="cons" value="owner_permission"> Хоолойн эзэмшигч надад бичгээр зөвшөөрөл өгсөн</label>
-    <div class="help">Бусдын хоолойг (YouTube, кино г.м.) зөвшөөрөлгүй хувилахыг хориглоно.</div>
-    <div class="row" style="margin-top:10px"><button class="btn primary" id="cgo">Хоолой үүсгэх</button></div>
-    <div id="cres"></div></div></div>`;
-  let recBlob = null, mr = null;
-  $("#rec").onclick = async () => {
-    if (mr && mr.state === "recording") { mr.stop(); return; }
-    try {
-      const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, sampleRate: 48000 } });
-      const ch = []; mr = new MediaRecorder(st); mr.ondataavailable = e => ch.push(e.data);
-      mr.onstop = () => { recBlob = new Blob(ch, { type: mr.mimeType }); st.getTracks().forEach(t => t.stop()); $("#rec").innerHTML = `${I("mic", 12)} Дахин бичих`; $("#recst").textContent = "Бичлэг бэлэн"; };
-      mr.start(); $("#rec").textContent = "■ Зогсоох"; $("#recst").textContent = "Бичиж байна…";
-    } catch (e) { toast("Микрофон нээгдсэнгүй: " + e.message, true); }
+  setRight(null); let rec = null, wav = null, url = null;
+  $("#page").innerHTML = `<div style="max-width:760px"><h2>Хоолой хувилах</h2><p class="muted">5–15 секундийн цэвэр бичлэг хангалттай. Бичлэг энэ компьютероос гарахгүй.</p>
+    <h3>1. Бичлэг</h3><div class="card"><div class="row wrap"><button class="btn primary" id="crec">${I("mic", 16)} Бичлэг эхлэх</button><label class="btn">${I("upload", 16)} Файл сонгох<input type="file" id="cf" accept=".wav,.mp3,.flac,.m4a,.ogg,.webm" hidden></label><span class="sp"></span><label class="row small muted">Микрофон <select id="cdev" style="width:auto;max-width:220px"><option value="">Анхдагч</option></select></label></div>
+      <div class="meter" style="max-width:none;margin:16px 0 8px"><i id="cm"></i></div><div class="small muted" id="cst" role="status">Нам гүм өрөөнд, ердийн ярианы хэмнэлээр уншаарай.</div><audio id="cau" controls style="width:100%;margin-top:12px" hidden></audio></div>
+    <h3>2. Бичлэгт хэлсэн үг</h3><textarea id="ct" rows="3" aria-label="Бичлэгт хэлсэн үг">Сайн байна уу. Би өнөөдөр өөрийн хоолойг бичиж байна. Гадаа нар гарч, салхи намдсан сайхан өдөр байна.</textarea><p class="help">Дээрх бичвэрийг уншиж болно. Өөр зүйл хэлсэн бол яг хэлснээрээ засна уу.</p>
+    <h3>3. Мэдээлэл</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><div><label class="f" for="cn" style="margin-top:0">Хоолойн нэр</label><input type="text" id="cn" maxlength="80" placeholder="Миний хоолой"></div><div><label class="f" for="cg" style="margin-top:0">Хүйс</label><select id="cg"><option value="">Заахгүй</option><option value="эрэгтэй">Эрэгтэй</option><option value="эмэгтэй">Эмэгтэй</option></select></div></div>
+    <fieldset style="border:0;padding:0;margin:20px 0 0"><legend class="small muted" style="margin-bottom:8px">Хэний хоолой вэ?</legend><label class="row"><input type="radio" name="cons" value="own"> Миний өөрийн хоолой</label><label class="row" style="margin-top:8px"><input type="radio" name="cons" value="owner_permission"> Эзэн нь надад бичгээр зөвшөөрсөн</label></fieldset>
+    <button class="btn primary" id="cgo" style="margin-top:24px">Хоолой хадгалах</button><div id="cres" style="margin-top:20px"></div></div>`;
+  const use = (blob, msg) => { wav = blob; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); $("#cau").src = url; $("#cau").hidden = false; $("#cst").textContent = msg; };
+  const stopAll = () => { rec?.close(); rec = null; };
+  $("#cdev").onchange = stopAll; $("#cf").onchange = e => { const f = e.target.files[0]; if (f) use(f, f.name); };
+  $("#crec").onclick = async () => {
+    const b = $("#crec"); if (rec?.on) { clearInterval(rec.t); const w = rec.stop(), s = (w.size - 44) / 2 / rec.ctx.sampleRate; b.innerHTML = `${I("mic", 16)} Дахин бичих`; b.classList.remove("live"); return use(w, `${s.toFixed(1)} секунд бичлээ${rec.peak > .985 ? ". Дуу хэт чанга байсан тул холдож дахин бичээрэй" : rec.peak < .05 ? ". Дуу хэт сул байна, ойртож дахин бичээрэй" : s < 4 ? ". Арай урт бичвэл сайн" : ". Сонсоод үзээрэй"}`); }
+    try { if (!rec) { const r = new PcmRecorder(); await r.open($("#cdev").value); rec = r; r.level = m => { const i = $("#cm"); if (!i) return r.close(); i.style.width = Math.min(100, m * 100) + "%"; i.className = m > .98 ? "clip" : m > .7 ? "hot" : ""; if (r.on) r.peak = Math.max(r.peak || 0, m); }; const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput"), v = $("#cdev").value; $("#cdev").innerHTML = `<option value="">Анхдагч</option>` + ds.map(d => `<option value="${esc(d.deviceId)}" ${d.deviceId === v ? "selected" : ""}>${esc(d.label)}</option>`).join(""); }
+      PV.stop(); $("#cau").pause(); rec.peak = 0; rec.start(); const t0 = Date.now(); rec.t = setInterval(() => { if (!$("#cst")) return stopAll(); const s = (Date.now() - t0) / 1000; $("#cst").textContent = `Бичиж байна, ${s.toFixed(0)} сек`; if (s > 20) $("#crec").click(); }, 250); b.innerHTML = "Зогсоох"; b.classList.add("live");
+    } catch (e) { stopAll(); toast(e.name === "NotAllowedError" ? "Микрофон ашиглах зөвшөөрөл өгөөгүй байна" : e.name === "NotFoundError" ? "Микрофон олдсонгүй" : e.message, true); }
   };
   $("#cgo").onclick = async () => {
-    const cons = $("input[name=cons]:checked")?.value;
-    if (!cons) return toast("Зөвшөөрлийг баталгаажуулна уу", true);
-    if (!$("#ct").value.trim()) return toast("Бичлэгийн бичвэрийг оруулна уу", true);
-    const f = $("#cf").files[0] || (recBlob && new File([recBlob], "recording.webm"));
-    if (!f) return toast("Аудио сонгоно уу", true);
-    const fd = new FormData(); fd.append("file", f);
-    const qs = new URLSearchParams({ name_mn: $("#cn").value, ref_text: $("#ct").value, consent: cons, gender: $("#cg").value });
-    $("#cgo").disabled = true;
+    const cons = $("input[name=cons]:checked")?.value; if (!wav) return toast("Эхлээд бичлэг хийх эсвэл файл сонгоно уу", true); if (!$("#ct").value.trim()) return toast("Бичлэгт хэлсэн үгээ бичнэ үү", true); if (!cons) return toast("Хэний хоолой болохыг сонгоно уу", true);
+    const fd = new FormData(); fd.append("file", wav instanceof File ? wav : new File([wav], "recording.wav")); const b = $("#cgo"); b.disabled = true; b.textContent = "Шалгаж байна…";
     try {
-      const r = await api("/api/voices/clone?" + qs, { method: "POST", body: fd });
-      const i = r.inspection;
-      $("#cres").innerHTML = `<div class="card" style="margin-top:10px"><b>Хоолой хадгалагдлаа: ${esc(r.voice.name_mn)}</b>
-        <div class="small muted">Үргэлжлэх: ${i.duration_s}с · SNR ≈ ${i.snr_estimate_db} dB · peak ${i.peak} · clipping ${(i.clipped_ratio * 100).toFixed(2)}%</div>
-        ${i.warnings.length ? `<div class="warnbox" style="margin-top:6px">${i.warnings.map(esc).join("<br>")}</div>` : ""}
-        ${(i.similar_voices || []).length ? `<div class="warnbox" style="margin-top:6px">Төстэй хоолой: ${i.similar_voices.map(s => esc(s.name_mn) + " (" + s.similarity + ")").join(", ")}</div>` : ""}
-        <div class="row" style="margin-top:8px"><button class="btn sm" id="ccons">Тогтвортой байдлын тест (3 өгүүлбэр)</button><span class="small dim" id="cconsr"></span></div>
-        <p class="small">Тест нь 3 шинэ өгүүлбэр үүсгээд WavLM-ээр reference-тэй харьцуулна. Дараа нь сонсож шалгана уу.</p></div>`;
-      $("#ccons").onclick = async () => { await api(`/api/voices/${r.voice.id}/consistency`, { method: "POST" }); const poll = async () => { const c = await api(`/api/voices/${r.voice.id}/consistency`); $("#cconsr").textContent = c.items.map(x => x.similarity ?? statusMn(x.status)).join(" · ") + (c.mean != null ? ` → дундаж ${c.mean} (босго ${c.threshold})` : ""); if (c.consistent === undefined) setTimeout(poll, 3000); }; poll(); };
-      S.voiceId = r.voice.id; SS("voiceId", S.voiceId);
-    } catch (e) { toast(e.message, true); } finally { $("#cgo").disabled = false; }
+      const { voice: v, inspection: i } = await api("/api/voices/clone?" + new URLSearchParams({ name_mn: $("#cn").value, ref_text: $("#ct").value, consent: cons, gender: $("#cg").value }), { method: "POST", body: fd }); stopAll(); S.voiceId = v.id; SS("voiceId", v.id);
+      $("#cres").innerHTML = `<div class="card"><b>${esc(v.name_mn)} хадгалагдлаа</b><p class="small muted">${i.duration_s} секунд, чимээний зай ${i.snr_estimate_db} dB</p>${i.warnings.length ? `<div class="warnbox" style="margin-top:12px">${i.warnings.map(esc).join("<br>")}</div>` : ""}<div class="row wrap" style="margin-top:16px"><button class="btn primary" id="cuse">Студид ашиглах</button><button class="btn" id="ccons">Гурван өгүүлбэрээр турших</button><span class="small muted" id="cconsr" role="status"></span></div><div class="samples" id="csam" style="margin-top:12px"></div></div>`;
+      $("#cuse").onclick = () => go("studio"); $("#ccons").onclick = async e => { e.currentTarget.disabled = true; await api(`/api/voices/${v.id}/consistency`, { method: "POST" }); const poll = async () => { const r = await api(`/api/voices/${v.id}/consistency`); if (!$("#cconsr")) return; const fail = r.items.find(x => x.status === "failed"); $("#cconsr").textContent = fail ? fail.error : r.consistent === undefined ? "Уншуулж байна…" : r.consistent ? "Таны хоолойтой төстэй гарсан. Сонсоод баталгаажуулаарай" : "Хоолой тогтворгүй гарлаа. Илүү цэвэр бичлэгээр дахин оролдоно уу"; if (r.consistent === undefined && !fail) return setTimeout(poll, 1500); $("#csam").innerHTML = r.items.filter(x => x.audio_url).map((x, k) => `<div>${playBtn()}<span>${k + 1}-р өгүүлбэр</span></div>`).join(""); $$("#csam [data-pv]").forEach((b, k) => b.onclick = () => PV.toggle(r.items[k].audio_url, b)); }; poll(); };
+    } catch (e) { toast(e.message, true); } finally { b.disabled = false; b.textContent = "Хоолой хадгалах"; }
   };
 }
 
 // ---------------------------------------------------------------- design page
 function designPage() {
-  setRight(null);
-  $("#page").innerHTML = `<div style="max-width:760px"><h2>Хоолой бүтээх</h2>
-  <p class="muted">OmniVoice нь зөвхөн дараах шинж чанараар хоолой бүтээдэг: хүйс, нас, дууны өндөр, шивнээ. "Гүн, тайван" гэх мэт чөлөөт тайлбарыг дэмждэггүй — хуурамчаар дэмжиж буй мэт харуулахгүй.</p>
-  <div class="card"><div class="grid" style="grid-template-columns:1fr 1fr 1fr">
-  <div><label class="f">Хүйс</label><select id="dg"><option value="male">Эрэгтэй</option><option value="female">Эмэгтэй</option></select></div>
-  <div><label class="f">Нас</label><select id="da"><option value="child">Хүүхэд</option><option value="teenager">Өсвөр</option><option value="young adult" selected>Залуу</option><option value="middle-aged">Дунд нас</option><option value="elderly">Ахмад</option></select></div>
-  <div><label class="f">Дууны өндөр</label><select id="dp"><option value="very low pitch">Маш нам</option><option value="low pitch">Нам</option><option value="moderate pitch" selected>Дунд</option><option value="high pitch">Өндөр</option><option value="very high pitch">Маш өндөр</option></select></div></div>
-  <label class="row small" style="margin-top:10px"><input type="checkbox" id="dw"> Шивнээ</label>
-  <label class="f">Туршилтын бичвэр</label><textarea id="dt" rows="2">Сайн байна уу. Би танд өнөөдрийн хамгийн сонирхолтой түүхийг ярьж өгье. Анхааралтай сонсоорой.</textarea>
-  <div class="row" style="margin-top:10px"><label class="small muted">Хувилбар</label><select id="dn" style="width:auto"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
-  <button class="btn primary" id="dgo">Үүсгэх</button><span class="small dim">Seed бүр өөр тембр гаргана. Таалагдсаныг хоолойн санд хадгална.</span></div></div>
-  <div id="djobs" style="margin-top:12px"></div></div>`;
-  $("#dgo").onclick = async () => {
-    const instruct = [$("#dg").value, $("#da").value, $("#dp").value, $("#dw").checked ? "whisper" : ""].filter(Boolean).join(", ");
-    try {
-      const r = await api("/api/voices/design", { method: "POST", body: { instruct, text: $("#dt").value, variants: +$("#dn").value } });
-      pollDesign(r.ids);
-    } catch (e) { toast(e.message, true); }
-  };
-  async function pollDesign(ids) {
-    const js = await Promise.all(ids.map(id => api("/api/jobs/" + id)));
-    $("#djobs").innerHTML = js.map(j => `<div class="card" style="margin-bottom:8px"><div class="row"><b style="flex:1">seed ${j.seed}</b><span class="small muted">${statusMn(j.status)}</span>
-      ${j.audio_url ? `<button class="btn sm" data-p="${j.audio_url}">${I("play", 12)} Сонсох</button><button class="btn sm primary" data-save="${j.id}">Санд хадгалах</button>` : ""}</div>${j.error ? `<div class="errbox small">${esc(j.error)}</div>` : ""}</div>`).join("");
-    $$("[data-p]").forEach(b => b.onclick = () => playUrl(b.dataset.p));
-    $$("[data-save]").forEach(b => b.onclick = async () => { const n = prompt("Хоолойн нэр:", "Шинэ хоолой"); if (!n) return; await api("/api/voices/from-generation", { method: "POST", body: { generation_id: b.dataset.save, name_mn: n } }); toast("Хоолойн санд нэмэгдлээ"); });
-    if (js.some(j => ["queued", "running"].includes(j.status))) setTimeout(() => pollDesign(ids), 1500);
+  setRight(null); const sel = (id, l, o, d) => `<div><label class="f" for="${id}" style="margin-top:0">${l}</label><select id="${id}">${o.map(([v, t]) => `<option value="${v}" ${v === d ? "selected" : ""}>${t}</option>`).join("")}</select></div>`;
+  $("#page").innerHTML = `<div style="max-width:760px"><h2>Хоолой бүтээх</h2><p class="muted">Бодит хүнийх биш, шинэ синтетик хоолой гаргана. Загвар зөвхөн доорх шинжүүдийг ойлгодог.</p>
+    <div class="card" style="margin-top:20px"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">${sel("dg", "Хүйс", [["male", "Эрэгтэй"], ["female", "Эмэгтэй"]], "female")}${sel("da", "Нас", [["child", "Хүүхэд"], ["teenager", "Өсвөр"], ["young adult", "Залуу"], ["middle-aged", "Дунд"], ["elderly", "Ахмад"]], "young adult")}${sel("dp", "Дууны өндөр", [["very low pitch", "Маш нам"], ["low pitch", "Нам"], ["moderate pitch", "Дунд"], ["high pitch", "Өндөр"], ["very high pitch", "Маш өндөр"]], "moderate pitch")}</div>
+      <label class="row" style="margin-top:16px"><input type="checkbox" id="dw"> Шивнэж ярих</label><label class="f" for="dt">Туршилтын өгүүлбэр</label><textarea id="dt" rows="2" maxlength="500">Сайн байна уу. Би танд өнөөдрийн хамгийн сонирхолтой түүхийг ярьж өгье.</textarea>
+      <div class="row wrap" style="margin-top:16px"><span class="small muted" id="dnl">Хувилбар</span><div class="seg" role="group" aria-labelledby="dnl">${[1, 2, 3, 4].map(n => `<button data-n="${n}" aria-pressed="${n === 2}">${n}</button>`).join("")}</div><span class="sp"></span><button class="btn primary" id="dgo">Хоолой бүтээх</button></div></div>
+    <p class="help">Дуу өндөр хослолууд Монголоор уншихдаа заримдаа эвдэрдэг. Эвдэрсэн гаралтыг программ илрүүлж, өөрөөр дахин оролдоно.</p><div id="djobs" style="margin-top:20px"></div></div>`;
+  let n = 2; $$("[data-n]", $("#page")).forEach(b => b.onclick = () => { n = +b.dataset.n; $$("[data-n]", $("#page")).forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  $("#dgo").onclick = async () => { try { const r = await api("/api/voices/design", { method: "POST", body: { instruct: [$("#dg").value, $("#da").value, $("#dp").value, $("#dw").checked ? "whisper" : ""].filter(Boolean).join(", "), text: $("#dt").value, variants: n } }); poll(r.ids); } catch (e) { toast(e.message, true); } };
+  async function poll(ids) {
+    const js = await Promise.all(ids.map(id => api("/api/jobs/" + id))); if (!$("#djobs")) return; const busy = js.some(j => ["queued", "running"].includes(j.status)); PV.stop();
+    $("#djobs").innerHTML = `<div class="grid">${js.map((j, i) => `<div class="card row"><b style="flex:1">${i + 1}-р хувилбар</b>${j.audio_url ? `<button class="btn sm" data-p="${j.audio_url}">${I("play", 16)} Сонсох</button><button class="btn sm primary" data-save="${j.id}">Санд хадгалах</button>` : `<span class="small muted">${j.error ? esc(j.error) : statusMn(j.status)}</span>`}</div>`).join("")}</div>`;
+    $$("[data-p]").forEach(b => b.onclick = () => PV.toggle(b.dataset.p, b)); $$("[data-save]").forEach(b => b.onclick = async () => { const nm = prompt("Хоолойн нэр"); if (!nm?.trim()) return; await api("/api/voices/from-generation", { method: "POST", body: { generation_id: b.dataset.save, name_mn: nm.trim() } }); b.disabled = true; b.textContent = "Хадгалсан"; toast(`${nm} санд нэмэгдлээ. «Шалгаагүй» хэсэгт байна`); }); if (busy) setTimeout(() => poll(ids), 1500);
   }
 }
 
 // ---------------------------------------------------------------- projects, dict, models, device, settings, help, dev
 async function projectsPage() {
-  setRight(null);
-  const ps = await api("/api/projects?include_archived=true");
-  $("#page").innerHTML = `<h2>Миний төслүүд</h2><div class="row" style="margin-bottom:12px"><input type="text" id="pn" placeholder="Шинэ төслийн нэр" style="width:260px" maxlength="120"><button class="btn primary" id="pc">Үүсгэх</button></div>
-  <table class="t"><thead><tr><th>Нэр</th><th>Үүсгэлт</th><th>Төлөв</th><th></th></tr></thead><tbody>${ps.map(p => `<tr><td><div contenteditable="true" data-ren="${p.id}">${esc(p.name)}</div><div class="small dim">${esc(p.description)}</div></td><td>${p.generations}</td><td class="small">${p.archived ? "Архивласан" : "Идэвхтэй"}</td>
-  <td class="row"><button class="btn sm" data-arc="${p.id}" data-v="${p.archived ? 0 : 1}">${p.archived ? "Сэргээх" : "Архивлах"}</button><button class="btn sm ghost" data-del="${p.id}" data-n="${p.generations}">${I("trash", 12)}</button></td></tr>`).join("") || `<tr><td colspan="4" class="empty">Төсөл алга</td></tr>`}</tbody></table>`;
-  $("#pc").onclick = async () => { const n = $("#pn").value.trim(); if (!n) return; await api("/api/projects", { method: "POST", body: { name: n } }); await loadProjects(); projectsPage(); };
-  $$("[data-ren]").forEach(d => d.onblur = () => api("/api/projects/" + d.dataset.ren, { method: "PATCH", body: { name: d.textContent.trim() } }).then(loadProjects));
-  $$("[data-arc]").forEach(b => b.onclick = async () => { await api("/api/projects/" + b.dataset.arc, { method: "PATCH", body: { archived: b.dataset.v === "1" } }); projectsPage(); });
-  $$("[data-del]").forEach(b => b.onclick = async () => {
-    if (!confirm("Төслийг устгах уу?")) return;
-    const delAudio = +b.dataset.n > 0 && confirm(`Энэ төслийн ${b.dataset.n} аудио файлыг мөн устгах уу?\n\nOK = аудиог устгана (буцаах боломжгүй)\nCancel = аудиог түүхэнд үлдээнэ`);
-    await api(`/api/projects/${b.dataset.del}?delete_audio=${delAudio}`, { method: "DELETE" }); await loadProjects(); projectsPage();
-  });
+  setRight(null); await loadVoices(); const ps = await api("/api/projects?include_archived=true"), go2 = f => async e => { try { await f(e); } catch (x) { toast(x.message, true); } }, again = async m => { await loadProjects(); if (m) toast(m); projectsPage(); };
+  $("#page").innerHTML = `<div class="lhead"><h2>Миний төслүүд</h2><span class="sp"></span><label class="btn">${I("upload", 16)} Багц оруулах<input type="file" id="pimp" accept=".zip" hidden></label></div>
+    <form class="row" id="pf" style="max-width:520px;margin-bottom:24px"><input type="text" id="pn" placeholder="Шинэ төслийн нэр" aria-label="Шинэ төслийн нэр" maxlength="120"><button class="btn primary">Төсөл үүсгэх</button></form>
+    ${ps.length ? `<div class="vgrid">${ps.map(p => { const s = JSON.parse(p.settings || "{}"), v = voice(s.voice_id); return `<div class="card" data-id="${p.id}" style="${p.archived ? "opacity:.6" : ""}"><div class="row"><b style="flex:1;font-size:16px;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</b><button class="icon-btn" data-m aria-label="${esc(p.name)} төслийн үйлдэл">${I("more", 18)}</button></div><p class="small muted" style="margin:4px 0 16px">${p.generations} аудио${p.archived ? ", архивласан" : ""}${v ? `. Хоолой: ${esc(v.name_mn)}` : ""}</p><button class="btn sm ${p.id === S.project ? "on" : ""}" data-open>${p.id === S.project ? "Идэвхтэй" : "Идэвхжүүлэх"}</button></div>`; }).join("")}</div>` : `<div class="empty">Төсөл нь аудио, дуудлагын толь, хоолойн тохиргоог нэг дор хадгална. Эхний төслөө үүсгээрэй.</div>`}`;
+  $("#pf").onsubmit = go2(async e => { e.preventDefault(); const n = $("#pn").value.trim(); if (!n) return $("#pn").focus(); const p = await api("/api/projects", { method: "POST", body: { name: n } }); S.project = p.id; SS("project", p.id); await again("Төсөл үүсгэлээ"); });
+  $("#pimp").onchange = go2(async e => { const r = await fetch("/api/projects/import", { method: "POST", body: e.target.files[0] }), j = await r.json(); if (!r.ok) throw new Error(j.detail); await again(`${j.name}: ${j.generations} аудио орууллаа${j.missing_audio ? `, ${j.missing_audio} нь файлгүй` : ""}`); });
+  $$("[data-id]", $("#page")).forEach(c => { const p = ps.find(x => x.id === c.dataset.id);
+    $("[data-open]", c).onclick = () => { S.project = p.id; SS("project", p.id); $("#projectSel").value = p.id; const s = JSON.parse(p.settings || "{}"); if (s.voice_id && voice(s.voice_id)) SS("voiceId", S.voiceId = s.voice_id); delete s.voice_id; Object.assign(S.settings, s); SS("settings", S.settings); toast(`${p.name} идэвхтэй боллоо`); projectsPage(); };
+    $("[data-m]", c).onclick = e => { const m = openPop(e.currentTarget, `<button data-a="def">${I("gear", 16)} Одоогийн хоолой, тохиргоог хадгалах</button><button data-a="ren">${I("edit", 16)} Нэр солих</button><a data-r="dict" href="#dict">${I("book", 16)} Дуудлагын толь</a><button data-a="dup">${I("copy", 16)} Хуулбар үүсгэх</button><a href="/api/projects/${p.id}/bundle">${I("dl", 16)} Багцалж татах</a><button data-a="chk">${I("check", 16)} Аудио файлуудыг шалгах</button><button data-a="arc">${I("box", 16)} ${p.archived ? "Архиваас гаргах" : "Архивлах"}</button><button data-a="del" class="danger">${I("trash", 16)} Устгах</button>`, "menu"); if (!m) return;
+      const A = { def: async () => { const k = ["speed", "num_step", "guidance_scale", "pace_cps", "sentence_pause_ms", "paragraph_pause_ms", "volume_db", "format", "preset"]; await api(`/api/projects/${p.id}/defaults`, { method: "PUT", body: { settings: { voice_id: S.voiceId, ...Object.fromEntries(k.map(x => [x, S.settings[x]])) } } }); await again("Төслийн тохиргоог хадгаллаа"); }, ren: async () => { const n = prompt("Төслийн нэр", p.name); if (n?.trim()) { await api("/api/projects/" + p.id, { method: "PATCH", body: { name: n.trim() } }); await again(); } }, dup: async () => { await api(`/api/projects/${p.id}/duplicate`, { method: "POST" }); await again("Хуулбар үүслээ"); }, chk: async () => { const r = await api(`/api/projects/${p.id}/check`); toast(r.missing.length ? `${r.missing.length} аудионы файл алга: ${r.missing.slice(0, 3).map(x => x.name).join(", ")}` : `${r.audio} аудио бүгд байна`, !!r.missing.length); }, arc: async () => { await api("/api/projects/" + p.id, { method: "PATCH", body: { archived: !p.archived } }); await again(); },
+        del: async () => { if (!confirm(`${p.name} төслийг устгах уу?`)) return; const a = p.generations > 0 && confirm(`${p.generations} аудиог нь мөн устгах уу?\n\nOK: аудиог устгана, буцаах боломжгүй\nCancel: аудио түүхэнд үлдэнэ`); await api(`/api/projects/${p.id}?delete_audio=${a}`, { method: "DELETE" }); await again("Төслийг устгалаа"); } }; $$("[data-a]", m).forEach(b => b.onclick = go2(A[b.dataset.a])); $("[data-r]", m).addEventListener("click", () => { S.project = p.id; SS("project", p.id); $("#projectSel").value = p.id; }); }; });
 }
 async function dictPage() {
   setRight(null);
   const pid = S.project;
   const rows = await api("/api/dictionary" + (pid ? "?project_id=" + pid : ""));
-  $("#page").innerHTML = `<div style="max-width:860px"><h2>Дуудлагын толь <span class="small dim">${pid ? "Төслийн толь" : "Ерөнхий толь"} · дээд мөрөөс төсөл сонгож солино</span></h2>
-  <p class="muted small">Эх бичвэрийг өөрчлөхгүй — зөвхөн уншуулах (synthesis) бичвэрт хэрэглэнэ. Төслийн толь ерөнхий тольноос давуу.</p>
-  <div class="row" style="margin-bottom:10px"><input type="text" id="dw" placeholder="Үг (ж: Sung Jin-Woo)" maxlength="100"><input type="text" id="ds" placeholder="Дуудлага (ж: Сон Жин Ү)" maxlength="200"><button class="btn primary" id="dadd">Нэмэх</button></div>
-  <div class="row" style="margin-bottom:10px"><label class="btn sm">${I("upload", 12)} CSV/JSON импорт<input type="file" id="dimp" accept=".csv,.json" hidden></label>
-  <a class="btn sm" href="/api/dictionary/export?fmt=csv${pid ? "&project_id=" + pid : ""}">CSV экспорт</a><a class="btn sm" href="/api/dictionary/export?fmt=json${pid ? "&project_id=" + pid : ""}">JSON экспорт</a></div>
-  <table class="t"><thead><tr><th>Үг</th><th>Дуудлага</th><th>Тэмдэглэл</th><th></th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.word)}</td><td>${esc(r.say)}</td><td class="small dim">${esc(r.note)}</td><td><button class="icon-btn" data-del="${esc(r.word)}">${I("trash", 14)}</button></td></tr>`).join("") || `<tr><td colspan="4" class="empty">Толь хоосон</td></tr>`}</tbody></table></div>`;
+  $("#page").innerHTML = `<div style="max-width:860px"><h2>Дуудлагын толь</h2><p class="muted">${pid ? "Энэ бол идэвхтэй төслийн толь. Ерөнхий тольноос түрүүлж үйлчилнэ." : "Энэ бол бүх төсөлд үйлчлэх ерөнхий толь. Төслийн толийг дээд мөрөөс төслөө сонгож нээнэ."} Таны бичвэр өөрчлөгдөхгүй.</p>
+  <div class="row" style="margin-bottom:10px"><input type="text" id="dw" placeholder="Sung Jin-Woo" aria-label="Бичигдэх хэлбэр" maxlength="100"><input type="text" id="ds" placeholder="Сон Жин Ү" aria-label="Уншигдах хэлбэр" maxlength="200"><button class="btn primary" id="dadd">Нэмэх</button></div>
+  <div class="row" style="margin-bottom:10px"><label class="btn sm">${I("upload", 12)} CSV, JSON оруулах<input type="file" id="dimp" accept=".csv,.json" hidden></label>
+  <a class="btn sm" href="/api/dictionary/export?fmt=csv${pid ? "&project_id=" + pid : ""}">CSV татах</a><a class="btn sm" href="/api/dictionary/export?fmt=json${pid ? "&project_id=" + pid : ""}">JSON татах</a></div>
+  <table class="t"><thead><tr><th>Үг</th><th>Дуудлага</th><th>Тэмдэглэл</th><th></th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.word)}</td><td>${esc(r.say)}</td><td class="small dim">${esc(r.note)}</td><td><button class="icon-btn" data-del="${esc(r.word)}">${I("trash", 14)}</button></td></tr>`).join("") || `<tr><td colspan="4" class="empty">Толь хоосон байна. Буруу уншсан үгээ дээр нэмээрэй.</td></tr>`}</tbody></table></div>`;
   const q = pid ? "?project_id=" + pid : "";
   $("#dadd").onclick = async () => { try { await api("/api/dictionary" + q, { method: "POST", body: { word: $("#dw").value, say: $("#ds").value } }); dictPage(); } catch (e) { toast(e.message, true); } };
   $$("[data-del]").forEach(b => b.onclick = async () => { await api("/api/dictionary/" + encodeURIComponent(b.dataset.del) + q, { method: "DELETE" }); dictPage(); });
-  $("#dimp").onchange = async e => { const fd = new FormData(); fd.append("file", e.target.files[0]); try { const r = await api("/api/dictionary/import" + q, { method: "POST", body: fd }); toast(`${r.imported} мөр импортлов`); dictPage(); } catch (er) { toast(er.message, true); } };
+  $("#dimp").onchange = async e => { const fd = new FormData(); fd.append("file", e.target.files[0]); try { const r = await api("/api/dictionary/import" + q, { method: "POST", body: fd }); toast(`${r.imported} үг орууллаа`); dictPage(); } catch (er) { toast(er.message, true); } };
 }
 async function modelsPage() {
-  setRight(null);
-  const ms = await api("/api/models");
-  $("#page").innerHTML = `<h2>Загварын удирдлага</h2><p class="muted small">Model татах бүрд хэмжээг харуулж зөвшөөрөл авна. Татсан model-уудыг давхар татахгүй (VoiceStudio-ийн cache-ийг дахин ашиглана).</p>
-  <table class="t"><thead><tr><th>Model</th><th>Үүрэг</th><th>Хэмжээ</th><th>Лиценз</th><th>Арилжаа</th><th>Төлөв</th></tr></thead><tbody>${ms.map(m => `<tr><td><a href="${esc(m.source)}" target="_blank" rel="noopener noreferrer">${esc(m.id)}</a></td><td class="small">${esc(m.role)}</td><td class="small">${m.size_gb} GB</td><td class="small">${esc(m.license)}</td>
-  <td>${m.commercial_use ? '<span style="color:var(--ok)">✓</span>' : '<span style="color:var(--err)">✗</span>'}</td><td class="small">${m.installed ? '<span style="color:var(--ok)">Суусан</span> · ' : ""}${esc(m.status)}</td></tr>`).join("")}</tbody></table>
-  <div class="row" style="margin-top:12px"><button class="btn" id="ml">Engine ачаалах</button><button class="btn" id="mu">Engine буулгах (VRAM чөлөөлөх)</button></div>`;
-  $("#ml").onclick = async () => { toast("Ачаалж байна…"); try { await api("/api/engine/load", { method: "POST" }); toast("Ачааллаа"); pollStatus(); } catch (e) { toast(e.message, true); } };
-  $("#mu").onclick = async () => { try { await api("/api/engine/unload", { method: "POST" }); toast("Буулгалаа"); pollStatus(); } catch (e) { toast(e.message, true); } };
+  setRight(null); const ms = await api("/api/models"), ROLE = { "TTS": "Яриа үүсгэх", "ASR / QA": "Яриа таних", "TTS (quantized)": "Яриа үүсгэх, хөнгөн хувилбар", "ASR cross-check (CER)": "Монгол дуудлага шалгах, хадмал тааруулах" };
+  const role = m => ROLE[m.role] || (/speaker/i.test(m.role) ? "Хоолой ялгах" : /LoRA/.test(m.role) ? "Нэмэлт хоолой" : m.role), has = m => m.installed || /^installed/.test(m.status), card = m => `<div class="card"><div class="row"><b style="flex:1;overflow-wrap:anywhere">${esc(m.id.split("/")[1])}</b><span class="small" style="color:var(--${has(m) ? "ok" : "t2"})">${has(m) ? "Суусан" : "Суугаагүй"}</span></div>
+    <p class="small muted" style="margin:4px 0 12px">${esc(role(m))}</p><dl class="kv"><dt>Хэмжээ</dt><dd>${m.size_gb} GB</dd><dt>Лиценз</dt><dd>${esc(m.license)}</dd><dt>Арилжаанд</dt><dd>${m.commercial_use ? "Болно" : "Болохгүй"}</dd></dl>
+    <div class="row wrap" style="margin-top:14px">${m.installed && m.path_key ? `<button class="btn sm" data-vf="${m.path_key}">Файлыг шалгах</button>` : ""}<a class="btn sm ghost" href="${esc(m.source)}" target="_blank" rel="noopener noreferrer">Эх сурвалж</a></div><div class="small muted" role="status" style="margin-top:8px"></div></div>`;
+  $("#page").innerHTML = `<h2>Загварын удирдлага</h2><p class="muted">Энэ хуудас юу ч татахгүй. Суусан загваруудыг шалгаж, туршина.</p>
+    <div class="card" style="margin:20px 0"><div class="row wrap"><div style="flex:1;min-width:220px"><b>Яриа үүсгэх загварыг турших</b><p class="small muted" style="margin:4px 0 0">Нэг өгүүлбэр уншуулж, энэ компьютерын бодит хурдыг хэмжинэ.</p></div><label class="row small muted">Алхам <select id="mst" style="width:auto"><option>32</option><option>16</option><option>8</option></select></label><button class="btn primary" id="mt">Турших</button><button class="btn" id="mu">Санах ойг чөлөөлөх</button></div><div id="mr" role="status" style="margin-top:12px"></div></div>
+    <h3>Суусан</h3><div class="vgrid">${ms.filter(has).map(card).join("")}</div><h3>Суугаагүй</h3><div class="vgrid">${ms.filter(m => !has(m)).map(card).join("")}</div>`;
+  const wait = async (name, on) => { for (;;) { const t = await api("/api/models/task?name=" + encodeURIComponent(name)); if (t.status !== "running") return t; on(t); await new Promise(r => setTimeout(r, 700)); if (!$("#mr")) return null; } };
+  $("#mt").onclick = async e => { const b = e.currentTarget; b.disabled = true; try { await api("/api/models/selftest?num_step=" + $("#mst").value, { method: "POST" }); const t = await wait("selftest", t => $("#mr").textContent = t.progress ? "Уншуулж байна…" : "Загварыг ачаалж байна…"); if (!t) return; if (t.error) throw new Error(t.error); const r = t.result; $("#mr").innerHTML = `<b style="color:var(--${r.ok ? "ok" : "err"})">${r.ok ? "Хэвийн ажиллаж байна" : "Гаралт эвдэрсэн: " + esc(r.reason)}</b><p class="small muted" style="margin:4px 0 0">${r.audio_s} секундийн яриаг ${r.render_s} секундэд үүсгэлээ (1 секунд ярианд ${r.rtf} секунд). ${r.device === "cuda" ? "GPU" : "CPU"}, ${r.dtype}${r.peak_vram_gb ? `, оргил ${r.peak_vram_gb} GB` : ""}${r.load_s ? `, ачаалахад ${r.load_s} секунд` : ""}.</p>`; pollStatus(); } catch (x) { toast(x.message, true); $("#mr").textContent = ""; } finally { b.disabled = false; } };
+  $("#mu").onclick = async () => { try { await api("/api/engine/unload", { method: "POST" }); toast("Санах ойг чөлөөллөө"); pollStatus(); } catch (e) { toast(e.message, true); } };
+  $$("[data-vf]").forEach(b => b.onclick = async () => { const out = b.closest(".card").lastElementChild; b.disabled = true; try { await api("/api/models/verify?key=" + b.dataset.vf, { method: "POST" }); const t = await wait("verify:" + b.dataset.vf, t => out.textContent = `Шалгаж байна, ${Math.round(t.progress * 100)}%`); if (!t) return; if (t.error) throw new Error(t.error); out.textContent = t.result.ok ? `${t.result.files.length} файл бүрэн бүтэн, SHA-256 таарлаа` : t.result.ok === null ? "Харьцуулах утга олдсонгүй" : "Гэмтсэн файл: " + t.result.files.filter(f => !f.ok).map(f => f.file).join(", "); } catch (x) { toast(x.message, true); } finally { b.disabled = false; } });
 }
 async function devicePage() {
-  setRight(null);
-  const hw = await api("/api/hardware");
-  $("#page").innerHTML = `<h2>Төхөөрөмжийн мэдээлэл</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">
-  ${[["GPU", hw.gpu ? hw.gpu.name : "—"], ["VRAM", hw.gpu ? `${(hw.gpu.vram_used_mb / 1024).toFixed(1)} / ${(hw.gpu.vram_total_mb / 1024).toFixed(1)} GB` : "—"], ["GPU ачаалал", hw.gpu ? hw.gpu.util + "%" : "—"],
-    ["Температур", hw.gpu ? hw.gpu.temp_c + "°C" : "—"], ["CPU", (hw.cpu_percent ?? "—") + "%"], ["RAM", `${hw.ram_used_gb ?? "—"} / ${hw.ram_total_gb ?? "—"} GB`], ["Диск сул", (hw.disk_free_gb ?? "—") + " GB"],
-    ["Engine", hw.engine.loaded ? `${hw.engine.device} / ${hw.engine.dtype}` : "ачаалаагүй"]].map(([k, v]) => `<div class="card"><div class="small dim">${k}</div><div style="font-size:16px;margin-top:4px">${esc(v)}</div></div>`).join("")}</div>
-  <h3>Хэмжсэн гүйцэтгэл (OmniVoice, GTX 1660)</h3><table class="t" style="max-width:600px"><tr><th>Inference алхам</th><th>FP32 RTF</th><th>FP16 RTF</th></tr>
-  <tr><td>32</td><td>1.48</td><td>5.60</td></tr><tr><td>16</td><td>0.70</td><td>2.72</td></tr><tr><td>8</td><td>0.33</td><td>1.27</td></tr></table><p class="small dim">Эх сурвалж: samples/bench/results.json · peak VRAM FP32 3.31 GB, FP16 2.16 GB. GTX 16xx-д tensor core байхгүй тул FP32 хурдан.</p>`;
+  setRight(null); const [hw, c, s32, s16] = await Promise.all([api("/api/hardware"), api("/api/compute"), api("/api/speed?num_step=32"), api("/api/speed?num_step=16")]), g = hw.gpu, gb = x => (x / 1024).toFixed(1);
+  const bar = (l, v, m, t) => `<div style="margin-bottom:18px"><div class="row"><span style="flex:1">${l}</span><span class="small muted">${t}</span></div><div class="prog" style="margin-top:8px"><i style="width:${Math.min(100, v / m * 100)}%"></i></div></div>`;
+  $("#page").innerHTML = `<div style="max-width:760px"><h2>Төхөөрөмж</h2><p class="muted">${g ? esc(g.name) : "NVIDIA GPU олдсонгүй. Яриаг CPU дээр үүсгэнэ."}</p>
+    <div class="card" style="margin-top:20px">${g ? bar("GPU санах ой", g.vram_used_mb, g.vram_total_mb, `${gb(g.vram_used_mb)} / ${gb(g.vram_total_mb)} GB`) + bar("GPU ачаалал", g.util, 100, `${g.util}%, ${g.temp_c}°C`) : ""}${hw.ram_total_gb ? bar("Санах ой", hw.ram_used_gb, hw.ram_total_gb, `${hw.ram_used_gb} / ${hw.ram_total_gb} GB`) + bar("Процессор", hw.cpu_percent, 100, hw.cpu_percent + "%") : ""}<div class="row"><span style="flex:1">Дискний сул зай</span><span class="small muted">${hw.disk_free_gb ?? "?"} GB</span></div></div>
+    <h3>Юун дээр үүсгэх вэ?</h3><div class="card"><div class="seg" role="group" aria-label="Төхөөрөмж">${[["", "Автомат"], ["cuda", "GPU"], ["cpu", "CPU"]].map(([k, l]) => `<button data-dev="${k}" aria-pressed="${c.device === k}" ${k === "cuda" && !g ? "disabled" : ""}>${l}</button>`).join("")}</div><p class="help" style="margin-top:12px">Автомат нь GPU-д 3 GB сул зай байвал GPU, эс бөгөөс CPU сонгоно. Санах ой дүүрвэл ажлыг хэсэгчлэн, эцэст нь CPU дээр үргэлжлүүлнэ. CPU олон дахин удаан.</p>
+      ${c.active !== c.device ? `<div class="warnbox" style="margin-top:12px">${esc(c.notice?.text || "Одоо CPU дээр ажиллаж байна.")} Дахин сонгож буцаана уу.</div>` : ""}<label class="f" for="idl">Ашиглаагүй үед санах ойг чөлөөлөх</label><select id="idl" style="max-width:240px">${[5, 15, 30, 60].concat([5, 15, 30, 60].includes(c.idle_unload_min) ? [] : [c.idle_unload_min]).map(m => `<option value="${m}" ${m === c.idle_unload_min ? "selected" : ""}>${m} минутын дараа</option>`).join("")}</select></div>
+    <h3>Энэ компьютер дээр хэмжсэн хурд</h3><div class="card">${s32.rtf ? `<p>1 минут яриа үүсгэхэд дээд чанараар ${fmtT(s32.rtf * 60)}, хурдан горимоор ${fmtT(s16.rtf * 60)} орчим болно.</p><p class="help">Сүүлийн ${s32.samples} ажлын дундаж.</p>` : `<p class="muted">Хэдэн аудио үүсгэсний дараа бодит хурд энд гарна.</p>`}</div></div>`;
+  const save = async p => { try { Object.assign(c, await api("/api/compute", { method: "PUT", body: { device: c.device, idle_unload_min: c.idle_unload_min, ...p } })); toast("Хадгаллаа"); devicePage(); } catch (e) { toast(e.message, true); } };
+  $$("[data-dev]").forEach(b => b.onclick = () => save({ device: b.dataset.dev })); $("#idl").onchange = e => save({ idle_unload_min: +e.target.value });
 }
-function settingsPage() {
-  setRight(null);
-  $("#page").innerHTML = `<div style="max-width:640px"><h2>Тохиргоо</h2><div class="card">
-  <label class="f">Өнгө</label><select id="th"><option value="dark">Бараан</option><option value="light">Цайвар</option><option value="system">Системийн</option></select>
-  <label class="f">Хэл</label><select disabled><option>Монгол</option></select><div class="help">Англи UI хараахан ороогүй.</div>
-  <label class="f">Анхдагч хоолой</label><select id="dv">${S.voices.map(v => `<option value="${v.id}" ${v.id === S.voiceId ? "selected" : ""}>${esc(v.name_mn)}</option>`).join("")}</select>
-  <h3>Нууцлал</h3><p class="small muted">Telemetry, analytics байхгүй. Backend зөвхөн 127.0.0.1 дээр сонсоно. Таны бичвэр, хоолой, аудио гаднын сервер рүү илгээгдэхгүй.</p>
-  <h3>Сэргээх</h3><button class="btn" id="rp">Тохиргоог анхдагч болгох</button></div></div>`;
-  $("#th").value = LS("theme", "dark"); $("#th").onchange = e => { SS("theme", e.target.value); applyTheme(); };
-  $("#dv").onchange = e => { S.voiceId = e.target.value; SS("voiceId", S.voiceId); };
-  $("#rp").onclick = () => { if (confirm("UI тохиргоог (бичвэрийн ноорог орно) анхдагч болгох уу?")) { Object.keys(localStorage).filter(k => k.startsWith("mvs.")).forEach(k => localStorage.removeItem(k)); location.reload(); } };
+async function settingsPage() {
+  setRight(null); await loadVoices(); const th = LS("theme", "dark");
+  $("#page").innerHTML = `<div style="max-width:680px"><h2>Тохиргоо</h2><h3>Харагдац</h3><div class="seg" role="group" aria-label="Өнгөний горим">${[["dark", "Бараан"], ["light", "Цайвар"], ["system", "Системийн"]].map(([k, l]) => `<button data-th="${k}" aria-pressed="${th === k}">${l}</button>`).join("")}</div>
+    <h3>Хэл</h3><div class="seg" role="group" aria-label="Хэл"><button data-lang="mn" aria-pressed="${LANG === "mn"}">Монгол</button><button data-lang="en" aria-pressed="${LANG === "en"}">English</button></div>
+    <h3>Анхдагч сонголт</h3><div class="card"><label class="f" for="dv" style="margin-top:0">Хоолой</label><select id="dv">${S.voices.filter(v => v.voice_role === "identity" || v.kind === "cloned" || v.id === S.voiceId).map(v => `<option value="${v.id}" ${v.id === S.voiceId ? "selected" : ""}>${esc(v.name_mn)}</option>`).join("")}</select><label class="f" for="df">Татах формат</label><select id="df">${["wav", "mp3", "flac"].map(f => `<option value="${f}" ${S.settings.format === f ? "selected" : ""}>${f.toUpperCase()}</option>`).join("")}</select><label class="row" style="margin-top:20px"><input type="checkbox" id="dap" ${LS("autoplay", false) ? "checked" : ""}> Яриа бэлэн болмогц шууд тоглуулах</label></div>
+    <h3>Файлууд</h3><div class="card"><p>Аудио, хоолой, түүх бүгд энэ компьютер дээр хадгалагдана.</p><div class="row wrap" style="margin-top:12px"><button class="btn" data-fo="outputs">Аудионы фолдер</button><button class="btn" data-fo="exports">Экспортын фолдер</button></div><p class="help" style="margin-top:12px">Бүхнийг нөөцлөх бол Backup-Studio.ps1, сэргээх бол Restore-Studio.ps1 файлыг ажиллуулна.</p></div>
+    <h3>Нууцлал</h3><div class="card"><p>Программ зөвхөн энэ компьютерт хариулна. Бичвэр, хоолой, аудиог хаашаа ч илгээхгүй, хэрэглээний мэдээлэл цуглуулахгүй.</p></div>
+    <h3>Сэргээх</h3><button class="btn" id="rp">Харагдацын тохиргоог анхдагч болгох</button><p class="help">Аудио, хоолой, төсөлд нөлөөлөхгүй. Студи дэх ноорог арилна.</p></div>`;
+  $$("[data-th]").forEach(b => b.onclick = () => { SS("theme", b.dataset.th); applyTheme(); $$("[data-th]").forEach(x => x.setAttribute("aria-pressed", x === b)); }); $$("[data-lang]").forEach(b => b.onclick = () => { SS("lang", b.dataset.lang); location.reload(); }); $("#dv").onchange = e => { S.voiceId = e.target.value; SS("voiceId", S.voiceId); toast("Хадгаллаа"); }; $("#df").onchange = e => { S.settings.format = e.target.value; SS("settings", S.settings); toast("Хадгаллаа"); }; $("#dap").onchange = e => SS("autoplay", e.target.checked);
+  $$("[data-fo]").forEach(b => b.onclick = () => api("/api/open-folder?which=" + b.dataset.fo, { method: "POST" }).catch(e => toast(e.message, true)));
+  $("#rp").onclick = () => { if (confirm("Харагдацын тохиргоо, студийн ноорог арилна. Үргэлжлүүлэх үү?")) { Object.keys(localStorage).filter(k => k.startsWith("mvs.")).forEach(k => localStorage.removeItem(k)); location.reload(); } };
 }
 function helpPage() {
-  setRight(null);
-  $("#page").innerHTML = `<div style="max-width:760px"><h2>Тусламж</h2><div class="card small" style="line-height:1.8">
-  <b>Товчлол:</b> <span class="kbd">Ctrl+Enter</span> үүсгэх · <span class="kbd">Ctrl+K</span> өнгө аяс · <span class="kbd">Space</span> тоглуулах · <span class="kbd">←/→</span> 5с гүйлгэх · <span class="kbd">Ctrl+Z/Y</span> буцаах/дахих<br>
-  <b>Өнгө аяс:</b> Ногоон tag (жишээ [инээх], [санаа алдах], [шивнэх], [удаан ярих], [завсарлах]) бодитоор ажиллана. Бусад tag энэ engine дээр хасагдаж, анхааруулга харагдана.<br>
-  <b>Урт бичвэр:</b> 10,000+ тэмдэгтийг автоматаар хэсэглэж, chunk бүрийг тусад нь үүсгэнэ. Алдаа гарвал зөвхөн алдаатай хэсгийг дахин үүсгэнэ.<br>
-  <b>Лиценз:</b> OmniVoice weights CC-BY-NC — арилжааны (monetized YouTube) хэрэглээнд зөвшөөрөгдөөгүй.<br>
-  <b>Дэлгэрэнгүй:</b> docs/USER_GUIDE_MN.md</div></div>`;
+  setRight(null); const k = (a, b) => `<tr><td style="white-space:nowrap">${a.split("+").map(x => `<span class="kbd">${x}</span>`).join(" ")}</td><td>${b}</td></tr>`;
+  $("#page").innerHTML = `<div style="max-width:760px"><h2>Тусламж</h2><h3>Эхлэх</h3><p>Хоолойн студид бичвэрээ бичээд, доод мөрөөс хоолой сонгож, «Яриа үүсгэх» дарна. Эхний удаад загвар ачаалахад 25 секунд орчим болно.</p>
+    <h3>Товчлол</h3><table class="t"><tbody>${k("Ctrl+Enter", "Яриа үүсгэх")}${k("Ctrl+K", "Өнгө аяс оруулах")}${k("Ctrl+F", "Бичвэрээс хайж солих")}${k("Ctrl+Z", "Буцаах")}${k("Ctrl+Y", "Дахих")}${k("F9", "Бүтэн дэлгэцээр бичих")}${k("Space", "Аудио тоглуулах, зогсоох")}${k("←+→", "Аудиог 5 секундээр гүйлгэх")}</tbody></table>
+    <h3>Өнгө аяс яагаад цөөхөн ажилладаг вэ?</h3><p>OmniVoice загвар шивнээ, инээд, санаа алдахыг л жинхэнэ утгаар нь гаргадаг. Уур, гуниг зэргийг удирдах боломж байхгүй тул тэдгээр тэмдэглэгээг уншихгүй алгасаж, танд анхааруулна.</p>
+    <h3>Нэр, гадаад үгийг буруу уншвал</h3><p>«Дуудлагын толь» хэсэгт үгийг сонсогдох ёстойгоор нь бичиж нэмнэ. Таны эх бичвэр өөрчлөгдөхгүй.</p>
+    <h3>YouTube-д ашиглаж болох уу?</h3><p>Орлого олдог сувагт болохгүй. OmniVoice загварын лиценз арилжааны хэрэглээг зөвшөөрдөггүй.</p>
+    <h3>Удаан байвал</h3><p>«Нарийвчилсан тохиргоо» дотор боловсруулалтын алхмыг 16 болговол хоёр дахин хурдасна.</p></div>`;
 }
 function devPage() {
   setRight(null);
-  $("#page").innerHTML = `<div style="max-width:760px"><h2>Хөгжүүлэгчдэд: локал API</h2><p class="muted">Зөвхөн <code>http://127.0.0.1:${location.port}</code>. Authentication байхгүй тул LAN/интернэтэд нээхгүй.</p>
+  $("#page").innerHTML = `<div style="max-width:760px"><h2>Хөгжүүлэгчдэд</h2><p class="muted">Өөрийн программаас яриа үүсгэх бол энэ хаягийг ашиглана: <code>http://127.0.0.1:${location.port}</code>. Нэвтрэлт шаарддаггүй тул сүлжээнд бүү нээгээрэй.</p>
   <div class="row"><a class="btn" href="/docs" target="_blank">OpenAPI (Swagger)</a><a class="btn" href="/openapi.json" target="_blank">openapi.json</a></div>
   <pre class="card small" style="white-space:pre-wrap">curl -X POST http://127.0.0.1:${location.port}/api/generate -H "Content-Type: application/json" \\
   -d '{"text":"Сайн байна уу","voice_id":"${S.voiceId || "VOICE_ID"}"}'
@@ -303,9 +253,9 @@ curl -o out.wav "http://127.0.0.1:${location.port}/api/history/JOB_ID/audio"</pr
 async function batchPage() {
   setRight(null); await loadVoices();
   $("#page").innerHTML = `<div style="max-width:1000px"><h2>Багцаар үүсгэх</h2>
-  <p class="muted small">Олон бичвэрийг дараалалд оруулна. Файл бүр (TXT/DOCX/SRT) эсвэл <code>---</code> мөрөөр тусгаарласан хэсэг бүр тусдаа аудио болно. Давхардсан ажлыг автоматаар алгасна.</p>
+  <p class="muted small">Файл бүр тусдаа аудио болно. Нэг бичвэрийг хуваах бол хэсгүүдийн хооронд --- гэсэн мөр тавина. Давхардсан ажлыг алгасна.</p>
   <div class="card"><div class="row wrap"><label class="btn sm">${I("upload", 12)} Файлууд нэмэх<input type="file" id="bf" multiple accept=".txt,.docx,.srt" hidden></label>
-  <select id="bv" style="width:auto">${S.voices.map(v => `<option value="${v.id}" ${v.id === S.voiceId ? "selected" : ""}>${esc(v.name_mn)}</option>`).join("")}</select>
+  <select id="bv" style="width:auto;max-width:240px" aria-label="Хоолой">${S.voices.map(v => `<option value="${v.id}" ${v.id === S.voiceId ? "selected" : ""}>${esc(v.name_mn)}</option>`).join("")}</select>
   <label class="small muted row">Алхам <input type="number" id="bs" value="${S.settings.num_step}" min="8" max="48" style="width:64px"></label></div>
   <textarea id="bt" rows="8" style="margin-top:8px" placeholder="Нэгдүгээр хэсэг...\n---\nХоёрдугаар хэсэг..."></textarea>
   <div class="row" style="margin-top:8px"><button class="btn primary" id="bgo">Дараалалд нэмэх</button><span id="bcount" class="small dim"></span></div></div>
@@ -316,7 +266,7 @@ async function batchPage() {
     $("#bcount").textContent = `${files.length} файл бэлэн`; e.target.value = "";
   };
   $("#bgo").onclick = async () => {
-    const parts = $("#bt").value.split(/^\s*---\s*$/m).map(s => s.trim()).filter(Boolean).map((t, i) => ({ name: `Batch хэсэг ${i + 1}`, text: t }));
+    const parts = $("#bt").value.split(/^\s*---\s*$/m).map(s => s.trim()).filter(Boolean).map((t, i) => ({ name: `Хэсэг ${i + 1}`, text: t }));
     const items = [...files, ...parts]; if (!items.length) return toast("Бичвэр алга", true);
     try { const r = await api("/api/batch", { method: "POST", body: { items, voice_id: $("#bv").value, project_id: S.project || null, num_step: +$("#bs").value, speed: +S.settings.speed, pace_cps: +S.settings.pace_cps || 0 } });
       toast(`${r.ids.length} ажил нэмэгдлээ${r.skipped_duplicates ? `, ${r.skipped_duplicates} давхардал алгаслаа` : ""}`); files = []; $("#bcount").textContent = ""; poll(); } catch (e) { toast(e.message, true); }
@@ -324,9 +274,9 @@ async function batchPage() {
   async function poll() {
     if (!$("#qb")) return;
     const q = await api("/api/queue");
-    $("#qp").textContent = q.paused ? "▶ Дарааллыг үргэлжлүүлэх" : "⏸ Дарааллыг түр зогсоох";
+    $("#qp").textContent = q.paused ? "Дарааллыг үргэлжлүүлэх" : "Дарааллыг түр зогсоох";
     $("#qp").onclick = async () => { await api("/api/queue", { method: "POST", body: { paused: !q.paused } }); poll(); };
-    $("#qinfo").textContent = q.paused ? "Түр зогссон — одоогийн chunk дууссаны дараа зогсоно" : `${q.jobs.length} ажил`;
+    $("#qinfo").textContent = q.paused ? "Одоогийн хэсэг дуусаад зогсоно" : `${q.jobs.length} ажил`;
     $("#qb").innerHTML = q.jobs.map(j => `<tr><td>${esc(j.name)}</td><td class="small">${statusMn(j.status)}</td><td style="width:200px"><div class="prog"><i style="width:${j.progress * 100}%"></i></div></td>
       <td class="row">${["queued", "running"].includes(j.status) ? `<button class="btn sm" data-c="${j.id}">Цуцлах</button>` : `<button class="btn sm" data-r="${j.id}">Дахин оролдох</button>`}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">Дараалал хоосон</td></tr>`;
     $$("[data-c]", $("#qb")).forEach(b => b.onclick = async () => { await api(`/api/jobs/${b.dataset.c}/cancel`, { method: "POST" }); poll(); });
@@ -375,21 +325,22 @@ async function toonPage() {
   setRight(null);
   const hs = await api("/api/history?status=done&limit=200");
   $("#page").innerHTML = `<div style="max-width:980px"><h2>TOON ARCHIVE</h2>
-  <div class="warnbox" style="margin-bottom:12px">Арилжааны (monetized YouTube) хэрэглээ: <b>хориглогдсон</b>. OmniVoice weights CC-BY-NC тул систем арилжааны экспортоос татгалзана. Доорх bundle-ууд зөвхөн арилжааны бус, туршилт, preview зориулалттай.</div>
-  <p class="muted small">Bundle: master.wav, master.mp3, subtitles.srt/.vtt, scene бүрийн WAV, Remotion/HyperFrames-д зориулсан scenes.json (секунд + 30fps frame), LICENSE.txt. Цаг нь chunk/өгүүлбэр түвшний (word-level биш).</p>
+  <div class="warnbox" style="margin-bottom:12px">Орлого олдог видеонд ашиглаж болохгүй. OmniVoice загварын лиценз зөвшөөрдөггүй тул доорх багцууд зөвхөн туршилт, танилцуулгад зориулагдсан.</div>
+  <p class="muted small">Багцад бүтэн аудио (WAV, MP3), хадмал (SRT, VTT), үзэгдэл бүрийн WAV болон Remotion, HyperFrames-д зориулсан scenes.json орно. Үг бүрийн хугацаа хэрэгтэй бол Хадмалын студийг ашиглаарай.</p>
   <table class="t"><thead><tr><th>Нэр</th><th>Хугацаа</th><th></th></tr></thead><tbody>${hs.map(g => `<tr><td>${esc(g.name)}</td><td class="small">${g.duration_s}с</td>
-  <td class="row"><a class="btn sm" href="/api/history/${g.id}/bundle">Bundle (арилжааны бус)</a><button class="btn sm ghost" data-com="${g.id}">Арилжааны экспорт шалгах</button></td></tr>`).join("") || `<tr><td colspan="3" class="empty">Бэлэн аудио алга</td></tr>`}</tbody></table></div>`;
+  <td class="row"><a class="btn sm" href="/api/history/${g.id}/bundle">Багц татах</a><button class="btn sm ghost" data-com="${g.id}">Арилжаанд болох эсэх</button></td></tr>`).join("") || `<tr><td colspan="3" class="empty">Бэлэн аудио алга</td></tr>`}</tbody></table></div>`;
   $$("[data-com]").forEach(b => b.onclick = async () => { try { await api(`/api/history/${b.dataset.com}/bundle?commercial=true`); toast("Зөвшөөрөгдсөн"); } catch (e) { toast(e.message, true); } });
 }
 // ---------------------------------------------------------------- listening lab
+const LABSET = { eval20: "20 өгүүлбэрийн шалгалт", voice_pack: "Хоолойн багц", bench: "Хурдны туршилт", eval_v2: "Шинэ өгүүлбэрийн шалгалт" };
 async function labPage() {
   setRight(null);
   const sets = await api("/api/lab/sets");
   const set = LS("labSet", "eval20");
   $("#page").innerHTML = `<div style="max-width:1200px"><h2>Сонсголын лаборатори</h2>
-  <p class="muted small">Чанарыг зөвхөн CER-ээр баталгаажуулахгүй. Сонсоод байгалийн байдал, дуудлага, хэмнэл, өнгө аясыг 1–5-аар үнэлж, blind A/B харьцуулалт хийнэ үү. Үнэлгээ SQLite-д (data/studio.db) хадгалагдана.</p>
-  <div class="row" style="margin-bottom:10px"><select id="lset" style="width:auto">${sets.map(s => `<option value="${s.id}" ${s.id === set ? "selected" : ""}>${s.id} (${s.count})</option>`).join("")}</select>
-  <div class="tabs" style="border:0"><button data-m="quick" class="on">Хурдан үнэлгээ</button><button data-m="sum">Хураангуй</button><button data-m="ab">Blind A/B</button><button data-m="grid">Бүх клип</button></div></div>
+  <p class="muted small">Автомат шалгалт чихийг орлохгүй. Сонсоод үнэлбэл аль хоолой, тохиргоо хамгийн сайн болох нь тодорно. Үнэлгээ энэ компьютерт хадгалагдана.</p>
+  <div class="row" style="margin-bottom:10px"><select id="lset" style="width:auto" aria-label="Аудионы багц">${sets.map(s => `<option value="${s.id}" ${s.id === set ? "selected" : ""}>${esc(LABSET[s.id] || s.id)} (${s.count})</option>`).join("")}</select>
+  <div class="tabs" style="border:0"><button data-m="quick" class="on">Хурдан үнэлгээ</button><button data-m="sum">Хураангуй</button><button data-m="ab">Нууц харьцуулалт</button><button data-m="grid">Бүх клип</button></div></div>
   <div id="lab"></div></div>`;
   $("#lset").onchange = e => { SS("labSet", e.target.value); labPage(); };
   const tabs = $$(".tabs button", $("#page"));
@@ -401,11 +352,11 @@ const num = x => x == null ? "—" : x;
 async function labSummary(set) {
   const rows = await api("/api/lab/summary?set=" + set);
   const vs = await api("/api/voices?include_quarantined=true");
-  $("#lab").innerHTML = `<table class="t"><thead><tr><th>Хоолой</th><th>Клип</th><th title="Монгол wav2vec2 — илүү найдвартай">CER (Монгол ASR)</th><th title="Whisper large-v3, normalize хийсэн">CER (Whisper)</th><th title="Whisper, normalize хийгээгүй">Whisper raw</th><th>RTF</th><th>Байгалийн</th><th>Дуудлага</th><th>Хэмнэл</th><th>Өнгө аяс</th><th>A/B хожил</th><th></th></tr></thead><tbody>
+  $("#lab").innerHTML = `<table class="t"><thead><tr><th>Хоолой</th><th>Клип</th><th title="Монгол хэлний таних загвар, илүү найдвартай">Алдаа (Монгол)</th><th title="Whisper, тоо ба товчлолыг задалсан">Алдаа (Whisper)</th><th title="Whisper, задлаагүй">Whisper түүхий</th><th>RTF</th><th>Байгалийн</th><th>Дуудлага</th><th>Хэмнэл</th><th>Өнгө аяс</th><th>Харьцуулалтад ялсан</th><th></th></tr></thead><tbody>
   ${rows.map(r => { const v = vs.find(x => x.id === r.voice); return `<tr><td><b>${esc(r.name_mn)}</b><div class="small dim">${esc(r.voice)}</div></td><td>${r.clips}</td><td><b>${pct(r.cer2_norm)}</b></td><td>${pct(r.cer_norm)}</td><td class="dim">${pct(r.cer_raw)}</td><td>${num(r.rtf)}</td>
     <td>${num(r.naturalness)}</td><td>${num(r.pronunciation)}</td><td>${num(r.rhythm)}</td><td>${num(r.emotion)}</td><td>${r.ab_games ? pct(r.ab_winrate) + ` <span class="dim small">(${r.ab_games})</span>` : "—"}</td>
     <td>${v ? `<button class="icon-btn" data-fav="${v.id}" title="Дуртай хоолой" style="${v.favorite ? "color:var(--ac)" : ""}">${I("star", 14)}</button>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="12" class="empty">Өгөгдөл алга</td></tr>`}</tbody></table>
-  <p class="small dim" style="margin-top:8px">CER нь ASR-ийн өөрийн алдааг агуулна. Whisper Монгол хэлэнд сул тул Монгол wav2vec2-ийг гол үзүүлэлт болгосон. Байгалийн сонсогдох эсэхийг зөвхөн таны сонсгол шийднэ. Үнэлгээний тоо: ${rows.reduce((a, r) => a + r.ratings, 0)}.</p>`;
+  <p class="small dim" style="margin-top:8px">Алдааны хувьд яриа таних загварын өөрийн алдаа орсон. Whisper Монгол хэлэнд сул тул Монгол загварыг гол үзүүлэлт болгосон. Байгалийн сонсогдох эсэхийг зөвхөн таны сонсгол шийднэ. Үнэлгээний тоо: ${rows.reduce((a, r) => a + r.ratings, 0)}.</p>`;
   $$("[data-fav]", $("#lab")).forEach(b => b.onclick = async () => { const v = vs.find(x => x.id === b.dataset.fav); await api("/api/voices/" + v.id, { method: "PATCH", body: { favorite: !v.favorite } }); labSummary(set); });
 }
 const RATE_KEYS = [["naturalness", "Байгалийн"], ["pronunciation", "Дуудлага"], ["rhythm", "Хэмнэл"], ["emotion", "Өнгө аяс"]];
@@ -428,23 +379,23 @@ async function labGrid(set) {
       ${group[0].normalized && group[0].normalized !== group[0].text ? `<div class="small muted">Normalize: ${esc(group[0].normalized)}</div>` : ""}<table class="t"></table></div>`);
     for (const it of group) {
       const tr = h(`<tr><td style="width:150px"><button class="icon-btn">${I("play", 14)}</button> <span class="small">${esc(it.voice.replace(/^d_/, ""))}</span></td>
-        <td class="small"><div>Монгол ASR: <i>${esc(it.asr2_text ?? "— (хэмжээгүй)")}</i> <b>${pct(it.cer2_norm)}</b></div><div class="dim">Whisper: <i>${esc(it.asr_text ?? "—")}</i> norm ${pct(it.cer_norm)} · raw ${pct(it.cer)}</div><div class="dim"> ${it.duration_s}с · gen ${it.gen_s}с · RTF ${it.rtf}</div></td><td class="rt"></td></tr>`);
+        <td class="small"><div>Монгол ASR: <i>${esc(it.asr2_text ?? "хэмжээгүй")}</i> <b>${pct(it.cer2_norm)}</b></div><div class="dim">Whisper: <i>${esc(it.asr_text ?? "—")}</i> norm ${pct(it.cer_norm)} · raw ${pct(it.cer)}</div><div class="dim"> ${it.duration_s}с · gen ${it.gen_s}с · RTF ${it.rtf}</div></td><td class="rt"></td></tr>`);
       $("button", tr).onclick = () => playUrl(it.url);
       $(".rt", tr).append(rateWidget(it, set));
       $("table", card).append(tr);
     }
     $("#lab").append(card);
   }
-  if (!items.length) $("#lab").innerHTML = `<div class="empty">Клип алга</div>`;
+  if (!items.length) $("#lab").innerHTML = `<div class="empty">Аудио алга</div>`;
 }
 async function labAB(set) {
   const items = await api("/api/lab/items?set=" + set);
   const byIdx = {}; items.forEach(i => (byIdx[i.idx] = byIdx[i.idx] || []).push(i));
   const idxs = Object.keys(byIdx).filter(k => byIdx[k].length >= 2);
-  if (!idxs.length) { $("#lab").innerHTML = `<div class="empty">A/B хийх хангалттай клип алга</div>`; return; }
+  if (!idxs.length) { $("#lab").innerHTML = `<div class="empty">Харьцуулах аудио хүрэлцэхгүй байна</div>`; return; }
   const k = idxs[Math.floor(Math.random() * idxs.length)], g = byIdx[k];
   const sh = [...g].sort(() => Math.random() - .5), A = sh[0], B = sh[1];
-  $("#lab").innerHTML = `<div class="card" style="max-width:680px"><div class="small dim">Blind A/B · хоолойн нэр нуугдсан</div><p><b>${esc(A.text)}</b></p>
+  $("#lab").innerHTML = `<div class="card" style="max-width:680px"><div class="small dim">Аль нь илүү вэ? Хоолойн нэрийг нуусан.</div><p><b>${esc(A.text)}</b></p>
     <div class="row" style="gap:16px;margin:12px 0"><button class="btn" id="pa">${I("play", 14)} A</button><button class="btn" id="pb">${I("play", 14)} B</button></div>
     <div class="row"><button class="btn primary" data-w="a">A илүү</button><button class="btn" data-w="tie">Ялгаагүй</button><button class="btn primary" data-w="b">B илүү</button></div>
     <div id="rev" class="small" style="margin-top:10px"></div></div>`;
@@ -471,7 +422,7 @@ async function multiPage() {
   const save = () => SS("dialogue", st);
   const vopts = sel => S.voices.map(v => `<option value="${v.id}" ${v.id === sel ? "selected" : ""}>${esc(v.name_mn)}</option>`).join("");
   $("#page").innerHTML = `<div style="max-width:1000px"><h2>Олон яригч</h2>
-  <p class="muted small">Мөр бүрийг <b>Нэр: бичвэр</b> хэлбэрээр бичнэ. Нэргүй мөр өмнөх яригчид хамаарна. Яригч бүр өөрийн хоолой, хурд, түвшинтэй. Нэг яригчийг дахин үүсгэхэд бусдынх өөрчлөгдөхгүй.</p>
+  <p class="muted small">Мөр бүрийг «Нэр: бичвэр» хэлбэрээр бичнэ. Нэргүй мөр өмнөх яригчид хамаарна. Нэг яригчийг дахин үүсгэхэд бусдынх өөрчлөгдөхгүй.</p>
   <table class="t" id="spk"><thead><tr><th>#</th><th>Яригч</th><th>Хоолой</th><th>Хурд</th><th>Түвшин dB</th><th>Дараах завсар мс</th><th></th></tr></thead><tbody></tbody></table>
   <div class="row" style="margin:8px 0 14px"><button class="btn sm" id="addSp">+ Яригч нэмэх</button></div>
   <textarea class="editor" id="script" style="min-height:220px">${esc(st.script)}</textarea>
@@ -512,7 +463,7 @@ async function multiPage() {
   };
   $("#dGo").onclick = async () => {
     const { lines, unknown } = parse();
-    if (unknown.length && !confirm(`Бүртгэлгүй нэр: ${unknown.join(", ")} — эдгээр мөр өмнөх яригчид хамаарна. Үргэлжлүүлэх үү?`)) return;
+    if (unknown.length && !confirm(`Жагсаалтад алга: ${unknown.join(", ")}. Эдгээр мөр өмнөх яригчид хамаарна. Үргэлжлүүлэх үү?`)) return;
     const speakers = Object.fromEntries(st.speakers.map(s => [s.name, { voice_id: s.voice_id, speed: s.speed, volume_db: s.volume_db, pause_ms: s.pause_ms }]));
     try {
       const r = await api("/api/dialogue", { method: "POST", body: { lines, speakers, project_id: S.project || null, name: "Харилцан яриа", num_step: +S.settings.num_step, commercial: !!S.settings.commercial } });
@@ -529,7 +480,7 @@ async function multiPage() {
       <div class="chunks">${j.chunks.map(c => `<b class="${c.status}" title="${esc(c.speaker)}: ${esc(c.text.slice(0, 60))}"></b>`).join("")}</div>
       ${j.error ? `<div class="errbox small" style="margin-top:8px">${esc(j.error)}</div>` : ""}
       <div id="dPl" style="margin-top:10px"></div>
-      ${j.status === "done" ? `<h3>Тусдаа track ба яригчийг дахин үүсгэх</h3><table class="t">${spk.map(sp => { const tr = j.tracks.find(t => t.speaker === sp); return `<tr><td>${esc(sp)}</td><td class="small dim">${j.chunks.filter(c => c.speaker === sp).length} хэсэг</td>
+      ${j.status === "done" ? `<h3>Яригч тус бүрийн аудио</h3><table class="t">${spk.map(sp => { const tr = j.tracks.find(t => t.speaker === sp); return `<tr><td>${esc(sp)}</td><td class="small dim">${j.chunks.filter(c => c.speaker === sp).length} хэсэг</td>
         <td class="row">${tr ? `<button class="btn sm" data-p="${tr.url}">${I("play", 12)}</button><a class="btn sm" href="${tr.url}?download=1">Track WAV</a>` : ""}<button class="btn sm" data-regen="${esc(sp)}">Зөвхөн энэ яригчийг дахин үүсгэх</button></td></tr>`; }).join("")}</table>` : ""}</div>`;
     if (j.status === "done") { $("#dPl").append(player(j)); }
     $$("[data-p]", box).forEach(b => b.onclick = () => playUrl(b.dataset.p));
