@@ -69,7 +69,10 @@ def suggest(text: str, voice: dict, engine: dict, current: dict, purpose: str, l
         out["verify"] = on
         why["verify"] = ("Тоо, товчлол, гадаад үг олонтой тул хэсэг бүрийг сонсож шалгана" if dense > 1.5 else "Урт бичвэрт алдаатай хэсгийг өөрөө хайхгүйн тулд") if on else "Богино эсвэл ноорог бичвэр тул өөрөө сонсоход хялбар"
         if on:
-            out["retakes"], why["retakes"] = 1, "Зөвхөн сэжигтэй хэсгийг нэг удаа дахин уншина"
+            if engine["id"] == "omnivoice":  # 80 pairs, docs/V23_PERFORMANCE.md: -0.35 points, 95 % between -1.7 and +1.1, for 47 % more time
+                out["retakes"], why["retakes"] = 0, "Сэжигтэйг зөвхөн тэмдэглэнэ. Энэ загварт автоматаар дахин унших нь дунджаар тус болоогүй, хугацааг 1.5 дахин уртасгасан. Timeline дээр сонсоод хүссэнээ дахин уншуулна уу"
+            else:
+                out["retakes"], why["retakes"] = 1, "Зөвхөн сэжигтэй хэсгийг нэг удаа дахин уншина"
     kept = []
     for k in list(out):
         group = "quality" if k in ("num_step", "verify", "retakes") else k

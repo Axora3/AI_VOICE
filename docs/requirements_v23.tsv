@@ -1,0 +1,31 @@
+#ID	requirement	status	evidence	limitation
+V23-00.1	Нөөц хоолойн бичлэгийг бүрэн агуулах	V	restore_e2e.ps1 (565 файл ижил), test_backup.py	Өмнөх 6 нөөцөд бичлэг байгаагүй
+V23-00.2	Сэргээхэд шинэ бичлэг, одоогийн өгөгдөл алдагдахгүй	V	test_backup.py, restore_e2e.ps1	
+V23-00.3	V2.2 руу буцаж, дахин V2.3 болох	V	Өгөгдлийн хуулбар дээр хоёр кодыг ээлжлэн ажиллуулсан	V2.2-т хийсэн шинэ бичлэг V2.3-т нэмэгдэнэ, эсрэгээр харагдахгүй
+V23-REC.1	Нийт тоо: 30–300, өөрийн тоо, 301	V	test_recorder.py, v23_api_e2e.py, ui_v23_e2e.mjs	
+V23-REC.2	Суулт, өдрийн зорилт, үлдэгдэл	V	test_recorder.py, ui_v23_e2e.mjs	Өдрийн зорилт нь сануулга
+V23-REC.3	Хугацааг хэрэглэгчийн хурдаар шинэчлэх	V	test_recorder.py, browser	5 бичлэг хүртэл тооцоо гэж бичнэ
+V23-REC.4	Ангилал, тэнцвэр, өгүүлэгч, өөрийн жагсаалт	V	test_recorder.py: 30, 50, 100-д 9-өөс дээш ангилал	
+V23-REC.5	TXT, CSV, paste импорт, урьдчилж харах	V	test_recorder.py, ui_v23_e2e.mjs	
+V23-REC.6	Бичүүлдэггүй 20 шалгах өгүүлбэр	V	test_recorder.py, train_v23_e2e.py	
+V23-REC.7	Space, тоолол, дахин бичих, алгасах, сонсох, waveform	V	ui_v23_e2e.mjs	ДУУРАЙЛГАСАН микрофон. Бодит нь R-15.3
+V23-REC.8	Олон уншлага, нэг нь тоологдоно, юу ч дарагдахгүй	V	test_recorder.py, ui_v23_e2e.mjs	
+V23-REC.9	Чимээгүй, чанга, шуугиантай, давхардсан, буруу бичлэг	V	v23_api_e2e.py, test_v23.py	50 Гц-ийн дүнгэнэх чимээг нэрлэж хэлнэ
+V23-REC.10	Тасарсан хадгалалт, салсан микрофон, татгалзсан зөвшөөрөл, дахин асаалт	V	test_recorder.py, ui_v23_e2e.mjs	
+V23-REC.11	30 → 100 → 300, 120 → 50 → 300	V	test_recorder.py	
+V23-REC.12	Профайл бүр тусдаа	V	test_recorder.py, v23_api_e2e.py	
+V23-REC.13	Сургалтын жагсаалтыг царцаах, яг ижил өгөгдлөөр үргэлжлүүлэх	V	train_v23_e2e.py, бодит GPU	VITS-ийн хоолойгоор. Таны хоолойгоор хийгээгүй
+V23-REC.14	Өөр хэмжээтэй сургалтыг ижил шинэ өгүүлбэрээр харьцуулах	V	train_v23_e2e.py: 30 ба 40 бичлэг	100, 300 бичлэгийн үр дүн таны бичлэгийг хүлээнэ
+V23-01	Smart Generation	V	test_v23.py, v23_api_e2e.py, ui_v23_e2e.mjs	Дүрэмд суурилсан санал. Хоолой, engine солихгүй
+V23-02	Selective Retake	V	test_v23.py, v23_api_e2e.py	Сэжгийг яриа таних загвар заадаг, алдаж болно
+V23-03	Smart Cache	V	test_v23.py: түлхүүрийн 15 өөрчлөлт, v23_api_e2e.py	
+V23-04	Voice Consistency	V	test_v23.py, v23_api_e2e.py	48 хүртэл хэсгийн өнгийг жигд сонгож хэмжинэ
+V23-05	Thermal Monitor	V	test_v23.py, v23_gpu_e2e.py, bench_v23.py	
+V23-06	Automatic Pause	V	v23_gpu_e2e.py, train_v23_e2e.py: бодит ажил, ДУУРАЙЛГАСАН халалт	Санаатай халаагаагүй
+V23-07	Generation Scheduler	V	test_v23.py, v23_api_e2e.py, ui_v23_e2e.mjs	Нойр, хоцролтыг цаг шилжүүлж туршсан. Бодит нойр туршаагүй
+V23-08	Accurate ETA	V	test_v23.py, v23_gpu_e2e.py, bench_v23.py	
+V23-09	Automatic Pronunciation	V	v23_api_e2e.py, ui_v23_e2e.mjs, test_v23.py	
+V23-10	Narration Timeline	V	v23_api_e2e.py, ui_v23_e2e.mjs	Хэсэг хуваах, нэгтгэх байхгүй
+V23-11	Voice Comparison	V	v23_api_e2e.py, ui_v23_e2e.mjs	Хүний сонголт одоогоор 0
+V23-12	Quality Dashboard	V	v23_api_e2e.py, ui_v23_e2e.mjs	V2.3-аас өмнөх ажилд ихэнх багана N/A
+V23-13	Таны 5 шалгалтын нэг цэс	V	v23_api_e2e.py, ui_v23_e2e.mjs	5-аас 0 нь хийгдсэн
