@@ -158,3 +158,5 @@ body.zen .side,body.zen .right,body.zen .top{display:none}body.zen .app{grid-tem
   .vlist .vcard{grid-template-columns:1fr auto}.vlist .vcard .mini{display:none}.wide:has(table),.page>div:has(>table){overflow-x:auto}.card{padding:16px}.page .row:not(.nowrap){flex-wrap:wrap}.vcard .row,.vcard .id,.player .hd,.samples .row{flex-wrap:nowrap}table.t{min-width:560px}#lab{overflow-x:auto}.quick{overflow:hidden}.q button{width:34px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.okc{margin-left:auto;color:var(--ok);font-size:12.5px;white-space:nowrap}#modePill{color:var(--ok)}@media(max-width:760px){#modePill{display:none}}

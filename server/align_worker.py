@@ -29,6 +29,9 @@ def main() -> int:
             w = torchaudio.functional.resample(torch.from_numpy(w.mean(1)), sr, 16000)
             with torch.no_grad():
                 lp = m(proc(w.numpy(), sampling_rate=16000, return_tensors="pt").input_values).logits.log_softmax(-1)
+            if j.get("transcribe"):
+                out.append({"heard": proc.batch_decode(lp.argmax(-1))[0].strip()})
+                continue
             words = re.sub(r"\[[a-z-]+\]", " ", j["text"]).split()
             ids, owner = [], []
             for i, word in enumerate(words):

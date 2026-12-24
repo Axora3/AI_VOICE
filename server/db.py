@@ -59,7 +59,8 @@ class DB:
             if col not in cols:
                 self.conn.execute(f"ALTER TABLE chunks ADD COLUMN {col} {decl}")
         vcols = {r[1] for r in self.conn.execute("PRAGMA table_info(voices)").fetchall()}
-        for col, decl in (("identity_id", "TEXT"), ("voice_role", "TEXT DEFAULT 'identity'"), ("embedding_sim", "REAL")):
+        for col, decl in (("identity_id", "TEXT"), ("voice_role", "TEXT DEFAULT 'identity'"), ("embedding_sim", "REAL"),
+                          ("engine_voice", "TEXT"), ("verified_at", "REAL")):
             if col not in vcols:
                 self.conn.execute(f"ALTER TABLE voices ADD COLUMN {col} {decl}")
         rcols = {r[1] for r in self.conn.execute("PRAGMA table_info(lab_ratings)").fetchall()}

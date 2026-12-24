@@ -10,10 +10,10 @@ import logging
 import os
 import threading
 import time
-from dataclasses import dataclass
 
 import numpy as np
 
+from server.engine_base import EngineStatus, TTSEngine
 from server.recovery import NEED_VRAM_GB
 
 log = logging.getLogger("mvs.engine")
@@ -41,16 +41,11 @@ ENGINE_INFO = {
 }
 
 
-@dataclass
-class EngineStatus:
-    loaded: bool
-    device: str
-    dtype: str
-    load_seconds: float | None
-    last_used: float | None
+class OmniVoiceEngine(TTSEngine):
+    id = ENGINE_ID
+    info = ENGINE_INFO
+    evidence = {"model": {"id": "k2-fsa/OmniVoice", "license": "CC-BY-NC"}, "open_points": "Донорын хоолой CC0 байсан ч загварын жин арилжааг хориглодог."}
 
-
-class OmniVoiceEngine:
     def __init__(self, model_dir: str, device: str | None = None, idle_unload_s: int = 900, dtype: str | None = None):
         self.model_dir = model_dir
         self.device_pref = device
@@ -63,6 +58,7 @@ class OmniVoiceEngine:
         self._device = "cpu"
         self._dtype = "float32"
         self._prompt_cache: dict[str, object] = {}
+        self._adapter: str | None = None  # trained voice merged into the weights right now
         self._fell_back = False  # on CPU only because the GPU was full
         self.on_note = lambda msg: None
         threading.Thread(target=self._idle_watch, daemon=True).start()
@@ -128,6 +124,7 @@ class OmniVoiceEngine:
         if self._model is None:
             return
         self._model = None
+        self._adapter = None
         self._prompt_cache.clear()
         gc.collect()
         try:
@@ -155,14 +152,46 @@ class OmniVoiceEngine:
     def sampling_rate(self) -> int:
         return 24000
 
+    @property
+    def installed(self) -> bool:
+        return bool(self.model_dir) and os.path.isdir(self.model_dir)
+
+    def list_voices(self) -> list[str]:
+        return []  # any reference recording or design instruction; the library keeps the voices
+
+    def preview(self, **voice) -> np.ndarray:
+        return super().preview(**(voice or {"instruct": "male, middle-aged, moderate pitch"}))
+
+    def _set_adapter(self, path: str | None) -> None:
+        """Merge a trained voice (scripts/train_lora.py) into the weights, after taking the previous one out."""
+        if path == self._adapter:
+            return
+        for p, sign in ((self._adapter, -1), (path, 1)):
+            if p:
+                self._merge(p, sign)
+        self._adapter = path
+
+    def _merge(self, path: str, sign: int) -> None:
+        import torch
+        from safetensors import safe_open
+        with safe_open(path, "pt") as f, torch.no_grad():
+            meta = f.metadata()
+            scale = sign * float(meta["alpha"]) / float(meta["rank"])
+            mods = dict(self._model.named_modules())
+            for k in f.keys():
+                if k.endswith(".A"):
+                    w = mods[k[:-2]].weight
+                    w += (f.get_tensor(k[:-1] + "B").to(w) @ f.get_tensor(k).to(w)) * scale
+
     # ------------------------------------------------------------- inference
     def synthesize(self, text: str, *, ref_audio: str | None = None, ref_text: str | None = None,
                    instruct: str | None = None, speed: float = 1.0, num_step: int = 32,
-                   guidance_scale: float = 2.0, seed: int | None = None, duration: float | None = None) -> np.ndarray:
+                   guidance_scale: float = 2.0, seed: int | None = None, duration: float | None = None, adapter: str | None = None) -> np.ndarray:
         """Returns float32 mono waveform at 24 kHz. Raises on OOM (caller handles retry/fallback)."""
         import torch
         with self._lock:
             self._load_locked()
+            self._set_adapter(adapter)
             if seed is not None:
                 torch.manual_seed(int(seed))
             kw = dict(text=text, language="mn", num_step=int(num_step), guidance_scale=float(guidance_scale),

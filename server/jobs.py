@@ -18,6 +18,7 @@ import soundfile as sf
 
 from mn_layer.chunker import chunk_text
 from mn_layer.dictionary import PronunciationDictionary
+from mn_layer.normalize import spell_latin
 from mn_layer.tags import parse_tagged
 
 from .db import DB, dumps, new_id, now
@@ -85,10 +86,13 @@ def peak_normalize(y: np.ndarray, target_db: float = -1.0, gain_db: float = 0.0)
     g = (10 ** (target_db / 20)) / peak * (10 ** (gain_db / 20))
     return np.clip(y * g, -1.0, 1.0).astype(np.float32)
 
+# VITS was trained on clips up to 11 s
+MAX_CHARS = {"vits_mn": 150}
+
 
 class JobManager:
-    def __init__(self, db: DB, engine, data_dir: Path, global_dict: PronunciationDictionary):
-        self.db, self.engine, self.data = db, engine, data_dir
+    def __init__(self, db: DB, hub, data_dir: Path, global_dict: PronunciationDictionary):
+        self.db, self.hub, self.data = db, hub, data_dir
         self.gdict = global_dict
         self.out_dir = data_dir / "outputs"
         self.cache_dir = data_dir / "cache" / "chunks"
@@ -99,7 +103,7 @@ class JobManager:
         self.current: str | None = None
         self.started: float | None = None
         self.notice: dict | None = None  # last memory-recovery message for the UI
-        self.engine.on_note = self._note
+        self.hub.set_note(self._note)
         self.paused = False  # batch queue pause: worker finishes the current chunk, then waits
         # crash recovery: anything left running becomes paused (resumable)
         self.db.x("UPDATE generations SET status='paused' WHERE status IN ('running','queued')")
@@ -112,16 +116,18 @@ class JobManager:
         p = self.data / "projects" / project_id / "dictionary.json"
         return PronunciationDictionary(p) if p.exists() else None
 
-    def prepare(self, text: str, project_id: str | None = None) -> dict:
+    def prepare(self, text: str, project_id: str | None = None, engine: str = "omnivoice") -> dict:
         """Original -> normalized -> dictionary -> tag segments (no audio)."""
         from mn_layer.dictionary import apply_with_normalizer, merged
         d = merged(self.gdict, self.project_dict(project_id))
-        parsed = parse_tagged(text)
+        parsed = parse_tagged(text, engine)
         segs, changes, warnings = [], [], list(parsed.warnings)
         for s in parsed.segments:
             nr, synth, applied = apply_with_normalizer(d, s.text)
             changes += [c.__dict__ for c in nr.changes] + [{"rule": "dictionary", "original": a, "replacement": b} for a, b in applied]
             warnings += nr.warnings
+            if engine == "vits_mn":  # knows Cyrillic only: an unknown Latin word is spelled by sound instead of being skipped
+                synth = spell_latin(synth)
             segs.append({"text": s.text, "synth": synth, "speed": s.speed, "instruct": s.instruct,
                          "silence_before_ms": s.silence_before_ms})
         normalized = " ".join(s["synth"] for s in segs if s["synth"])
@@ -134,9 +140,11 @@ class JobManager:
             raise ValueError("Бичвэр хоосон байна")
         if len(text) > 200_000:
             raise ValueError("Бичвэр хэт урт (200,000 тэмдэгтээс их)")
-        prep = self.prepare(text, project_id)
+        engine = voice.get("engine") or "omnivoice"
+        self.hub.get(engine)
+        prep = self.prepare(text, project_id, engine)
         gid = new_id()
-        max_chars = int(settings.get("max_chars", 260))
+        max_chars = min(int(settings.get("max_chars", 260)), MAX_CHARS.get(engine, 600))
         idx = 0
         rows = []
         for seg in prep["segments"]:
@@ -156,7 +164,7 @@ class JobManager:
             raise ValueError("Уншиж болох бичвэр үлдсэнгүй (зөвхөн tag байсан уу?)")
         self.db.insert("generations", {
             "id": gid, "name": name or text.strip()[:40], "project_id": project_id, "voice_id": voice["id"],
-            "engine": "omnivoice", "original_text": text, "normalized_text": prep["normalized"],
+            "engine": engine, "original_text": text, "normalized_text": prep["normalized"],
             "settings": dumps({**settings, "warnings": prep["warnings"]}), "status": "queued", "progress": 0,
             "license": voice.get("license") or "CC-BY-NC", "variant_of": variant_of, "seed": seed,
             "created": now(), "updated": now()})
@@ -172,12 +180,14 @@ class JobManager:
         if not lines:
             raise ValueError("Харилцан яриа хоосон байна")
         gid = new_id()
-        rows, idx, originals, norm = [], 0, [], []
+        rows, idx, originals, norm, used = [], 0, [], [], set()
         for ln in lines:
             sp = speakers.get(ln["speaker"])
             if not sp or not sp.get("voice_id"):
                 raise ValueError(f"'{ln['speaker']}' яригчид хоолой сонгоогүй байна")
-            prep = self.prepare(ln["text"], project_id)
+            engine = self._engine_of(sp["voice_id"])
+            used.add(engine)
+            prep = self.prepare(ln["text"], project_id, engine)
             originals.append(f"{ln['speaker']}: {ln['text']}")
             for seg in prep["segments"]:
                 if seg["silence_before_ms"] and rows:
@@ -185,7 +195,7 @@ class JobManager:
                 if not seg["synth"]:
                     continue
                 norm.append(seg["synth"])
-                for c in chunk_text(seg["synth"], max_chars=int(settings.get("max_chars", 260)),
+                for c in chunk_text(seg["synth"], max_chars=min(int(settings.get("max_chars", 260)), MAX_CHARS.get(engine, 600)),
                                     sentence_pause_ms=int(settings.get("sentence_pause_ms", 250)),
                                     paragraph_pause_ms=int(settings.get("sentence_pause_ms", 250))):
                     rows.append({"generation_id": gid, "idx": idx, "text": c.text, "synth_text": c.text,
@@ -198,12 +208,12 @@ class JobManager:
                 rows[-1]["pause_after_ms"] = int(sp.get("pause_ms", settings.get("speaker_pause_ms", 400)))
         if not rows:
             raise ValueError("Уншиж болох бичвэр үлдсэнгүй")
-        first_voice = speakers[lines[0]["speaker"]]["voice_id"]
+        first_voice, engines = speakers[lines[0]["speaker"]]["voice_id"], set(used)
         self.db.insert("generations", {
             "id": gid, "name": name or "Харилцан яриа", "project_id": project_id, "voice_id": first_voice,
-            "engine": "omnivoice", "original_text": "\n".join(originals), "normalized_text": " ".join(norm),
+            "engine": used.pop() if len(used) == 1 else "mixed", "original_text": "\n".join(originals), "normalized_text": " ".join(norm),
             "settings": dumps({**settings, "dialogue": True, "speakers": speakers}), "status": "queued", "progress": 0,
-            "license": "CC-BY-NC", "seed": seed, "created": now(), "updated": now()})
+            "license": "CC-BY-NC" if "omnivoice" in engines else "Apache-2.0, CC0", "seed": seed, "created": now(), "updated": now()})
         for r in rows:
             self.db.insert("chunks", r)
         self.q.put(gid)
@@ -230,6 +240,10 @@ class JobManager:
         self.db.x("UPDATE generations SET status='cancelled', updated=? WHERE id=? AND status='queued'", (now(), gid))
 
     # ------------------------------------------------------------- worker
+    def _engine_of(self, voice_id: str) -> str:
+        v = self.db.q("SELECT engine FROM voices WHERE id=?", (voice_id,))
+        return (v[0]["engine"] if v else None) or "omnivoice"
+
     def _voice_args(self, voice_id: str) -> dict:
         v = self.db.q("SELECT * FROM voices WHERE id=?", (voice_id,))
         if not v:
@@ -237,9 +251,12 @@ class JobManager:
         v = v[0]
         if v["verification"] == "quarantined":
             raise RuntimeError("Энэ хоолой quarantine-д байна")
+        ev = v["engine_voice"] or ""
+        if ev and not ev.startswith("lora:"):
+            return {"speaker": ev}
         if v["ref_audio"]:
             ref = str((self.data / v["ref_audio"]).resolve())
-            return {"ref_audio": ref, "ref_text": v["ref_text"]}
+            return {"ref_audio": ref, "ref_text": v["ref_text"]} | ({"adapter": str((self.data / ev[5:]).resolve())} if ev else {})
         return {"instruct": v["instruct"]}
 
     def _cache_key(self, text: str, vargs: dict, chunk: dict, s: dict, seed) -> str:
@@ -290,7 +307,8 @@ class JobManager:
                 return
             if c["status"] == "done" and c["audio_path"] and (self.data / c["audio_path"]).exists():
                 continue
-            vargs = vargs_for(c.get("voice_id") or g["voice_id"])
+            vid = c.get("voice_id") or g["voice_id"]
+            vargs = vargs_for(vid)
             key = self._cache_key(c["synth_text"], vargs, c, s, seed)
             rel = f"cache/chunks/{key}.wav"
             path = self.data / rel
@@ -303,7 +321,7 @@ class JobManager:
                     base = (seed + c["idx"] + 104729 * int(c.get("take") or 0)) if seed is not None else None
                     for attempt in range(3):  # retry degenerate output with a different seed
                         sd = None if base is None else base + attempt * 7919
-                        wav = synth_with_recovery(self.engine, c["synth_text"], on_note=self._note, speed=speed, num_step=int(s.get("num_step", 32)),
+                        wav = synth_with_recovery(self.hub.use(self._engine_of(vid)), c["synth_text"], on_note=self._note, speed=speed, num_step=int(s.get("num_step", 32)),
                                                      guidance_scale=float(s.get("guidance_scale", 2.0)), seed=sd,
                                                      duration=pace_duration(c["synth_text"], s, speed), **va)
                         ok, why = looks_like_speech(wav)

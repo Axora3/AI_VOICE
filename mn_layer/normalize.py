@@ -383,3 +383,8 @@ def normalize(text: str, extra_words: dict[str, str] | None = None,
 
     rw.text = re.sub(r" {2,}", " ", rw.text).strip()
     return NormalizationResult(original=original, text=rw.text, changes=rw.changes, warnings=rw.warnings)
+
+
+def spell_latin(text: str) -> str:
+    """For an engine that knows only Cyrillic: write any Latin word that is still left by its sound. Engine tokens like [laughter] are not touched."""
+    return re.sub(r"(?<!\[)\b[A-Za-z]+\b(?!\])", lambda m: _TRANSLIT_RE.sub(lambda x: _TRANSLIT_MAP[x.group(0)], m.group(0).lower()), text)

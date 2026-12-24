@@ -115,3 +115,32 @@ def seed_donated(db: DB, data: Path, root: Path) -> int:
             "verification": "verified", "created": now(), **fields})
         n += 1
     return n
+
+
+def seed_vits(db: DB, data: Path, root: Path) -> int:
+    """Mongolian VITS speakers measured by scripts/vits_bench.py library. Only speakers that passed are offered; the others stay visible as failed."""
+    p = root / "samples" / "vits" / "library.json"
+    if not p.exists():
+        return 0
+    n, count = 0, {}
+    for b in json.loads(p.read_text(encoding="utf-8"))["items"]:
+        g = "эрэгтэй" if b["f0"] < 165 else "эмэгтэй"
+        count[g] = count.get(g, 0) + 1
+        vdir, vid = data / "voices" / b["id"], b["id"]
+        fields = {"voice_role": b["role"], "identity_id": "id_" + b["identity"].removeprefix("d_"), "embedding_sim": b["self_sim"], "quality_score": round((1 - b["cer"]) * 100, 1),
+                  "verification": "verified" if b["pass"] else "quarantined", "verified_at": b["checked"], "engine_voice": b["key"]}
+        if db.q("SELECT 1 FROM voices WHERE id=?", (vid,)):
+            db.update("voices", {"id": vid}, fields)
+            continue
+        if vdir.exists():
+            continue  # the user deleted it
+        vdir.mkdir(parents=True)
+        shutil.copy(p.parent / "library" / b["file"], vdir / "reference.wav")
+        db.insert("voices", {
+            "id": vid, "name_mn": f"Монгол {g} {count[g]:02d}", "gender": g, "language": "mn",
+            "description": "Монгол хүмүүсийн хандивласан бичлэгээр сурсан хоолой. Аялга нь төрөлх Монгол. Хүйсийг дууны өндрөөс ойролцоолсон.",
+            "use_cases": dumps([]), "categories": dumps(["Төрөлх Монгол"]), "engine": "vits_mn", "kind": "native", "preview_audio": f"voices/{vid}/reference.wav",
+            "license": "Загвар Apache-2.0, сургалтын бичлэг CC0. Арилжаанд болно", "source": "Bokhbat/mongolian-vits-tts" + (", almas/mn-tts round2" if b["key"].startswith("round2") else "") + ". Common Voice Монгол",
+            "consent": "common_voice_cc0", "commercial_use": 1, "created": now(), **fields})
+        n += 1
+    return n

@@ -7,6 +7,7 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import threading
 import random
 import re
 import time
@@ -58,6 +59,19 @@ def judge(rep: dict, text: str) -> tuple[bool, list[str]]:
     if cps < 5:
         warn.append("Чимээгүй хэсэг их эсвэл хэт удаан")
     return not bad, bad + warn
+
+
+READ_ERROR_MAX = 0.45  # recognition itself errs, so only a clear mismatch is flagged
+
+
+def read_error(said: str, heard: str) -> float:
+    a, b = (re.sub(r"[^а-яёөү]", "", t.lower()) for t in (said, heard))
+    d = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        p, d[0] = d[0], i
+        for j, y in enumerate(b, 1):
+            p, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, p + (x != y))
+    return d[-1] / max(1, len(a))
 
 
 def register(app: FastAPI, data: Path) -> None:
@@ -134,6 +148,38 @@ def register(app: FastAPI, data: Path) -> None:
         save(s)
         return {"ok": True}
 
+    checking = threading.Lock()
+
+    @app.post("/api/train/check")
+    def train_check():
+        """Compare new clips with their sentence by Mongolian speech recognition (CPU, one pass at a time)."""
+        s = state()
+        todo = [int(k) for k, v in s["clips"].items() if v["ok"] and v.get("read_error") is None][:40]
+        if not todo:
+            return {"checked": 0, "suspicious": 0, "left": 0}
+        if not checking.acquire(blocking=False):
+            raise HTTPException(409, "Шалгалт явагдаж байна")
+        try:
+            from mn_layer.normalize import normalize
+            from server.routes_subs import run_align
+            res = run_align([{"audio": str(base / "wavs" / f"{i:04d}.wav"), "text": "", "transcribe": True} for i in todo])
+            s, bad = state(), 0
+            for i, r in zip(todo, res):
+                c = s["clips"].get(str(i))
+                if not c or "heard" not in r:
+                    continue
+                e = read_error(normalize(sents[i]["text"]).text, r["heard"])
+                c.update(read_error=round(e, 3), heard=r["heard"])
+                if e > READ_ERROR_MAX:
+                    bad += 1
+                    c["ok"] = False
+                    c["notes"] = [*c["notes"], "Бичвэрээс өөр сонсогдож байна. Дахин уншина уу"]
+            save(s)
+        finally:
+            checking.release()
+        left = sum(v["ok"] and v.get("read_error") is None for v in s["clips"].values())
+        return {"checked": len(todo), "suspicious": bad, "left": left}
+
     @app.get("/api/train/export")
     def train_export():
         s = state()
@@ -156,20 +202,29 @@ def register(app: FastAPI, data: Path) -> None:
 
     @app.get("/api/train/readiness")
     def readiness():
-        try:
-            spec = importlib.util.find_spec("omnivoice.training")
-            src = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in Path(next(iter(spec.submodule_search_locations))).glob("*.py")) if spec else ""
-        except Exception:
-            src = ""
-        lora, peft = bool(re.search(r"\blora\b", src, re.I)), importlib.util.find_spec("peft") is not None
         vram = None
         try:
             import torch
             vram = round(torch.cuda.get_device_properties(0).total_memory / 1024**3, 1) if torch.cuda.is_available() else 0
         except Exception:
             pass
-        checks = [{"name": "OmniVoice-ийн LoRA сургалтын код", "ok": lora, "note": "" if lora else "Суусан 0.5.7 хувилбарт байхгүй"},
-                  {"name": "peft package", "ok": peft, "note": "" if peft else "Суугаагүй"},
-                  {"name": "GPU санах ой ≥ 8 GB", "ok": bool(vram and vram >= 7.5), "note": f"{vram} GB. Нийтлэгдсэн цорын ганц туршилт 8 GB дээр хийгдсэн"}]
+        try:
+            code = importlib.util.find_spec("omnivoice.data.processor") is not None
+        except Exception:
+            code = False
+        s = state()
+        good = sum(v["ok"] for v in s["clips"].values())
+        checks = [{"name": "Сургалтын код", "ok": code, "note": "" if code else "OmniVoice-ийн суулгалт дутуу"},
+                  {"name": "GPU санах ой", "ok": bool(vram and vram >= 5.5), "note": f"{vram} GB. Хэмжсэн хэрэгцээг docs/V2_VOICE_TRAINING.md-д бичсэн"},
+                  {"name": "Сайн бичлэг", "ok": good >= 30, "note": f"{good} байна, дор хаяж 30, 100 ба түүнээс олон бол илүү"}]
         return {"can_train": all(c["ok"] for c in checks), "checks": checks,
                 "alternative": "Сургалтгүйгээр: 10 орчим секундийн бичлэгээр «Хоолой хувилах» ашиглана."}
+
+    def usable():
+        """For the trainer: consent and the good clips with their spoken text."""
+        from mn_layer.normalize import normalize
+        s = state()
+        ids = [int(k) for k, v in s["clips"].items() if v["ok"]]
+        sp = split_of(ids)
+        return s["consent"], [(i, base / "wavs" / f"{i:04d}.wav", normalize(sents[i]["text"]).text, sp[i], s["clips"][str(i)]["duration_s"]) for i in sorted(ids)]
+    return usable

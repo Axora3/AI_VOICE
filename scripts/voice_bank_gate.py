@@ -1,9 +1,13 @@
 """Gate for the donated voice bank. Measures the GENERATED Mongolian clip, not the donor's original.
 
 pass     : speech, no clipping, Mongolian CER <= 0.20
-identity : a voice counts as unique only if its ECAPA similarity to every already accepted voice (best CER first,
-           including the designed library voices) stays below the FAR/FRR-calibrated threshold.
-Everything that passes but is too close to an accepted voice is a `style_preset` of it, never a new identity.
+identity : rules fixed before the V2.1 count was known, all three needed:
+           1. ECAPA similarity to every already accepted voice (best CER first, designed voices included) below 0.46
+           2. a second, unseen sentence in this voice is at least 0.46 similar to the first one
+           3. that second sentence is closer to its own voice than to any other accepted voice (closed-set identification)
+Everything that passes but breaks a rule is a `style_preset` of its nearest voice, never a new identity.
+0.46 (not 0.375): same misses on held-out donors (1 of 114), five times fewer false merges. See docs/V2_VOICE_IDENTITY.md.
+Order: gate, voice_bank.py second, gate again.
 """
 import json
 import os
@@ -16,24 +20,18 @@ sys.path.insert(0, str(Path(__file__).parent))
 import numpy as np  # noqa: E402
 import soundfile as sf  # noqa: E402
 import torch  # noqa: E402
-import torchaudio  # noqa: E402
 from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor  # noqa: E402
 
 from asr_crosscheck import MODEL, REV, cer, clean  # noqa: E402
 from identity_calibration import ECAPA, ROOT, load16  # noqa: E402
+from voice_bank_gate_lib import THR, f0  # noqa: E402
 from voice_bank import OUT, REF_MN, SECOND_MN, load, save  # noqa: E402
 
 CER_MAX = 0.20
 
 
-def f0(w):
-    x = torchaudio.functional.detect_pitch_frequency(w.unsqueeze(0), 16000, freq_low=70, freq_high=350)[0]
-    e = w.unfold(0, 160, 160).pow(2).mean(1)[: len(x)]
-    return round(float(torch.median(x[: len(e)][e > e.median()])))
-
-
 def main():
-    thr = json.loads((ROOT / "samples/identity_far_frr.json").read_text(encoding="utf-8"))["threshold_eer"]
+    thr = THR
     bank = load()
     p = Wav2Vec2Processor.from_pretrained(MODEL, revision=REV)
     asr = Wav2Vec2ForCTC.from_pretrained(MODEL, revision=REV).eval().cuda()
@@ -73,6 +71,15 @@ def main():
         b["identity"] = near if b["role"] == "style_preset" else b["id"]
         if b["role"] == "identity":
             accepted[b["id"]] = e
+    # rules 2 and 3, for voices whose second sentence exists
+    for b in bank:
+        if b.get("role") != "identity" or (b["id"], "mn2_file") not in emb:
+            continue
+        s = {k: float(v @ emb[(b["id"], "mn2_file")]) for k, v in accepted.items()}
+        best = max(s, key=s.get)
+        b["second_rank1"] = best == b["id"]
+        if s[b["id"]] < thr or best != b["id"]:
+            b["role"], b["identity"], b["demoted"] = "style_preset", max((k for k in s if k != b["id"]), key=s.get), f"own {s[b['id']]:.2f}, nearest {best} {s[best]:.2f}"
     save(bank)
     done = [b for b in bank if b.get("mn_file")]
     ok = [b for b in done if b["pass"]]

@@ -78,9 +78,19 @@ async function trainPage() {
     <div id="tmain" ${st.consent ? "" : "hidden"}><div class="card rec"><div class="row small muted"><span id="tn"></span><span class="sp"></span><span id="tp"></span></div><div class="prog"><i id="tb"></i></div>
       <p class="say" id="tt"></p><div class="meter" aria-hidden="true"><i id="tm"></i></div><div id="tq" class="small" role="status"></div>
       <div class="row wrap" style="justify-content:center;margin-top:12px"><button class="btn" id="tprev">Өмнөх</button><button class="btn primary" id="trec">Бичих <span class="kbd">Space</span></button><button class="btn" id="tplay">Сонсох</button><button class="btn" id="tnext">Дараах</button><button class="btn ghost" id="tskip">Алгасах</button></div></div>
-      <div class="row wrap" style="margin-top:10px"><label class="small muted row">Микрофон <select id="tdev" style="width:auto;max-width:320px"><option value="">Анхдагч</option></select></label><span class="sp"></span><a class="btn" id="tex" href="/api/train/export">Бичлэгүүдийг татах (ZIP)</a></div></div>
+      <div class="row wrap" style="margin-top:10px"><label class="small muted row">Микрофон <select id="tdev" style="width:auto;max-width:320px"><option value="">Анхдагч</option></select></label><span class="sp"></span><button class="btn" id="tchk">Бичвэртэй тулгах</button><a class="btn" id="tex" href="/api/train/export">Бичлэгүүдийг татах (ZIP)</a></div></div>
     <h3>Энэ компьютер дээр сургах боломж</h3><div class="card">${rd.checks.map(c => `<div class="row small"><i class="dot ${c.ok ? "ok" : "err"}"></i>${esc(c.name)}<span class="muted">${esc(c.note)}</span></div>`).join("")}
-      <p class="small" style="margin-bottom:0">${rd.can_train ? "Шаардлага хангагдсан." : "Сургалт одоогоор боломжгүй. " + esc(rd.alternative)}</p></div></div>`;
+      ${rd.can_train ? "" : `<p class="small" style="margin-bottom:0">${esc(rd.alternative)}</p>`}<div id="trun" style="margin-top:16px"></div></div></div>`;
+  const drawRun = async () => {
+    const { run: r } = await api("/api/train/run"), el = $("#trun"); if (!el) return; const live = r && ["loading", "training"].includes(r.status), ST = { loading: "Бэлтгэж байна", training: "Сургаж байна", done: "Дууссан", stopped: "Зогсоосон", failed: "Алдаа гарсан", interrupted: "Тасарсан" };
+    const better = r?.best != null && r.val_before != null && r.best < r.val_before;
+    el.innerHTML = `${r ? `<div class="row"><b>${ST[r.status]}</b><span class="sp"></span><span class="small muted">${r.step} / ${r.steps} алхам${live && r.eta_s ? `, ${fmtT(r.eta_s)} орчим үлдлээ` : ""}</span></div><div class="prog"><i style="width:${r.step / r.steps * 100}%"></i></div>${r.error ? `<div class="errbox">${esc(r.error)}</div>` : ""}${r.val_before != null ? `<p class="small muted">Шалгах бичлэгийн алдаа: эхэнд ${r.val_before}, хамгийн сайн ${r.best}. ${better ? "Багассан нь таны хоолойд ойртсон гэсэн үг." : live ? "" : "Багасаагүй тул энэ сургалт хоолойг сайжруулаагүй."}</p>` : ""}` : ""}
+      <div class="row wrap">${live ? `<button class="btn" id="tstop">Зогсоох</button><span class="small muted">Сургалтын үед яриа үүсгэх ажил хүлээнэ.</span>` : `<button class="btn ${rd.can_train ? "primary" : ""}" id="tgo" ${rd.can_train ? "" : "disabled"}>${r ? "Шинээр сургах" : "Сургалт эхлүүлэх"}</button>${r?.resumable && r.status !== "done" ? `<button class="btn" id="tres">Үргэлжлүүлэх</button>` : ""}${r?.adapter && better ? `<button class="btn primary" id="tuse">Санд хадгалах</button>` : ""}`}</div>`;
+    const act = f => async e => { e.currentTarget.disabled = true; try { await f(); } catch (x) { toast(x.message, true); } drawRun(); }, on = (id, f) => { const b = $(id); if (b) b.onclick = act(f); };
+    on("#tgo", () => api("/api/train/run", { method: "POST" })); on("#tres", () => api("/api/train/run?resume=true", { method: "POST" })); on("#tstop", () => api("/api/train/run/stop", { method: "POST" }));
+    on("#tuse", async () => { const v = await api("/api/train/run/voice", { method: "POST" }); await loadVoices(); setVoice(v.id); toast("Сургасан хоолой санд орлоо. Студид сонгогдсон."); });
+    if (live) setTimeout(drawRun, 3000);
+  }; drawRun().catch(() => { });
   const alive = () => !!$("#tmain");
   const draw = () => {
     const s = st.sentences[i], c = st.clips[i];
@@ -111,6 +121,7 @@ async function trainPage() {
   $("#trec").onclick = e => { e.currentTarget.blur(); toggle(); }; $("#tplay").onclick = () => playUrl(`/api/train/clips/${i}?t=${st.clips[i].at}`);
   $("#tprev").onclick = () => { i--; draw(); }; $("#tnext").onclick = () => { i++; draw(); };
   $("#tskip").onclick = async () => { await api(`/api/train/skip/${i}`, { method: "POST" }); st.skipped.push(i); i = next(); draw(); };
+  $("#tchk").onclick = async e => { const b = e.currentTarget, old = b.textContent; b.disabled = true; b.textContent = "Тулгаж байна…"; try { const r = await api("/api/train/check", { method: "POST" }); st = await api("/api/train/state"); if (alive()) draw(); toast(r.checked ? `${r.checked} бичлэг шалгалаа. ${r.suspicious} нь бичвэрээсээ зөрж байна${r.left ? `, ${r.left} үлдлээ` : ""}` : "Шалгах шинэ бичлэг алга"); } catch (x) { toast(x.message, true); } b.disabled = false; b.textContent = old; };
   $("#tdev").onchange = () => { rec?.close(); rec = null; }; $("#tex").onclick = e => { if (!st.usable) { e.preventDefault(); toast("Ашиглах боломжтой бичлэг алга", true); } };
   const key = e => { if (!alive()) { removeEventListener("keydown", key, true); rec?.close(); return; } if (e.code !== "Space" || e.repeat || !st.consent || e.target.matches("input,select,textarea,a")) return; e.preventDefault(); e.stopPropagation(); toggle(); };
   addEventListener("keydown", key, true); draw();

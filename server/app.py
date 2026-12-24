@@ -37,6 +37,8 @@ from mn_layer.tags import CATALOG, CATEGORIES, STATUS_MN, capability_matrix  # n
 from server.config import load_config  # noqa: E402
 from server.db import DB, dumps, new_id, now  # noqa: E402
 from server.engine import ENGINE_INFO, OmniVoiceEngine  # noqa: E402
+from server.engine_base import EngineHub  # noqa: E402
+from server.engine_vits import VitsEngine  # noqa: E402
 from server.jobs import JobManager  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
@@ -54,7 +56,8 @@ db = DB(DATA / "studio.db")
 engine = OmniVoiceEngine(CFG["omnivoice_model_dir"], device=CFG.get("device") or None,
                          idle_unload_s=int(CFG.get("idle_unload_s", 900)), dtype=CFG.get("dtype") or None)
 gdict = PronunciationDictionary(DATA / "dictionary.json")
-jobs = JobManager(db, engine, DATA, gdict)
+hub = EngineHub(engine, VitsEngine())
+jobs = JobManager(db, hub, DATA, gdict)
 
 app = FastAPI(title=CFG["app_name"], version="0.1.0",
               description="MONGOL VOICE STUDIO local API (127.0.0.1 only, no auth).")
@@ -147,13 +150,19 @@ def engine_load():
 def engine_unload():
     if jobs.current:
         raise HTTPException(409, "Ажил явагдаж байна")
-    engine.unload()
+    hub.unload_all()
     return health()
 
 
 @app.get("/api/engines")
 def engines():
-    return [ENGINE_INFO]
+    return [e.info | {"license_info": e.license_info(), "health": e.health_check(), "voices": db.q("SELECT COUNT(*) n FROM voices WHERE engine=? AND verification='verified'", (k,))[0]["n"]}
+            for k, e in hub.engines.items()]
+
+
+def may_sell(v: dict) -> bool:
+    """Commercial Mode: the voice and the weights that speak it must both allow it."""
+    return bool(v["commercial_use"]) and bool(hub.get(v["engine"]).info["commercial_use"])
 
 
 @app.get("/api/models")
@@ -161,7 +170,7 @@ def models():
     lic = json.loads((ROOT / "config" / "models.json").read_text(encoding="utf-8"))
     for m in lic:
         p = CFG.get(m.get("path_key", ""), "")
-        m["installed"] = bool(p and Path(p).exists())
+        m["installed"] = bool(p and Path(p).exists()) or bool(m.get("cache") and (Path.home() / ".cache" / "mongol-voice-studio" / m["cache"]).exists())
     return lic
 
 
@@ -169,11 +178,12 @@ def models():
 class TextIn(BaseModel):
     text: str = Field(max_length=200_000)
     project_id: str | None = None
+    engine: str = Field("omnivoice", pattern="^[a-z_]{2,20}$")
 
 
 @app.post("/api/text/prepare")
 def text_prepare(body: TextIn):
-    p = jobs.prepare(body.text, body.project_id)
+    p = jobs.prepare(body.text, body.project_id, body.engine)
     p["stats"] = {"chars": len(body.text), "words": len(body.text.split()),
                   "estimated_seconds": estimate_seconds(p["normalized"])}
     return p
@@ -373,7 +383,7 @@ def voice_delete(vid: str):
     v = db.q("SELECT * FROM voices WHERE id=?", (vid,))
     if not v:
         raise HTTPException(404)
-    if v[0]["kind"] not in ("cloned", "designed", "donated"):
+    if v[0]["kind"] not in ("cloned", "designed", "donated", "native", "trained"):
         raise HTTPException(400, "Энэ хоолойг устгах боломжгүй")
     db.x("DELETE FROM voices WHERE id=?", (vid,))
     return {"ok": True}
@@ -381,7 +391,7 @@ def voice_delete(vid: str):
 
 @app.post("/api/voices/clone")
 async def voice_clone(file: UploadFile = File(...), name_mn: str = "", ref_text: str = "",
-                      consent: str = "", gender: str = ""):
+                      consent: str = "", gender: str = "", denoise: bool = False):
     """Zero-shot clone from a reference clip. `consent` must be 'own' or 'owner_permission'."""
     if consent not in ("own", "owner_permission"):
         raise HTTPException(400, "Хоолойн эзэмшигчийн зөвшөөрлийг баталгаажуулна уу")
@@ -403,7 +413,7 @@ async def voice_clone(file: UploadFile = File(...), name_mn: str = "", ref_text:
             raise HTTPException(500, "FFmpeg олдсонгүй")
         # 24 kHz mono, trim leading/trailing silence, cap at 20 s (zero-shot needs a short clip)
         r = subprocess.run([ff, "-nostdin", "-y", "-i", str(src), "-ac", "1", "-ar", "24000", "-t", "20",
-                            "-af", "silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=-1:stop_threshold=-45dB:stop_duration=0.6",
+                            "-af", ("afftdn=nr=12:nf=-40:tn=1," if denoise else "") + "silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=-1:stop_threshold=-45dB:stop_duration=0.6",
                             str(ref)], capture_output=True, timeout=120)
         if r.returncode != 0:
             raise HTTPException(400, "Аудиог хөрвүүлж чадсангүй")
@@ -583,9 +593,8 @@ def generate(body: GenIn):
     if not v:
         raise HTTPException(404, "Хоолой олдсонгүй")
     v = v[0]
-    if body.commercial and (not v["commercial_use"] or not ENGINE_INFO["commercial_use"]):
-        raise HTTPException(403, "Арилжааны горим: энэ хоолой/model арилжааны хэрэглээнд зөвшөөрөгдөөгүй "
-                                 "(OmniVoice weights = CC-BY-NC). Арилжааны бус горимоор үүсгэнэ үү.")
+    if body.commercial and not may_sell(v):
+        raise HTTPException(403, "Энэ хоолойг арилжаанд ашиглах эрхгүй (OmniVoice загвар CC-BY-NC). Арилжаанд болох хоолой сонгоно уу.")
     settings = body.model_dump(exclude={"text", "voice_id", "project_id", "name", "variants", "seed"})
     import random
     base_seed = body.seed if body.seed is not None else random.randint(0, 2**31 - 1)
@@ -651,11 +660,11 @@ def dialogue(body: DialogueIn):
     if len(body.speakers) > 50:
         raise HTTPException(400, "Хэт олон яригч")
     for name, sp in body.speakers.items():
-        v = db.q("SELECT commercial_use, verification FROM voices WHERE id=?", (sp.voice_id,))
+        v = db.q("SELECT commercial_use, engine, verification FROM voices WHERE id=?", (sp.voice_id,))
         if not v:
             raise HTTPException(404, f"'{name}' яригчийн хоолой олдсонгүй")
-        if body.commercial and (not v[0]["commercial_use"] or not ENGINE_INFO["commercial_use"]):
-            raise HTTPException(403, "Арилжааны горим: CC-BY-NC model/хоолой ашиглах боломжгүй.")
+        if body.commercial and not may_sell(v[0]):
+            raise HTTPException(403, f"'{name}' яригчийн хоолойг арилжаанд ашиглах эрхгүй.")
     import random
     seed = body.seed if body.seed is not None else random.randint(0, 2**31 - 1)
     try:
@@ -717,28 +726,31 @@ def history(q: str = "", project_id: str = "", status: str = "", limit: int = 20
 
 
 @app.get("/api/history/{gid}/audio")
-def history_audio(gid: str, fmt: str = "wav", download: bool = False):
+def history_audio(gid: str, fmt: str = "wav", download: bool = False, rate: int = 24000):
+    """rate: 44100 or 48000 for video editors. The engines produce 24 kHz, so this converts, it does not add detail."""
+    if rate not in (24000, 44100, 48000):
+        raise HTTPException(400, "24000, 44100, 48000")
     g = db.q("SELECT * FROM generations WHERE id=?", (gid,))
     if not g or not g[0]["output_path"]:
         raise HTTPException(404)
     g = g[0]
     src = inside(DATA, g["output_path"])
     fname = safe_filename(g["name"] or gid)
-    if fmt == "wav":
+    if fmt == "wav" and rate == 24000:
         return FileResponse(src, media_type="audio/wav",
                             filename=f"{fname}.wav" if download else None)
-    if fmt not in ("mp3", "flac"):
+    if fmt not in ("wav", "mp3", "flac"):
         raise HTTPException(400, "wav, mp3, flac")
-    out = DATA / "exports" / f"{gid}.{fmt}"
+    out = DATA / "exports" / (f"{gid}.{fmt}" if rate == 24000 else f"{gid}_{rate}.{fmt}")
     if not out.exists() or out.stat().st_mtime < src.stat().st_mtime:
         ff = ffmpeg()
         if not ff:
             raise HTTPException(500, "FFmpeg олдсонгүй")
-        codec = ["-codec:a", "libmp3lame", "-b:a", "192k"] if fmt == "mp3" else ["-codec:a", "flac"]
+        codec = {"mp3": ["-codec:a", "libmp3lame", "-b:a", "192k"], "flac": ["-codec:a", "flac"], "wav": ["-codec:a", "pcm_s16le"]}[fmt] + (["-ar", str(rate)] if rate != 24000 else [])
         r = subprocess.run([ff, "-nostdin", "-y", "-i", str(src), *codec, str(out)], capture_output=True, timeout=600)
         if r.returncode != 0:
             raise HTTPException(500, "Экспорт амжилтгүй")
-    return FileResponse(out, media_type="audio/mpeg" if fmt == "mp3" else "audio/flac",
+    return FileResponse(out, media_type={"mp3": "audio/mpeg", "flac": "audio/flac", "wav": "audio/wav"}[fmt],
                         filename=f"{fname}.{fmt}" if download else None)
 
 
@@ -753,11 +765,14 @@ def history_peaks(gid: str, n: int = 600):
 
 
 @app.get("/api/speed")
-def speed(num_step: int = 32):
+def speed(num_step: int = 32, engine: str = "omnivoice"):
     """Speed measured on this computer: median render-seconds per audio-second of recent jobs, scaled by steps
     (cost is linear in steps, see BENCHMARK_REPORT)."""
-    rows = db.q("SELECT gen_seconds, duration_s, settings FROM generations WHERE status='done' AND engine='omnivoice' "
-                "AND gen_seconds>0 AND duration_s>4 ORDER BY created DESC LIMIT 40")
+    rows = db.q("SELECT gen_seconds, duration_s, settings FROM generations WHERE status='done' AND engine=? "
+                "AND gen_seconds>0 AND duration_s>4 ORDER BY created DESC LIMIT 40", (engine,))
+    if engine != "omnivoice":  # no diffusion steps
+        r = sorted(x["gen_seconds"] / x["duration_s"] for x in rows)
+        return {"rtf": round(r[len(r) // 2], 3) if r else None, "samples": len(r)}
     r = sorted(x["gen_seconds"] / x["duration_s"] * 32 / max(8, int(json.loads(x["settings"] or "{}").get("num_step", 32))) for x in rows)
     return {"rtf": round(r[len(r) // 2] * num_step / 32, 3) if r else None, "samples": len(r)}
 
@@ -841,11 +856,12 @@ def export_bundle(gid: str, commercial: bool = False):
     if g["status"] != "done":
         raise HTTPException(409, "Аудио бэлэн болоогүй")
     voice_ids = {c["voice_id"] or g["voice_id"] for c in g["chunks"]}
-    vs = [db.q("SELECT name_mn, license, commercial_use FROM voices WHERE id=?", (v,)) for v in voice_ids]
+    vs = [db.q("SELECT name_mn, license, commercial_use, engine FROM voices WHERE id=?", (v,)) for v in voice_ids]
     vs = [v[0] for v in vs if v]
-    commercial_ok = ENGINE_INFO["commercial_use"] and all(v["commercial_use"] for v in vs)
+    commercial_ok = len(vs) == len(voice_ids) and all(may_sell(v) for v in vs)  # a deleted voice cannot prove its license
+    names = sorted({hub.get(v["engine"]).info["name"] for v in vs}) or ["Тодорхойгүй"]
     if commercial and not commercial_ok:
-        raise HTTPException(403, "Арилжааны экспорт хориглогдсон: OmniVoice weights CC-BY-NC, хоолой арилжааны эрхгүй. "
+        raise HTTPException(403, "Арилжааны экспорт хориглогдсон: ашигласан хоолой эсвэл загвар арилжааны эрхгүй. "
                                  "Monetized YouTube-д ашиглах боломжгүй.")
     import soundfile as sf
     mp3 = history_audio(gid, fmt="mp3")  # ensures exports/<gid>.mp3 exists
@@ -857,6 +873,12 @@ def export_bundle(gid: str, commercial: bool = False):
         z.write(inside(DATA, g["output_path"]), "master.wav")
         z.write(mp3.path, "master.mp3")
         z.writestr("subtitles.srt", srt)
+        al = DATA / "align" / f"{gid}.json"
+        words = json.loads(al.read_text(encoding="utf-8")) if al.exists() else None
+        if words and words.get("generation_updated") == g["updated"]:  # measured word times, only when they belong to this audio
+            z.writestr("words.json", json.dumps({"method": words["method"], "words": words["words"]}, ensure_ascii=False, indent=1))
+        else:
+            words = None
         z.writestr("subtitles.vtt", vtt)
         chunk_rows = db.q("SELECT idx, speaker FROM chunks WHERE generation_id=? ORDER BY idx", (gid,))
         master, sr = sf.read(str(inside(DATA, g["output_path"])), dtype="int16", always_2d=True)
@@ -870,14 +892,16 @@ def export_bundle(gid: str, commercial: bool = False):
                            "startFrame30": round(cue["start"] * 30), "durationInFrames30": max(1, round((cue["end"] - cue["start"]) * 30)),
                            "text": cue["text"], "speaker": row["speaker"], "audio": fn})
         meta = {"title": g["name"], "generation_id": gid, "duration": g["duration_s"], "sample_rate": 24000, "fps_hint": 30,
-                "timing_level": "chunk/sentence (rendered audio durations); word-level not available",
-                "engine": "OmniVoice (k2-fsa)", "license": {"commercial_use": commercial_ok, "model": "CC-BY-NC",
+                "timing_level": "chunk/sentence (rendered audio durations)" + ("; word times in words.json" if words else "; for word times run Subtitle Studio alignment first"),
+                "engine": ", ".join(names), "license": {"commercial_use": commercial_ok, "model": "Apache-2.0" if commercial_ok else "CC-BY-NC",
                                                            "voices": [{"name": v["name_mn"], "license": v["license"]} for v in vs]},
                 "scenes": scenes}
         z.writestr("scenes.json", json.dumps(meta, ensure_ascii=False, indent=2))
         z.writestr("LICENSE.txt", ("АРИЛЖААНЫ БУС ХЭРЭГЛЭЭНД ЗӨВХӨН / NON-COMMERCIAL USE ONLY\n\n" if not commercial_ok else "") +
-                   "Generated with MONGOL VOICE STUDIO using OmniVoice by Han Zhu et al. (k2-fsa).\n"
-                   "Model weights: CC-BY-NC. Audio tokenizer: Boson AI Higgs Audio 2 and Meta Llama 3 terms (Built with Llama).\n")
+                   ("Generated with MONGOL VOICE STUDIO using Mongolian VITS (Bokhbat/mongolian-vits-tts, almas/mn-tts), Apache-2.0.\n"
+                    "Training data: Mozilla Common Voice, CC0. This is the publishers' license statement, not legal advice.\n" if commercial_ok else
+                    "Generated with MONGOL VOICE STUDIO using OmniVoice by Han Zhu et al. (k2-fsa).\n"
+                    "Model weights: CC-BY-NC. Audio tokenizer: Boson AI Higgs Audio 2 and Meta Llama 3 terms (Built with Llama).\n"))
     from urllib.parse import quote
     fn = quote(f"{safe_filename(g['name'] or gid)}_bundle.zip")
     return Response(buf.getvalue(), media_type="application/zip",
@@ -1313,8 +1337,11 @@ def lab_summary(set: str = "eval20"):
 from server import routes_dub, routes_projects, routes_subs, routes_system, routes_train  # noqa: E402
 
 routes_subs.register(app, db, DATA, safe_filename)
-routes_train.register(app, DATA)
+from server import training  # noqa: E402
+training.register(app, db, DATA, hub, jobs, routes_train.register(app, DATA))
 routes_system.register(app, CFG, DATA, engine, jobs)
+from server import assistant  # noqa: E402
+assistant.register(app, hub, jobs)
 routes_projects.register(app, db, DATA, inside, safe_filename)
 routes_dub.register(app, db, jobs, DATA, ffmpeg, safe_filename)
 
@@ -1333,9 +1360,10 @@ def main():
     for g in db.q("SELECT id, output_path FROM generations WHERE status='draft'"):
         inside(DATA, g["output_path"]).unlink(missing_ok=True)
         db.x("DELETE FROM generations WHERE id=?", (g["id"],))
-    from server.seed import seed_donated, seed_voices
+    from server.seed import seed_donated, seed_vits, seed_voices
     seed_voices(db, DATA, ROOT)
     seed_donated(db, DATA, ROOT)
+    seed_vits(db, DATA, ROOT)
     host = "127.0.0.1"  # never expose: no authentication
     from server.netloop import serve
     serve(app, host, int(CFG["port"]))

@@ -114,6 +114,13 @@ _add("cinematic", REF, ["түгшүүртэй өгүүлэмж", "эпик", "а
 
 CATALOG = {name: {"category": c, "description": d, "omnivoice": s, "mapping": m} for name, (c, d, s, m) in _C.items()}
 
+# Mongolian VITS has a speed control and we can insert silence. It has no laugh, sigh or style control.
+for _t in CATALOG.values():
+    _m = _t["mapping"]
+    _t["vits_mn"] = _t["omnivoice"] if _m and not {"token", "instruct"} & set(_m) else UNSUP if _t["omnivoice"] == NATIVE else _t["omnivoice"] if _t["omnivoice"] in (REF, SFX) else UNSUP
+    if _t["vits_mn"] == REF:
+        _t["vits_mn"] = UNSUP  # a fixed speaker table cannot copy a reference
+
 TAG_RE = re.compile(r"\[([^\[\]\n]{1,40})\]")
 
 

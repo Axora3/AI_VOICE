@@ -56,21 +56,32 @@ def fetch():
 
 
 def transcribe():
+    import numpy as np
     import sherpa_onnx
     import soundfile as sf
     d = glob.glob(CFG["voicestudio_root"] + r"\models\models--csukuangfj--sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8\snapshots\*")[0]
     rec = sherpa_onnx.OfflineRecognizer.from_transducer(
         encoder=f"{d}/encoder.int8.onnx", decoder=f"{d}/decoder.int8.onnx", joiner=f"{d}/joiner.int8.onnx",
         tokens=f"{d}/tokens.txt", model_type="nemo_transducer", num_threads=6)
+    t = glob.glob(CFG["voicestudio_root"] + r"\models\models--csukuangfj--sherpa-onnx-whisper-tiny\snapshots\*")[0]
+    part = lambda k: next(f for f in sorted(glob.glob(t + "/*"), key=len) if k in Path(f).name)
+    tiny = sherpa_onnx.OfflineRecognizer.from_whisper(encoder=part("encoder"), decoder=part("decoder"), tokens=part("tokens"), num_threads=6)
     bank = load()
     for b in bank:
-        if "ref_text" in b:
+        if b.get("ref_text"):
             continue
         w, sr = sf.read(str(OUT / "src" / b["source_file"]), dtype="float32", always_2d=True)
-        s = rec.create_stream()
-        s.accept_waveform(sr, w.mean(1))
-        rec.decode_stream(s)
-        b["ref_text"], b["ref_s"] = s.result.text.strip(), round(len(w) / sr, 1)
+        b["ref_s"] = round(len(w) / sr, 1)
+        w = w.mean(1)
+        w = w / max(float(np.abs(w).max()), 1e-6) * 0.9
+        w = np.concatenate([np.zeros(sr, np.float32), w, np.zeros(sr, np.float32)])  # clips that start mid-word gave an empty result without this
+        for r in (rec, tiny):
+            s = r.create_stream()
+            s.accept_waveform(sr, w)
+            r.decode_stream(s)
+            b["ref_text"] = s.result.text.strip()
+            if b["ref_text"]:
+                break
     save(bank)
     print("transcribed", sum(bool(b.get("ref_text")) for b in bank), "empty", sum(not b.get("ref_text") for b in bank))
 
