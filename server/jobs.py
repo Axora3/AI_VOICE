@@ -97,6 +97,7 @@ class JobManager:
         self.q: queue.Queue[str] = queue.Queue()
         self.cancel: set[str] = set()
         self.current: str | None = None
+        self.started: float | None = None
         self.paused = False  # batch queue pause: worker finishes the current chunk, then waits
         # crash recovery: anything left running becomes paused (resumable)
         self.db.x("UPDATE generations SET status='paused' WHERE status IN ('running','queued')")
@@ -190,7 +191,7 @@ class JobManager:
                                  "pause_after_ms": c.pause_after_ms, "speed": seg["speed"] or sp.get("speed"),
                                  "instruct": ", ".join(seg["instruct"]) if seg["instruct"] else None,
                                  "status": "pending", "voice_id": sp["voice_id"], "speaker": ln["speaker"],
-                                 "gain_db": float(sp.get("volume_db", 0.0))})
+                                 "gain_db": float(sp.get("volume_db", 0.0)), "line": ln.get("line")})
                     idx += 1
             if rows:
                 rows[-1]["pause_after_ms"] = int(sp.get("pause_ms", settings.get("speaker_pause_ms", 400)))
@@ -252,6 +253,7 @@ class JobManager:
                 continue
             g = g[0]
             self.current = gid
+            self.started = time.time()
             try:
                 self._run(g)
             except Exception as e:  # keep worker alive

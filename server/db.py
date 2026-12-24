@@ -55,13 +55,17 @@ class DB:
         self.conn.executescript(SCHEMA)
         # forward-compatible migrations
         cols = {r[1] for r in self.conn.execute("PRAGMA table_info(chunks)").fetchall()}
-        for col, decl in (("voice_id", "TEXT"), ("speaker", "TEXT"), ("gain_db", "REAL"), ("take", "INTEGER DEFAULT 0")):
+        for col, decl in (("voice_id", "TEXT"), ("speaker", "TEXT"), ("gain_db", "REAL"), ("take", "INTEGER DEFAULT 0"), ("line", "INTEGER")):
             if col not in cols:
                 self.conn.execute(f"ALTER TABLE chunks ADD COLUMN {col} {decl}")
         vcols = {r[1] for r in self.conn.execute("PRAGMA table_info(voices)").fetchall()}
         for col, decl in (("identity_id", "TEXT"), ("voice_role", "TEXT DEFAULT 'identity'"), ("embedding_sim", "REAL")):
             if col not in vcols:
                 self.conn.execute(f"ALTER TABLE voices ADD COLUMN {col} {decl}")
+        rcols = {r[1] for r in self.conn.execute("PRAGMA table_info(lab_ratings)").fetchall()}
+        for col in ("human", "reuse"):
+            if col not in rcols:
+                self.conn.execute(f"ALTER TABLE lab_ratings ADD COLUMN {col} INTEGER")
         self.conn.commit()
         self.lock = threading.Lock()
 

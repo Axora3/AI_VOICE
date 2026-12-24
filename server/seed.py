@@ -78,3 +78,39 @@ def seed_voices(db: DB, data: Path, root: Path) -> int:
             "verification": status, "created": now(), **extra})
         n += 1
     return n
+
+
+def seed_donated(db: DB, data: Path, root: Path) -> int:
+    """Donated CC0 voices (scripts/voice_bank.py) that passed the gate. The reference is the generated Mongolian clip.
+    A voice the user deleted is not brought back: its folder in data/voices marks it as already imported."""
+    bank_p = root / "samples" / "voice_bank" / "bank.json"
+    if not bank_p.exists():
+        return 0
+    from scripts.voice_bank import REF_MN
+    ok = sorted((b for b in json.loads(bank_p.read_text(encoding="utf-8")) if b.get("role")), key=lambda b: (b["f0"], b["id"]))
+    n, count = 0, {}
+    for b in ok:
+        g = "эрэгтэй" if b["f0"] < 165 else "эмэгтэй"
+        count[g] = count.get(g, 0) + 1
+        tone, cats = (("гүн", ["Гүн хоолой"]) if b["f0"] < 105 else ("дунд", ["Өгүүлэгч"]) if b["f0"] < 165 else
+                      ("намуухан", ["Зөөлөн хоолой"]) if b["f0"] < 195 else ("өндөр", ["Эрч хүчтэй"]))
+        vdir = data / "voices" / b["id"]
+        fields = {"voice_role": b["role"], "embedding_sim": b.get("self_sim"), "quality_score": round((1 - b["cer2_norm"]) * 100, 1),
+                  "identity_id": "id_" + b["identity"].removeprefix("d_")}
+        if db.q("SELECT 1 FROM voices WHERE id=?", (b["id"],)):
+            db.update("voices", {"id": b["id"]}, fields)
+            continue
+        if vdir.exists():
+            continue
+        vdir.mkdir(parents=True)
+        shutil.copy(root / "samples" / "voice_bank" / b["mn_file"], vdir / "reference.wav")
+        db.insert("voices", {
+            "id": b["id"], "name_mn": f"{g.capitalize()} {count[g]:03d} ({tone})", "gender": g, "language": "mn",
+            "description": "Зөвшөөрөлтэй хандивласан хүний хоолойгоор Монгол яриа. Хүйсийг дууны өндрөөс ойролцоолсон.",
+            "use_cases": dumps([]), "categories": dumps(cats), "engine": "omnivoice", "kind": "donated",
+            "ref_audio": f"voices/{b['id']}/reference.wav", "ref_text": REF_MN, "preview_audio": f"voices/{b['id']}/reference.wav",
+            "license": "Хоолой CC0; model CC-BY-NC, арилжааны бус",
+            "source": f"kyutai/tts-voices@323332d3 {b['source_file']}", "consent": "donor_terms_2025-06-26", "commercial_use": 0,
+            "verification": "verified", "created": now(), **fields})
+        n += 1
+    return n

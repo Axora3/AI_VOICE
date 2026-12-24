@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -68,7 +69,7 @@ SAFE_NAME = re.compile(r"[^\w\-. ]+", re.UNICODE)
 async def guard(request: Request, call_next):
     # request size limit
     cl = request.headers.get("content-length")
-    if cl and cl.isdigit() and int(cl) > MAX_BODY:
+    if cl and cl.isdigit() and int(cl) > MAX_BODY and request.url.path != "/api/dub/upload":  # video upload streams to disk with its own cap
         return JSONResponse({"detail": "Хүсэлт хэт том"}, status_code=413)
     # host check (DNS rebinding) + origin check for state-changing requests (CSRF from other sites)
     host = (request.headers.get("host") or "").split(":")[0]
@@ -277,7 +278,34 @@ async def dict_import(file: UploadFile = File(...), project_id: str | None = Non
 VOICE_FIELDS = {"name_mn", "gender", "description", "use_cases", "categories", "favorite", "quality_score"}
 
 
+def _peaks(wav: Path, n: int, cache: Path) -> list[int]:
+    """0-100 peak per slice of the real audio; cached, refreshed when the audio changes."""
+    st = wav.stat()
+    key = [n, st.st_mtime_ns, st.st_size]
+    try:
+        d = json.loads(cache.read_text(encoding="utf-8"))
+        if d["key"] == key:
+            return d["peaks"]
+    except (OSError, ValueError, KeyError):
+        pass
+    import numpy as np
+    import soundfile as sf
+    w, _ = sf.read(str(wav), dtype="float32", always_2d=True)
+    w = np.abs(w[:, 0])
+    edges = np.linspace(0, len(w), n + 1).astype(int)
+    p = np.array([w[a:b].max() if b > a else 0.0 for a, b in zip(edges, edges[1:])])
+    peaks = [int(x) for x in np.round(p / max(float(p.max()), 1e-6) * 100)]
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps({"key": key, "peaks": peaks}), encoding="utf-8")
+    return peaks
+
+
 def _voice_out(v: dict) -> dict:
+    rel = v.get("preview_audio") or v.get("ref_audio")
+    try:
+        v["peaks"] = _peaks(inside(DATA, rel), 40, DATA / "cache" / "peaks" / f"v_{v['id']}.json") if rel else None
+    except Exception:
+        v["peaks"] = None  # the UI then shows no waveform instead of an invented one
     for k in ("use_cases", "categories"):
         v[k] = json.loads(v[k] or "[]")
     v["favorite"] = bool(v["favorite"])
@@ -345,7 +373,7 @@ def voice_delete(vid: str):
     v = db.q("SELECT * FROM voices WHERE id=?", (vid,))
     if not v:
         raise HTTPException(404)
-    if v[0]["kind"] not in ("cloned", "designed"):
+    if v[0]["kind"] not in ("cloned", "designed", "donated"):
         raise HTTPException(400, "Энэ хоолойг устгах боломжгүй")
     db.x("DELETE FROM voices WHERE id=?", (vid,))
     return {"ok": True}
@@ -584,6 +612,7 @@ def job(gid: str):
     if not g:
         raise HTTPException(404)
     g = _gen_out(g[0])
+    g["elapsed_s"] = round(time.time() - jobs.started, 1) if jobs.current == gid and jobs.started else None
     g["chunks"] = db.q("SELECT idx,text,status,duration_s,error,pause_after_ms,speaker,voice_id,take FROM chunks "
                        "WHERE generation_id=? ORDER BY idx", (gid,))
     speakers = sorted({c["speaker"] for c in g["chunks"] if c["speaker"]})
@@ -672,7 +701,7 @@ def job_retry(gid: str, body: RetryIn | None = None):
 # ================================================================ history
 @app.get("/api/history")
 def history(q: str = "", project_id: str = "", status: str = "", limit: int = 200):
-    sql, args = "SELECT * FROM generations WHERE 1=1", []
+    sql, args = "SELECT * FROM generations WHERE status!='draft'", []
     if q:
         sql += " AND (name LIKE ? OR original_text LIKE ?)"
         args += [f"%{q}%", f"%{q}%"]
@@ -711,6 +740,26 @@ def history_audio(gid: str, fmt: str = "wav", download: bool = False):
             raise HTTPException(500, "Экспорт амжилтгүй")
     return FileResponse(out, media_type="audio/mpeg" if fmt == "mp3" else "audio/flac",
                         filename=f"{fname}.{fmt}" if download else None)
+
+
+@app.get("/api/history/{gid}/peaks")
+def history_peaks(gid: str, n: int = 600):
+    if not re.fullmatch(r"[a-f0-9]{12}", gid) or not 50 <= n <= 2000:
+        raise HTTPException(400)
+    g = db.q("SELECT output_path FROM generations WHERE id=?", (gid,))
+    if not g or not g[0]["output_path"]:
+        raise HTTPException(404)
+    return _peaks(inside(DATA, g[0]["output_path"]), n, DATA / "cache" / "peaks" / f"g_{gid}.json")
+
+
+@app.get("/api/speed")
+def speed(num_step: int = 32):
+    """Speed measured on this computer: median render-seconds per audio-second of recent jobs, scaled by steps
+    (cost is linear in steps, see BENCHMARK_REPORT)."""
+    rows = db.q("SELECT gen_seconds, duration_s, settings FROM generations WHERE status='done' AND engine='omnivoice' "
+                "AND gen_seconds>0 AND duration_s>4 ORDER BY created DESC LIMIT 40")
+    r = sorted(x["gen_seconds"] / x["duration_s"] * 32 / max(8, int(json.loads(x["settings"] or "{}").get("num_step", 32))) for x in rows)
+    return {"rtf": round(r[len(r) // 2] * num_step / 32, 3) if r else None, "samples": len(r)}
 
 
 class GenPatch(BaseModel):
@@ -898,6 +947,12 @@ class EditIn(BaseModel):
     loudnorm: bool = False          # EBU R128 two-pass-free single pass, -16 LUFS (podcast/YouTube)
     limiter: bool = True
     name: str | None = Field(None, max_length=120)
+    op: str = Field("keep", pattern="^(keep|cut|duplicate|split)$")  # what to do with the selected region
+    eq_low: float = Field(0.0, ge=-12, le=12)
+    eq_mid: float = Field(0.0, ge=-12, le=12)
+    eq_high: float = Field(0.0, ge=-12, le=12)
+    denoise: float = Field(0.0, ge=0, le=30)   # dB of broadband noise reduction (FFT)
+    draft: bool = False             # editor working step: hidden from history until kept
 
 
 def _ff(args: list[str], timeout: int = 600) -> None:
@@ -909,7 +964,24 @@ def _ff(args: list[str], timeout: int = 600) -> None:
         raise HTTPException(500, "FFmpeg алдаа: " + r.stderr.decode("utf-8", "replace")[-300:])
 
 
-def _new_audio_generation(src_rows: list[dict], out_rel: str, name: str, settings: dict) -> dict:
+def _region_edit(src: Path, dst: Path, op: str, t0: float, t1: float) -> None:
+    """Remove or repeat [t0, t1] with an 8 ms crossfade at every joint so no click is introduced."""
+    import numpy as np
+    import soundfile as sf
+    w, sr = sf.read(str(src), dtype="float32")
+    a, b, n = int(t0 * sr), min(len(w), int(t1 * sr)), int(0.008 * sr)
+    parts = [w[:a], w[b:]] if op == "cut" else [w[:b], w[a:b], w[b:]]
+    parts = [p for p in parts if len(p) > n]
+    if not parts:
+        raise HTTPException(400, "Бүх аудиог таслах боломжгүй")
+    out = parts[0]
+    ramp = np.linspace(0, 1, n, dtype=np.float32)
+    for p in parts[1:]:
+        out = np.concatenate([out[:-n], out[-n:] * (1 - ramp) + p[:n] * ramp, p[n:]])
+    sf.write(str(dst), out, sr, subtype="PCM_16")
+
+
+def _new_audio_generation(src_rows: list[dict], out_rel: str, name: str, settings: dict, status: str = "done") -> dict:
     import soundfile as _sf
     gid = out_rel.split("/")[-1].split(".")[0]
     info = _sf.info(str(DATA / out_rel))
@@ -917,7 +989,7 @@ def _new_audio_generation(src_rows: list[dict], out_rel: str, name: str, setting
     db.insert("generations", {"id": gid, "name": name, "project_id": first["project_id"], "voice_id": first["voice_id"],
                               "engine": "edit", "original_text": "\n".join(r["original_text"] or "" for r in src_rows),
                               "normalized_text": "\n".join(r["normalized_text"] or "" for r in src_rows),
-                              "settings": dumps(settings), "status": "done", "progress": 1, "output_path": out_rel,
+                              "settings": dumps(settings), "status": status, "progress": 1, "output_path": out_rel,
                               "duration_s": round(info.duration, 2), "file_size": (DATA / out_rel).stat().st_size,
                               "gen_seconds": 0, "license": first["license"], "variant_of": first["id"],
                               "created": now(), "updated": now()})
@@ -935,7 +1007,29 @@ def edit_audio(e: EditIn):
     end = min(e.trim_end, dur) if e.trim_end else dur
     if end - e.trim_start < 0.1:
         raise HTTPException(400, "Сонгосон хэсэг хэт богино")
+    status = "draft" if e.draft else "done"
+    if e.op == "split":
+        at = e.trim_start
+        if not 0.1 < at < dur - 0.1:
+            raise HTTPException(400, "Хуваах цэгээ аудионы дунд сонгоно уу")
+        out = []
+        for i, (a, b) in enumerate(((0.0, at), (at, dur)), 1):
+            rel = f"outputs/{new_id()}.wav"
+            _ff(["-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", str(inside(DATA, src["output_path"])), "-c:a", "pcm_s16le", str(DATA / rel)])
+            out.append(_new_audio_generation([src], rel, f"{e.name or src['name']} ({i}/2)"[:120], {"edit": e.model_dump()}, status))
+        return {"parts": out}
+    region_tmp = None
+    if e.op in ("cut", "duplicate"):
+        region_tmp = DATA / "cache" / f"edit_{new_id()}.wav"
+        _region_edit(inside(DATA, src["output_path"]), region_tmp, e.op, e.trim_start, end)
+        import soundfile as sf
+        e.trim_start, end = 0.0, sf.info(str(region_tmp)).duration
     filt = []
+    if e.denoise:
+        filt.append(f"afftdn=nr={e.denoise:.0f}:nf=-40:tn=1")
+    for freq, width, g in ((120, 1.2, e.eq_low), (1000, 1.4, e.eq_mid), (6000, 1.2, e.eq_high)):
+        if g:
+            filt.append(f"equalizer=f={freq}:t=o:w={width}:g={g:.1f}")
     if e.remove_silence:
         filt.append("silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=-1:stop_threshold=-45dB:stop_duration=0.5")
     if e.tempo != 1.0:
@@ -953,11 +1047,21 @@ def edit_audio(e: EditIn):
         filt.append("alimiter=limit=0.89")
     gid = new_id()
     out_rel = f"outputs/{gid}.wav"
-    args = ["-ss", f"{e.trim_start:.3f}", "-to", f"{end:.3f}", "-i", str(inside(DATA, src["output_path"]))]
+    args = ["-ss", f"{e.trim_start:.3f}", "-to", f"{end:.3f}", "-i", str(region_tmp or inside(DATA, src["output_path"]))]
     if filt:
         args += ["-af", ",".join(filt)]
     _ff(args + ["-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", str(DATA / out_rel)])
-    return _new_audio_generation([src], out_rel, e.name or f"{src['name']} (засвар)", {"edit": e.model_dump()})
+    if region_tmp:
+        region_tmp.unlink(missing_ok=True)
+    base = re.sub(r"( \(засвар\))+$", "", src["name"] or "Аудио")
+    return _new_audio_generation([src], out_rel, e.name or f"{base} (засвар)", {"edit": e.model_dump()}, status)
+
+
+@app.post("/api/edit/{gid}/keep")
+def edit_keep(gid: str):
+    if not db.x("UPDATE generations SET status='done', updated=? WHERE id=? AND status='draft'", (now(), gid)):
+        raise HTTPException(404)
+    return {"ok": True}
 
 
 class MergeIn(BaseModel):
@@ -1075,6 +1179,45 @@ def lab_items(set: str = "eval20"):
     return out
 
 
+def _quick_pick() -> list[dict]:
+    """~16 representative clips: every requested situation once, voices rotated, no file twice."""
+    ev, pace = _lab_items("eval20"), _lab_items("pace_ab")
+    out, seen, used = [], set(), {}
+
+    def take(pool, why, set_name, n=1):
+        for _ in range(n):
+            c = [i for i in pool if (set_name, i["file"]) not in seen]
+            if not c:
+                return
+            i = min(c, key=lambda x: (used.get(x["voice"], 0), x["file"]))
+            seen.add((set_name, i["file"]))
+            used[i["voice"]] = used.get(i["voice"], 0) + 1
+            out.append({"set": set_name, "why": why, **{k: i.get(k) for k in ("file", "voice", "text")},
+                        "url": f"/api/lab/audio/{set_name}/{i['file']}"})
+
+    def cat(*names):
+        return [i for i in ev if i.get("category") in names]
+    take(cat("simple"), "Энгийн өгүүлбэр", "eval20", 2)
+    take(cat("question"), "Асуулт", "eval20", 2)
+    take(cat("numbers", "money", "date"), "Тоо, огноо, мөнгө", "eval20", 2)
+    take(cat("foreign", "abbrev"), "Гадаад үг, товчлол", "eval20", 2)
+    take(cat("emotion"), "Сэтгэл хөдлөл", "eval20", 2)
+    take(cat("cinematic", "story"), "Өгүүлэмж", "eval20", 2)
+    take(cat("long"), "Урт өгүүлбэр", "eval20")
+    take(sorted(ev, key=lambda i: -(i.get("asr_agreement") or 0))[:5], "Хоёр ASR санал зөрсөн", "eval20")
+    if pace:
+        idx = max(i["idx"] for i in pace)
+        for v, why in (("auto", "Хэмнэл: engine-ийн өөрийн"), ("pace12.5", "Хэмнэл: удаан")):
+            take([i for i in pace if i["voice"] == v and i["idx"] == idx], why, "pace_ab")
+    return out
+
+
+@app.get("/api/lab/quick")
+def lab_quick():
+    rated = {(r["set_name"], r["file"]): r for r in db.q("SELECT * FROM lab_ratings")}
+    return [{**i, "rating": rated.get((i["set"], i["file"]))} for i in _quick_pick()]
+
+
 @app.get("/api/lab/audio/{set_name}/{file}")
 def lab_audio(set_name: str, file: str):
     if set_name not in LAB_SETS or not re.fullmatch(r"[\w\-.]+\.wav", file):
@@ -1090,6 +1233,8 @@ class LabRate(BaseModel):
     pronunciation: int | None = Field(None, ge=1, le=5)
     rhythm: int | None = Field(None, ge=1, le=5)
     emotion: int | None = Field(None, ge=1, le=5)
+    human: int | None = Field(None, ge=1, le=5)
+    reuse: int | None = Field(None, ge=1, le=5)
     note: str = Field("", max_length=500)
 
 
@@ -1097,8 +1242,9 @@ class LabRate(BaseModel):
 def lab_rate(r: LabRate):
     if r.set not in LAB_SETS:
         raise HTTPException(400)
-    db.x("INSERT OR REPLACE INTO lab_ratings VALUES (?,?,?,?,?,?,?,?,?)",
-         (r.set, r.file, r.voice, r.naturalness, r.pronunciation, r.rhythm, r.emotion, r.note, now()))
+    db.x("INSERT OR REPLACE INTO lab_ratings (set_name,file,voice,naturalness,pronunciation,rhythm,emotion,human,reuse,note,updated) "
+         "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+         (r.set, r.file, r.voice, r.naturalness, r.pronunciation, r.rhythm, r.emotion, r.human, r.reuse, r.note, now()))
     return {"ok": True}
 
 
@@ -1159,6 +1305,14 @@ def lab_summary(set: str = "eval20"):
     return sorted(out, key=lambda x: (x["cer2_norm"] is None, x["cer2_norm"] or 0))
 
 
+# ================================================================ studio modules
+from server import routes_dub, routes_subs, routes_train  # noqa: E402
+
+routes_subs.register(app, db, DATA, safe_filename)
+routes_train.register(app, DATA)
+routes_dub.register(app, db, jobs, DATA, ffmpeg, safe_filename)
+
+
 # ================================================================ static frontend
 @app.get("/")
 def index():
@@ -1170,8 +1324,13 @@ app.mount("/static", StaticFiles(directory=str(ROOT / "frontend")), name="static
 
 def main():
     import uvicorn
-    from server.seed import seed_voices
+    # editor working steps nobody kept (files and rows created only by the editor)
+    for g in db.q("SELECT id, output_path FROM generations WHERE status='draft'"):
+        inside(DATA, g["output_path"]).unlink(missing_ok=True)
+        db.x("DELETE FROM generations WHERE id=?", (g["id"],))
+    from server.seed import seed_donated, seed_voices
     seed_voices(db, DATA, ROOT)
+    seed_donated(db, DATA, ROOT)
     host = "127.0.0.1"  # never expose: no authentication
     uvicorn.run(app, host=host, port=int(CFG["port"]), log_level="info")
 

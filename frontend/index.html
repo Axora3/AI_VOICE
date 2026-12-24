@@ -3,30 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MONGOL VOICE STUDIO</title>
-<link rel="stylesheet" href="/static/app.css">
+<title>Mongol Voice Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F2B880' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M3 10v4M7.5 6v12M12 3v18M16.5 7.5v9M21 10.5v3'/%3E%3C/svg%3E">
+<link rel="preload" href="/static/fonts/Onest.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/studio.css">
 </head>
 <body>
+<a class="skip" href="#page" onclick="event.preventDefault();document.getElementById('page').focus()">Үндсэн хэсэг рүү очих</a>
 <div class="app" id="app">
-  <aside class="side" id="side" aria-label="Цэс"></aside>
+  <aside class="side" id="side" aria-label="Үндсэн цэс"></aside>
+  <div class="scrim" id="scrim"></div>
   <div class="main">
     <header class="top">
-      <button class="icon-btn" id="collapse" title="Цэс хураах/дэлгэх" aria-label="Цэс хураах"></button>
-      <h1 id="pageTitle">Хоолойн студи</h1>
-      <select id="projectSel" style="width:auto;max-width:200px" aria-label="Төсөл"></select>
+      <button class="icon-btn" id="collapse" title="Цэс хураах, дэлгэх" aria-label="Цэс хураах, дэлгэх"></button>
+      <h1 id="pageTitle"></h1>
+      <select id="projectSel" aria-label="Төсөл сонгох"><option value="">Төсөлгүй</option></select>
       <span class="sp"></span>
-      <span class="pill" id="engPill"><i class="dot"></i><span>Engine…</span></span>
-      <span class="pill" id="gpuPill"><i class="dot"></i><span>GPU…</span></span>
-      <span class="pill" id="jobPill" hidden><i class="dot warn"></i><span></span></span>
-      <button class="icon-btn" id="themeBtn" title="Өнгө солих" aria-label="Өнгө солих"></button>
-      <button class="icon-btn" id="rightBtn" title="Тохиргооны самбар" aria-label="Тохиргооны самбар"></button>
+      <button class="pill" id="engPill" title="Системийн төлөв"></button>
+      <button class="pill" id="gpuPill" title="GPU санах ой"></button>
+      <button class="icon-btn" id="themeBtn" title="Бараан, цайвар горим" aria-label="Бараан, цайвар горим солих"></button>
+      <button class="icon-btn" id="gearBtn" title="Тохиргоо" aria-label="Тохиргоо"></button>
+      <button class="icon-btn" id="rightBtn" title="Тохиргооны самбар" aria-label="Тохиргооны самбар нээх, хаах"></button>
     </header>
     <div class="content">
       <main class="page" id="page" tabindex="-1"></main>
-      <aside class="right" id="right"><div class="resizer" id="resizer"></div><div id="rightInner"></div></aside>
+      <aside class="right" id="right" aria-label="Тохиргооны самбар"><div class="resizer" id="resizer"></div><div id="rightInner"></div></aside>
     </div>
   </div>
 </div>
+<script src="/static/core.js"></script>
+<script src="/static/studio.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,228 @@
+#sec	requirement	status	evidence	limitation
+#02 Үндсэн хязгаарлалт
+02	Нэмэлт төсөв $0, төлбөртэй API байхгүй	V	кодын шалгалт
+02	Login, registration байхгүй	V	UI, API
+02	Subscription, credit, payment байхгүй	V	UI, API
+02	API key шаардахгүй	V	бүх тест key-гүй
+02	Cloud inference шаардахгүй, offline ажиллана	V	HF_HUB_OFFLINE=1 горимд бүх үүсгэлт
+02	Хиймэл Pro lock байхгүй	V	UI
+02	Өгөгдлийг гадагш илгээхгүй, telemetry байхгүй	V	127.0.0.1, гадны asset 0
+02	Хуурамч voice, sample, progress байхгүй	V	voice_gate, chunk-ийн бодит явц
+02	Дэмжигдээгүй control-ыг ажилладаг мэт харуулахгүй	V	tags.py төлөв
+02	UI, тайлан Монгол хэлтэй	V	UI
+#03 Hardware
+03	Hardware, software-ийн бодит шалгалт, тайлан	V	HARDWARE_REPORT.md
+03	FP16, FP32 benchmark	V	BENCHMARK_REPORT.md
+03	GGUF, Vulkan benchmark	D		Windows binary байхгүй; хэрэглэгч хойшлуулсан
+03	CPU fallback benchmark	N		device=cpu тохиргоо бий, хэмжээгүй
+03	Одоо байгаа орчныг эвдэхгүй	V	VoiceStudio venv-д package нэмээгүй
+#04-06 Судалгаа
+04	Skills inventory	V	PHASE0_REPORT.md
+05	Upstream repo, model судалгаа	V	REUSE_AUDIT.md
+06	Reuse audit, архитектурын шийдвэр	V	ARCHITECTURE_DECISION.md
+#07 Лиценз
+07	Model бүрийн лицензийн бүртгэл	V	MODEL_LICENSES.md, LICENSE_REPORT.md
+07	Commercial-safe filter, хориг, шалтгаан	V	api_smoke2 (403)
+07	Арилжаанд ашиглах боломжтой Монгол engine	L	COMMERCIAL_ENGINE_REPORT.md	Баталгаатай нь олдоогүй
+07	Зөвхөн зөвшөөрөлтэй хоолой	V	VOICE_LIBRARY_REPORT.md
+#08 Бүтэц
+08	Төслийн бүтэц, .gitignore, SQLite	V	git check-ignore
+#09-10 Дизайн
+09	Dark-first design tokens, нэг icon систем	V	screenshot
+09	Light mode	V	screenshot
+09	System theme	U	settings page
+09	Монгол кириллийг дэмждэг font	V	screenshot
+10	Sidebar бүх хэсэгтэй, хураах боломжтой	V	browser
+10	Top bar: төсөл, engine, GPU, ажил, theme	V	browser
+10	Баруун самбар: Settings, History таб, resize, нуух	P	browser	Resize-ийг автомат тестээр шалгаагүй
+10	Responsive layout	V	4 хэмжээнд шалгасан
+#11 Voice Studio
+11	Paste, editor, autosave, undo/redo	V	browser
+11	TXT, DOCX, SRT импорт	V	api_smoke
+11	Тэмдэгт, үг, хугацааны тоолуур	V	browser
+11	Voice сонгох, preview	V	browser
+11	Language сонгох	P	UI	Зөвхөн Монгол
+11	Generate, cancel, retry, regenerate	V	longform_test, crash_e2e
+11	Төсөлд хадгалах	V	api_smoke
+11	WAV, MP3, FLAC экспорт	V	browser fetch
+11	Original, normalized бичвэр хуулах	U	код
+11	10,000+ тэмдэгт semantic chunking	V	longform_test
+#12 Voice Library
+12	Metadata: нэр, хүйс, хэл, тайлбар, лиценз, эх сурвалж, consent	V	VOICE_INVENTORY.json
+12	Хайлт, хүйс, ангилал, дуртай, лицензийн шүүлтүүр	V	browser
+12	Engine, хэл, use-case шүүлтүүр	P	browser	Нэг engine, нэг хэлтэй тул тусдаа шүүлтүүргүй
+12	Чанараар эрэмбэлэх	V	API
+12	Preview бодитоор тоглодог	V	browser
+12	Voice импорт	V	clone_e2e
+12	Metadata засах UI	P	API	PATCH API бий, UI зөвхөн дуртай
+12	Локал хоолой устгах	V	gpu_e2e
+12	Smoke test, quarantine	V	voice_gate.py
+12	Identity ба preset тусдаа тоолол	V	VOICE_IDENTITY_REPORT.md
+12	V1: 30 ялгаатай хоолой	@V30
+12	V2: 100 ялгаатай хоолой	@V100
+12	Урт хугацаа: 300+ ялгаатай хоолой	N		Эх сурвалж 228 хүн
+#13 Voice Cloning
+13	WAV, MP3, FLAC, M4A импорт	P	clone_e2e	WAV-аар шалгасан; бусад нь ffmpeg-ээр
+13	Микрофон бичлэг	U	код	Хэрэглэгчийн микрофон хэрэгтэй
+13	Consent баталгаажуулалт	V	api_smoke
+13	Чимээ, clipping, чимээгүй хэсгийн шалгалт	V	audio_check.py, modules_e2e
+13	VAD	P	audio_check.py	Энергид суурилсан; Silero VAD ашиглаагүй
+13	Optional noise reduction	N
+13	Reference transcript	V	clone_e2e
+13	Speaker consistency, давхардлын шалгалт	V	clone_e2e
+13	Туршилтын үүсгэлт, профайл хадгалах, дахин ашиглах	V	clone_e2e
+#14 Voice Design
+14	Дэмжигддэг тохиргоо, variant, seed, preview, хадгалах	V	gpu_e2e
+14	Чөлөөт текст тайлбараар хоолой	D		OmniVoice дэмждэггүй; UI шууд хэлдэг
+#15 Voice Training
+15	300 Монгол өгүүлбэр, төрөл бүрийн ангилал	V	test_studio_modules
+15	Тусдаа 20 unseen өгүүлбэр, давхардалгүй	V	test_studio_modules
+15	Recorder: Space, replay, re-record, skip, prev/next	U	browser	Бодит микрофоноор туршаагүй
+15	Микрофон сонгох, level meter, clipping анхааруулга	U	код	Бодит микрофоноор туршаагүй
+15	Чимээний анхааруулга, чанарын шалгалт	V	modules_e2e
+15	Явц, session үргэлжлүүлэх	V	modules_e2e
+15	48 kHz WAV master	V	modules_e2e
+15	Dataset manifest, train/val/test, экспорт	V	modules_e2e
+15	Муу клип хасах	V	modules_e2e
+15	Transcript-ийг ASR-аар тулгах	N
+15	Давхардсан клип илрүүлэх	P	код	Өгүүлбэр бүр нэг файл тул давхардахгүй; агуулгаар шалгахгүй
+15	YouTube импорт (өөрийн видео), Demucs	N
+15	LoRA training, checkpoint, resume, evaluation	H	/api/train/readiness	6 GB VRAM; суусан OmniVoice-д LoRA код байхгүй
+#16 Normalization
+16	Тоо, бутархай, хувь, мөнгө, нэгж, хасах тоо	V	pytest
+16	Огноо, цаг, утас, ром тоо	V	pytest
+16	Товчлол, байгууллага, нөхцөл залгалт	V	pytest
+16	Гадаад нэр, англи үг	V	pytest
+16	URL, email	P	код	Тестгүй; латин үсгийг бүрэн уншихгүй
+16	Unicode, холимог үсэг, хашилт, олон цэг	V	pytest
+16	Original ба normalized зэрэгцүүлж харах	V	browser
+16	Дүрэм бүр regression тесттэй	P	pytest	URL, email дутуу
+#17 Толь
+17	Нэмэх, засах, устгах	V	api_smoke
+17	CSV/JSON импорт, экспорт	V	pytest, api_smoke
+17	Төслийн ба ерөнхий толь	V	api_smoke
+17	Гадаад үгийн бэлэн толь (ангилалтай)	V	pytest
+#18 Emotion
+18	120+ tag catalog, ангилал	V	pytest (142)
+18	Capability matrix	V	pytest
+18	Tag чангаар уншигдахгүй	V	pytest, longform
+18	Unsupported анхааруулга	V	api_smoke
+18	Cursor-т оруулах, хайх, tooltip, undo	V	browser
+18	Сэтгэл хөдлөлийн бодит удирдлага (уур, гуниг...)	D		OmniVoice-д байхгүй
+18	Лицензтэй SFX	N
+#19 AI туслах
+19	ChatGPT горим: prompt, paste, validate, харьцуулах	V	browser, JS тест
+19	Tag бүрийг сонгох, apply, undo	V	browser
+19	Local LLM	N		Model татах зөвшөөрөл хэрэгтэй (2–5 GB)
+19	Rule-based fallback	V	browser
+19	Expression intensity 3 түвшин	V	browser
+#20 Reading improvement
+20	Цэг тэмдэг, завсарлага, зай, харьцуулалт, apply, undo	V	browser, JS тест
+20	Story Assistant тусдаа горим	N
+#21 Multi-speaker
+21	Нэмэх, хасах, хувилах, нэр, дараалал	V	browser
+21	Яригч бүрд хоолой, хурд, түвшин, завсар	V	browser
+21	Яригч бүрд emotion	P	tag-аар	Тусдаа тохиргоо байхгүй
+21	Нэг яригчийг дахин үүсгэх	V	browser
+21	Нийлмэл ба тусдаа track	V	browser
+#22 Тохиргоо
+22	Speed, seed, steps, guidance, завсар, түвшин	V	browser
+22	Pitch, temperature	D		Engine-д байхгүй тул харуулаагүй
+22	Stability, similarity	D		Engine-д байхгүй тул харуулаагүй
+22	Sample rate сонгох	N		24 kHz тогтмол
+22	10 preset, reset	V	browser
+#23 Variants
+23	1–4 хувилбар, seed бүртгэл	U	код
+23	A/B харьцуулалт, favorite result	P	Lab	Студи дотор A/B байхгүй
+#24 Long-form
+24	Chapter, өгүүлбэр, догол мөр, chunk	V	pytest
+24	Явц, pause, resume, cancel, retry	V	gpu_e2e, longform_test
+24	Checkpoint, crash recovery	V	crash_e2e
+24	Давхардал, audio cache	V	gpu_e2e, crash_e2e
+24	Нийлүүлэлт, fade	V	pytest
+24	Loudness normalization	P	код	Peak; LUFS зөвхөн Audio Editor-т
+24	40–60 минутын бодит үүсгэлт	P	longform_test	12 минут хүртэл туршсан
+#25 Player
+25	Play, seek, waveform, хугацаа, volume, loop	V	browser
+25	0.75–2x тоглуулах хурд, экспортын хурдаас тусдаа	V	browser
+25	Mute, compare	N
+25	Keyboard shortcut	V	browser
+#26 Audio Editor
+26	Trim, merge, fade, crossfade, volume, tempo	V	api_smoke2
+26	Чимээгүй хасах, loudness, limiter	U	код	Loudness-ийг тестэд ажиллуулсан, silence removal тусдаа тестгүй
+26	Split, EQ, noise reduction	N
+26	Non-destructive	V	api_smoke2
+#27 Subtitle
+27	SRT, VTT, JSON, transcript	V	modules_e2e
+27	Sentence-level	V	modules_e2e
+27	Word-level (бодит alignment)	V	modules_e2e
+27	Хугацаа засах UI	V	browser, modules_e2e
+#28 Dubbing
+28	Видео импорт, аудио салгах	@DUB
+28	Transcription	@DUBT
+28	Орчуулга оруулах, засах	@DUB
+28	Local орчуулга	L		NLLB CC-BY-NC, чанар баталгаагүй
+28	Яригчид хоолой өгөх	@DUB
+28	Яригчийг автоматаар ялгах	N
+28	TTS, timeline, микс, видео экспорт	@DUB
+#29 History
+29	Хадгалалт, бүх талбар	V	crash_e2e
+29	Хайх, шүүх, preview, татах, нэр солих, bulk delete	V	browser, api_smoke2
+29	Эрэмбэлэх	N
+29	Студид дахин ашиглах, дахин үүсгэх	V	browser
+29	Төсөлд шилжүүлэх UI	P	API	PATCH API бий, UI байхгүй
+#30 Projects
+30	Үүсгэх, нэр, архив, устгах, аудио асуух	V	api_smoke
+30	Төслийн толь	V	api_smoke
+30	Төслийн voice preset, тохиргоо	N
+30	Төсөл тус бүрийн backup	N		Бүх studio-г нөөцөлдөг
+30	Фолдер нээх	N
+#31 Model Manager
+31	Жагсаалт, лиценз, хэмжээ, төлөв	V	browser
+31	Load, unload	V	api
+31	Татах, pause, checksum, устгах UI	N		Татах бүрд зөвшөөрөл авдаг script
+31	Self-test, benchmark UI	N
+31	CPU/GPU сонгох	P	config	studio.json-оор
+#32 Optimization
+32	Idle unload, нэг GPU worker	V	browser
+32	OOM боловсруулалт	U	код	Зориудаар үүсгээгүй
+32	Low VRAM, Balanced зэрэг profile	N
+32	GPU, VRAM, CPU, RAM, disk харуулах	V	browser
+#33 TOON ARCHIVE
+33	Preset (Cinematic, Manhwa Recap)	V	browser
+33	Scene WAV, master, MP3, SRT, JSON timing, Remotion	V	api_smoke2
+33	Word-level timing bundle дотор	N		Subtitle Studio-оос тусад нь
+33	Лицензийн шалгалт	V	api_smoke2
+33	Одоо байгаа TOON төсөлд хүрээгүй	V
+#34 API
+34	Бүх endpoint, OpenAPI	V	/docs
+34	127.0.0.1, origin, host, хэмжээ, зам шалгах	V	api_smoke
+#35 Settings
+35	Theme, анхдагч хоолой, reset	V	browser
+35	Анхдагч формат, фолдер, төсөл	N
+35	Backup, restore UI	P	script	PowerShell script-ээр
+35	Англи UI	N
+#36 Security
+36	Shell injection, path traversal, upload шалгалт	V	api_smoke
+36	Overwrite хамгаалалт, хэрэглэгчийн файл хадгалах	V	Restore тест
+#37 Windows
+37	Setup, Start, Stop, Diagnose, Backup, Restore	V	бүгдийг ажиллуулсан
+37	Update	U	parse
+37	Admin эрх шаардахгүй	V
+#38 Quality control
+38	CER, WER, speaker similarity, RTF, VRAM	V	DUAL_ASR_REPORT.md, BENCHMARK_REPORT.md
+38	Хоёр ASR cross-check	V	DUAL_ASR_REPORT.md
+38	20 unseen өгүүлбэр	V	eval20
+38	Хүний blind A/B үнэлгээ	U	Lab бэлэн	Хэрэглэгч сонсоогүй
+38	Хурдан үнэлгээ 12–20 клип	V	modules_e2e, browser
+#39 Testing
+39	Unit, API, JS, бодит model тест	V	TEST_REPORT.md
+39	Автомат Playwright suite	N		Browser pane-ээр хийсэн
+39	Offline inference	V
+39	CPU fallback, Low VRAM тест	N
+39	Keyboard navigation	P	browser	Гол товчлолуудыг шалгасан
+#41-43 Баримт
+41	Feature matrix	V	энэ файл
+42	README, бодит screenshot	V
+42	Demo screen recording	N		Хэрэглэгчийн оролцоо
+43	Бүх тайлан, WAV/MP3 sample	P	docs/, samples/	Зарим тайлан нэгтгэгдсэн

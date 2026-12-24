@@ -1,0 +1,52 @@
+{
+  "brands": {
+    "youtube": "Юутүүб", "google": "Гүүгл", "facebook": "Фэйсбүүк", "instagram": "Инстаграм", "tiktok": "Тикток",
+    "chatgpt": "Чат жи пи ти", "claude": "Клод", "anthropic": "Антропик", "openai": "Оупен эй ай", "gemini": "Жеминай",
+    "windows": "Виндоус", "linux": "Линукс", "nvidia": "Энвидиа", "microsoft": "Майкрософт", "github": "Гитхаб",
+    "discord": "Дискорд", "telegram": "Телеграм", "whatsapp": "Ватсапп", "messenger": "Мессенжер", "twitter": "Твиттер",
+    "zoom": "Зүүм", "apple": "Эппл", "iphone": "Айфон", "ipad": "Айпад", "macbook": "Макбүүк", "android": "Андройд",
+    "samsung": "Самсунг", "xiaomi": "Шяоми", "huawei": "Хуавэй", "sony": "Сони", "netflix": "Нетфликс", "disney": "Дисней",
+    "spotify": "Спотифай", "amazon": "Амазон", "tesla": "Тесла", "toyota": "Тоёота", "intel": "Интел", "adobe": "Адоби",
+    "photoshop": "Фотошоп", "capcut": "Капкат", "canva": "Канва", "paypal": "Пэйпал", "visa": "Виза", "uber": "Убер",
+    "reddit": "Реддит", "wikipedia": "Википедиа", "steam": "Стийм", "playstation": "Плэйстэйшн", "xbox": "Эксбокс",
+    "nintendo": "Нинтендо", "minecraft": "Майнкрафт", "roblox": "Роблокс", "excel": "Эксел", "word": "Ворд",
+    "gmail": "Жимэйл", "chrome": "Кроум", "firefox": "Файрфокс", "bitcoin": "Биткойн", "nike": "Найк", "adidas": "Адидас"
+  },
+  "tech": {
+    "python": "Пайтон", "javascript": "Жаваскрипт", "java": "Жава", "html": "эйч ти эм эл", "app": "апп", "website": "вэбсайт",
+    "web": "вэб", "internet": "интернэт", "online": "онлайн", "offline": "оффлайн", "computer": "компьютер", "laptop": "лаптоп",
+    "smartphone": "смартфон", "bluetooth": "блютүүз", "wifi": "вайфай", "wi-fi": "вайфай", "email": "имэйл", "e-mail": "имэйл",
+    "server": "сервер", "cloud": "клауд", "data": "дата", "software": "софтвэр", "hardware": "хардвэр", "update": "апдэйт",
+    "download": "даунлоуд", "upload": "аплоуд", "login": "логин", "password": "пассворд", "link": "линк", "file": "файл",
+    "code": "код", "robot": "робот", "chatbot": "чатбот", "startup": "стартап", "marketing": "маркетинг", "design": "дизайн",
+    "designer": "дизайнер", "developer": "девелопер", "manager": "менежер", "project": "прожект", "test": "тест",
+    "crypto": "крипто", "blockchain": "блокчейн", "gaming": "гейминг", "game": "гейм", "gamer": "геймер", "pro": "про",
+    "com": "ком", "org": "орг", "net": "нэт", "mn": "эм эн", "ok": "окей"
+  },
+  "media": {
+    "anime": "аниме", "manga": "манга", "manhwa": "манхва", "manhua": "манхуа", "webtoon": "вэбтүүн", "recap": "рикап",
+    "podcast": "подкаст", "video": "видео", "audio": "аудио", "blog": "блог", "vlog": "влог", "stream": "стрим",
+    "streamer": "стример", "live": "лайв", "like": "лайк", "share": "шэйр", "comment": "коммент", "subscribe": "сабскрайб",
+    "channel": "чаннел", "shorts": "шортс", "reels": "рийлс", "story": "стори", "trailer": "трэйлер", "season": "сизон",
+    "episode": "эпизод", "boss": "босс", "level": "левел", "hunter": "хантер", "dungeon": "данжон", "guild": "гилд",
+    "skill": "скилл", "quest": "квест", "rank": "ранк", "system": "систем", "solo": "соло", "leveling": "левелинг"
+  },
+  "places": {
+    "london": "Лондон", "paris": "Парис", "tokyo": "Токио", "seoul": "Сөүл", "beijing": "Бээжин", "berlin": "Берлин",
+    "moscow": "Москва", "new": "Нью", "york": "Йорк", "washington": "Вашингтон", "chicago": "Чикаго", "dubai": "Дубай",
+    "singapore": "Сингапур", "bangkok": "Бангкок", "busan": "Бусан", "osaka": "Осака", "america": "Америк", "korea": "Солонгос",
+    "japan": "Япон", "china": "Хятад", "hollywood": "Холливүүд"
+  },
+  "names": {
+    "elon": "Илон", "musk": "Маск", "steve": "Стив", "jobs": "Жобс", "bill": "Билл", "gates": "Гейтс", "mark": "Марк",
+    "zuckerberg": "Закерберг", "john": "Жон", "michael": "Майкл", "david": "Дэйвид", "james": "Жеймс", "robert": "Роберт",
+    "william": "Вилльям", "mary": "Мэри", "anna": "Анна", "emma": "Эмма", "jack": "Жак", "peter": "Питер", "thomas": "Томас",
+    "alex": "Алекс", "sung": "Сон", "jin-woo": "Жин Ү", "kim": "Ким", "lee": "Ли", "park": "Пак", "naruto": "Нарүто",
+    "sam": "Сэм", "altman": "Алтман", "taylor": "Тэйлор", "swift": "Свифт"
+  },
+  "letters": {
+    "A": "эй", "B": "би", "C": "си", "D": "ди", "E": "и", "F": "эф", "G": "жи", "H": "эйч", "I": "ай", "J": "жэй",
+    "K": "кэй", "L": "эл", "M": "эм", "N": "эн", "O": "оу", "P": "пи", "Q": "кью", "R": "ар", "S": "эс", "T": "ти",
+    "U": "ю", "V": "ви", "W": "дабл ю", "X": "экс", "Y": "вай", "Z": "зэт"
+  }
+}

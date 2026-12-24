@@ -21,9 +21,9 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host '== 2. Model files'
 & $py -c "import sys;sys.path.insert(0,r'$root');from server.config import load_config as l;c=l();import os;[print('  ',k,'OK' if c[k] and os.path.exists(c[k]) else 'MISSING',c[k]) for k in ('omnivoice_model_dir','whisper_model_dir','ffmpeg')]"
-Write-Host '== 3. Test venv (pytest, numpy)'
+Write-Host '== 3. Test venv (pytest, numpy, fastapi)'
 if (-not (Test-Path '.venv\Scripts\python.exe')) { py -3 -m venv .venv }
-& .\.venv\Scripts\python.exe -m pip install -q --disable-pip-version-check pytest numpy
+& .\.venv\Scripts\python.exe -m pip install -q --disable-pip-version-check pytest numpy fastapi
 & .\.venv\Scripts\python.exe -m pytest -q tests
 Write-Host '== 4. Folders'
 foreach ($d in 'data', 'logs', 'cache', 'exports') { New-Item -ItemType Directory -Force $d | Out-Null }

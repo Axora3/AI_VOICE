@@ -9,9 +9,11 @@ words, odd number formats) is left unchanged and reported in `warnings`.
 """
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from .numbers import decimal_to_words, digits_to_words, number_to_words, ordinal
 
@@ -36,38 +38,10 @@ class NormalizationResult:
 # ---------------------------------------------------------------- dictionaries
 # Spoken forms for foreign brand names. Users override/extend these via the
 # pronunciation dictionary (mn_layer.dictionary).
-FOREIGN_WORDS = {
-    "facebook": "Фэйсбүүк",
-    "youtube": "Ютүүб",
-    "google": "Гүүгл",
-    "instagram": "Инстаграм",
-    "tiktok": "Тикток",
-    "iphone": "Айфон",
-    "android": "Андройд",
-    "microsoft": "Майкрософт",
-    "apple": "Эппл",
-    "samsung": "Самсунг",
-    "netflix": "Нетфликс",
-    "chatgpt": "Чат жи пи ти",
-    "openai": "Опен эй ай",
-    "wifi": "вайфай",
-    "wi-fi": "вайфай",
-    "email": "имэйл",
-    "e-mail": "имэйл",
-    "online": "онлайн",
-    "ok": "окей",
-    # tech terms frequent in Mongolian media / manhwa recap / podcasts
-    "app": "апп", "website": "вэбсайт", "web": "вэб", "internet": "интернэт", "computer": "компьютер",
-    "laptop": "лаптоп", "smartphone": "смартфон", "bluetooth": "блютүүз", "telegram": "Телеграм",
-    "whatsapp": "Ватсапп", "messenger": "Мессенжер", "twitter": "Твиттер", "zoom": "Зүүм", "windows": "Виндоус",
-    "linux": "Линукс", "python": "Пайтон", "javascript": "Жаваскрипт", "github": "Гитхаб", "openai": "Опен эй ай",
-    "nvidia": "Энвидиа", "intel": "Интел", "amazon": "Амазон", "tesla": "Тесла", "spotify": "Спотифай",
-    "podcast": "подкаст", "video": "видео", "blog": "блог", "vlog": "влог", "stream": "стрим", "live": "лайв",
-    "like": "лайк", "share": "шэйр", "comment": "коммент", "subscribe": "сабскрайб", "channel": "суваг",
-    "manhwa": "манхва", "manga": "манга", "anime": "аниме", "webtoon": "вэбтүүн", "recap": "рикап",
-    "startup": "стартап", "marketing": "маркетинг", "data": "дата", "cloud": "клауд", "server": "сервер",
-    "password": "нууц үг", "login": "логин", "download": "даунлоуд", "upload": "аплоуд", "gaming": "гейминг",
-}
+_F = json.loads((Path(__file__).parent / "foreign_words.json").read_text(encoding="utf-8"))
+LETTERS = _F.pop("letters")
+FOREIGN_CATEGORIES = _F
+FOREIGN_WORDS = {w: say for cat in _F.values() for w, say in cat.items()}
 
 # Default reading for acronyms written in Latin; user may override (e.g. AI).
 LATIN_ACRONYMS = {
@@ -82,7 +56,7 @@ LATIN_ACRONYMS = {
     "GPU": "жи пи ю", "CPU": "си пи ю", "RAM": "рам", "WiFi": "вайфай", "QR": "кью ар", "HD": "эйч ди",
     "4K": "фор кэй", "VR": "ви ар", "API": "эй пи ай", "URL": "ю ар эл", "NFT": "эн эф ти", "NBA": "эн би эй",
     "FIFA": "ФИФА", "UNESCO": "ЮНЕСКО", "BBC": "би би си", "CNN": "си эн эн", "DJ": "ди жэй", "MC": "эм си",
-    "PC": "пи си", "OK": "окей", "YouTube": "Ютүүб", "TikTok": "Тикток", "iPhone": "Айфон",
+    "PC": "пи си", "OK": "окей",
 }
 
 ABBREVIATIONS = {
@@ -333,9 +307,14 @@ def normalize(text: str, extra_words: dict[str, str] | None = None,
             return acr[w]
         if w.lower() in words:
             return words[w.lower()]
+        parts = w.split("-")
+        if len(parts) > 1 and all(p.lower() in words or p in acr for p in parts):
+            return " ".join(acr.get(p) or words[p.lower()] for p in parts)
+        if re.fullmatch(r"[A-Z]{2,5}", w):  # unknown acronym: spell it
+            return " ".join(LETTERS[ch] for ch in w)
         rw.warnings.append(f"Танигдаагүй латин үг (өөрчлөөгүй): {w}")
         return None
-    rw.sub("foreign_word", r"(?<![\w@])[A-Za-z][A-Za-z\-]*(?![\w@])", say_latin)
+    rw.sub("foreign_word", r"(?<![\w@])[A-Za-z]+(?:-[A-Za-z]+)*(?![\w@])", say_latin)
 
     # 13. Case suffix after a replaced acronym/foreign word: "Фэйсбүүк-ээр" -> "Фэйсбүүкээр"
     said = {c.replacement for c in rw.changes if c.rule in ("abbreviation", "foreign_word")}

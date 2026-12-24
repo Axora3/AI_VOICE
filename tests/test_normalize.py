@@ -104,3 +104,32 @@ def test_no_meaning_change_plain_text():
     src = "Сайн байна уу? Өнөөдөр цаг агаар их сайхан байна."
     r = normalize(src)
     assert r.text == src and not r.changes
+
+
+# Pronunciation V2. Expected readings are written from how the word is said in Mongolian speech,
+# not copied from the implementation's output.
+@pytest.mark.parametrize("src,exp", [
+    ("YouTube дээр", "Юутүүб дээр"),
+    ("youtube-ийн суваг", "Юутүүбийн суваг"),
+    ("Google-ээс", "Гүүглээс"),
+    ("ChatGPT болон Claude", "Чат жи пи ти болон Клод"),
+    ("NVIDIA-гийн карт", "Энвидиагийн карт"),
+    ("Discord, GitHub, Linux", "Дискорд, Гитхаб, Линукс"),
+    ("Sung Jin-Woo босов", "Сон Жин Ү босов"),
+    ("Solo Leveling", "соло левелинг"),
+    ("Elon Musk Tokyo-д ирэв", "Илон Маск Токиод ирэв"),
+    ("KFC-д уулзъя", "кэй эф сид уулзъя"),
+    ("password", "пассворд"),
+    ("Wi-Fi", "вайфай"),
+])
+def test_foreign_v2(src, exp):
+    assert normalize(src).text == exp
+
+
+def test_dictionary_file_is_clean():
+    import re
+
+    from mn_layer.normalize import FOREIGN_CATEGORIES, FOREIGN_WORDS
+    assert len(FOREIGN_WORDS) == sum(len(c) for c in FOREIGN_CATEGORIES.values()), "same word in two categories"
+    for w, say in FOREIGN_WORDS.items():
+        assert w == w.lower() and re.fullmatch(r"[А-Яа-яЁёӨөҮү ]+", say), (w, say)
