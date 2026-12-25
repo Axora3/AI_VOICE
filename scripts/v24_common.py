@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -16,21 +17,40 @@ ACCEPT = {  # readings that are also right, decided by grammar and not by result
     "ютүб": ["юутүүб"], "зургаа аравны": ["зургаан бүхэл аравны"], "гуравдугаар сарын": ["гурван сарын"]}
 
 
+OPEN: list = []   # servers of this process that may hold the graphics card
+HELD = [False]    # this process has been let onto the card
+YIELD = 75        # exit code: the user needs the card; the chain waits and starts the step again, finished clips stay
+
+
+def user_busy() -> bool:
+    """The user's own studio speaks, trains or has work waiting. A job that failed or is done is not work."""
+    try:
+        q = json.loads(urllib.request.urlopen("http://127.0.0.1:3910/api/queue", timeout=5).read())
+        r = json.loads(urllib.request.urlopen("http://127.0.0.1:3910/api/train/run", timeout=5).read())["run"]
+    except OSError:
+        return False
+    return bool(q["current"] or q["line"]["owner"] or any(x["status"] in ("queued", "running") for x in q["jobs"]) or r and r["status"] in ("loading", "training"))
+
+
+def give_way() -> None:
+    """Off the card at once. On 26 December a ten-minute test narration held it and a job of the user failed for lack of memory; looking only between clips was not enough."""
+    print("the user's studio needs the graphics card: stopping, to be continued", flush=True)
+    for s in list(OPEN):
+        s.close()
+    os._exit(YIELD)
+
+
 def wait_gpu(limit: float = 82, cool: float = 70) -> float:
     """Seconds waited. Above `limit` °C it rests until `cool` °C; the studio itself pauses at 86."""
     t, hot = time.time(), False
     while True:
-        why = ""
-        try:
-            for p in ("queue", "train/run"):
-                j = json.loads(urllib.request.urlopen(f"http://127.0.0.1:3910/api/{p}", timeout=5).read())
-                if p == "queue" and (j["current"] or j["jobs"] or j["line"]["owner"]) or p != "queue" and j["run"] and j["run"]["status"] in ("loading", "training", "paused"):
-                    why = "the user's studio is working"
-        except OSError:
-            pass  # not running
+        busy = user_busy()
+        if busy and HELD[0]:
+            give_way()
         c = int(subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader"], capture_output=True, text=True).stdout.split()[0])
         hot = c > (cool if hot else limit)
-        if not why and not hot:
+        if not busy and not hot:
+            HELD[0] = True
             return time.time() - t
         time.sleep(3)
 

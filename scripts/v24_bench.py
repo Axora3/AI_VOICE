@@ -13,7 +13,7 @@ import urllib.request
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from v24_common import ROOT, WORK, save, score, sentences, wait_gpu
+from v24_common import OPEN, give_way, user_busy, ROOT, WORK, save, score, sentences, wait_gpu
 
 BENCH = WORK / "bench"
 
@@ -28,6 +28,7 @@ class Server:
     def __init__(self, root: str, port: int, data: Path):
         self.b, self.p = f"http://127.0.0.1:{port}", None
         env = {**os.environ, "MVS_PORT": str(port), "MVS_DATA_DIR": str(data), "PYTHONUTF8": "1"}
+        OPEN.append(self)
         self.log = open(data.parent / f"server_{port}.log", "ab")
         self.p = subprocess.Popen([sys.executable, "-m", "server.app"], cwd=root, env=env, stdout=self.log, stderr=self.log)
         for _ in range(120):
@@ -45,11 +46,15 @@ class Server:
             return json.loads(d) if "json" in x.headers.get("content-type", "") else d
 
     def wait(self, gid, limit=900):
-        t = time.time()
+        t = seen = time.time()
         while time.time() - t < limit:
             j = self.call("GET", f"/api/jobs/{gid}")
             if j["status"] in ("done", "failed", "cancelled"):
                 return j
+            if time.time() - seen > 1.5:
+                seen = time.time()
+                if user_busy():
+                    give_way()
             time.sleep(0.15)
         raise TimeoutError(gid)
 
@@ -57,6 +62,8 @@ class Server:
         subprocess.run(["taskkill", "/F", "/T", "/PID", str(self.p.pid)], capture_output=True)  # the venv's python.exe is only a launcher of the real one
         self.p.wait()
         self.log.close()
+        if self in OPEN:
+            OPEN.remove(self)
 
 
 def plan(rows, eng, per):

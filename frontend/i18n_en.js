@@ -1700,4 +1700,13 @@ window.EN = {
   ". Дуудлага муудсан": ". Pronunciation got worse",
   ". Дуудлагад батлагдсан ялгаа гараагүй": ". No proven difference in pronunciation",
   "Хэмжсэн (2 нэмэлт): алдаа {}%, хугацаа ×{}{}": "Measured with 2 extra: {}% wrong, time ×{}{}",
+  "Сонгомол хоолой": "Selected voices",
+  "Миний бүтээсэн": "Made by me",
+  "Миний дуртай": "My favourites",
+  "Хоолойн ангилал": "Voice groups",
+  "Үнэлгээ": "Rating",
+  "Чанарыг тооноос дээгүүр тавьсан цөөн хоолой. Хэмжилтээр нэр дэвшүүлсэн, баталгааг зөвхөн та чихээрээ өгнө.": "A small set where quality comes before number. Measurements proposed them; only your ear approves them.",
+  "Дуртай хоолой хараахан алга. Одны тэмдгийг дарвал энд нэмэгдэнэ.": "No favourites yet. Press the star on a voice to add it here.",
+  "Та хараахан хоолой бүтээгээгүй байна. «Хоолой нэмэх» эсвэл «Хоолой сургах»-аас эхэлнэ.": "You have not made a voice yet. Start with “Add a voice” or “Train a voice”.",
+  "Шалгах хоолой алга.": "No voices need checking.",
 };

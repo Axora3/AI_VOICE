@@ -15,9 +15,6 @@ from v24_common import ROOT, WORK, save
 KIND = {"daily": "Энгийн яриа", "narration": "Өгүүлэмж", "question": "Асуулт", "emotion": "Сэтгэл хөдлөл", "manhwa": "Манхва", "long": "Урт өгүүлбэр", "names": "Гадаад нэр", "numbers": "Тоо, огноо", "dialogue": "Харилцан яриа", "hard": "Хэцүү дуудлага", "story": "Өгүүлэмж"}
 
 
-PRIVATE = {"vd_b90a97f7"}  # the user's own voice is measured but never packed for listening
-
-
 def items(s):
     return json.loads((BENCH / s / "items.json").read_text(encoding="utf-8"))
 
@@ -78,7 +75,7 @@ def pairs(a, b, sa, sb):
         for k in sorted(A):
             x = A[k]
             tag = x["voice"] if s == sa else x["kind"]
-            if x["voice"] in PRIVATE or tag in seen or k not in B or x["status"] != "done" or B[k]["status"] != "done":
+            if tag in seen or k not in B or x["status"] != "done" or B[k]["status"] != "done":
                 continue
             seen.add(tag)
             out.append({"id": f"{len(out) + 1:02}_{x['kind']}", "text": x["text"], "kind": KIND[x["kind"]], "voice": x["voice"], "before": str(BENCH / s / f"{k}.wav"), "after": str(BENCH / t / f"{k}.wav")})
