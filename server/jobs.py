@@ -835,7 +835,7 @@ class JobManager:
         rel = f"outputs/{gid}.wav"
         out = self.data / rel
         sf.write(str(out.with_suffix(".tmp")), y, SR, subtype="PCM_16", format="WAV")
-        out.with_suffix(".tmp").replace(out)
+        swap(out.with_suffix(".tmp"), out)
         # separate, time-aligned track per speaker (same gain as the mix)
         speakers = sorted({sp for sp, _, _ in spans if sp})
         for si, sp in enumerate(speakers):
