@@ -135,6 +135,7 @@ function openPop(anchor, html, cls = "") {
 async function pollStatus() {
   try {
     const [hw, he] = await Promise.all([api("/api/hardware", { bg: 1 }), api("/api/health", { bg: 1 })]); S.hw = { ...hw, he }; if (he.notice && he.notice.at !== S.noticeAt) { S.noticeAt = he.notice.at; if (Date.now() / 1000 - he.notice.at < 60) toast(he.notice.text, true); }
+    if (S.build && he.build !== S.build && !$("#newver")) { document.body.append(h(`<div class="toast" id="newver" role="status" style="display:flex;align-items:center;gap:12px">Студи шинэчлэгдсэн. Бичлэгээ дуусгаад хуудсаа дахин ачаална уу <button class="btn sm">Дахин ачаалах</button></div>`)); $("#newver button").onclick = () => location.reload(); } S.build ||= he.build; // never by itself: a recording may be going on
     const n = (he.current_job ? 1 : 0) + he.queue, e = hw.engine, held = Object.values(he.gpu_line?.holds || {})[0]; missedNotice();
     $("#engPill").innerHTML = `<i class="dot ${n || held ? "warn" : "ok"}"></i><span>${held ? "Түр зогссон" : he.gpu_line?.owner === "training" ? "Хоолой сургаж байна" : n ? `${n} ажил явж байна` : e.loaded ? "Бэлэн" : "Бэлэн, загвар ачаалаагүй"}</span>`;
     $("#gpuPill").innerHTML = hw.gpu ? `${I("chip", 16)}<span style="${hw.gpu_hot || hw.gpu_warn ? "color:var(--warn)" : ""}">${hw.gpu.vram_used_mb == null ? "GPU" : `${(hw.gpu.vram_used_mb / 1024).toFixed(1)} / ${(hw.gpu.vram_total_mb / 1024).toFixed(0)} GB`}${hw.gpu.temp_c == null ? "" : `, ${hw.gpu.temp_c}°C`}</span>` : `${I("chip", 16)}<span>CPU горим</span>`;

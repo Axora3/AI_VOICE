@@ -1486,6 +1486,7 @@ window.EN = {
   "{} Дараа үүсгэх": "{} Generate later",
   ", нийт {} орчим": ", about {} in total",
   "{} ажил{}{}": "{} jobs{}{}",
+  "Студи шинэчлэгдсэн. Бичлэгээ дуусгаад хуудсаа дахин ачаална уу": "The studio was updated. Finish your recording, then reload the page",
   "Яриа байгаа эсэх": "Speech present",
   "Чимээгүй хэсэг": "Silence",
   "Орчны чимээ": "Background noise",

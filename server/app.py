@@ -89,6 +89,8 @@ async def guard(request: Request, call_next):
     resp = await call_next(request)
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["Referrer-Policy"] = "no-referrer"
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        resp.headers["Cache-Control"] = "no-cache"  # ask every time (the answer is 304 when nothing changed): after an update no old file is mixed with new ones
     return resp
 
 
@@ -112,10 +114,13 @@ def ffmpeg() -> str | None:
 
 
 # ================================================================ system
+BUILD = max(int(p.stat().st_mtime) for p in (ROOT / "frontend").iterdir())  # an open page compares it and says when the studio was updated under it
+
+
 @app.get("/api/health")
 def health():
     st = engine.status()
-    return {"ok": True, "app": CFG["app_name"], "engine": ENGINE_INFO["id"], "engine_loaded": st.loaded,
+    return {"ok": True, "app": CFG["app_name"], "version": app.version, "build": BUILD, "engine": ENGINE_INFO["id"], "engine_loaded": st.loaded,
             "device": st.device, "dtype": st.dtype, "current_job": jobs.current, "notice": jobs.notice, "device_pref": engine.device_pref or "", "queue": jobs.q.qsize() + (1 if jobs.waiting else 0), "gpu_line": jobs.lane.state(),
             "offline": os.environ.get("HF_HUB_OFFLINE") == "1", "ffmpeg": bool(ffmpeg())}
 
