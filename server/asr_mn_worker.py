@@ -60,8 +60,9 @@ def spans(w, limit: float = 28.0):
     for t in ts:
         s, e = t["start"], t["end"]
         while e - s > lim:
-            out.append([s, s + lim])
-            s += lim
+            n = lim if e - s > 1.5 * lim else (e - s + 1) // 2  # never a crumb at the end: Whisper invents a whole sentence for 0.06 s of sound
+            out.append([s, s + n])
+            s += n
         out.append([s, e])
     return out
 

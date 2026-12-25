@@ -363,3 +363,20 @@ def test_a_whisper_is_not_promised_to_a_voice_from_a_recording(j):
     p = j.prepare("Тэр ингэж хэлэв. [шивнэх] Чимээгүй бай.", recorded=True)
     assert not any(s["instruct"] for s in p["segments"]) and any("шивнэх" in w for w in p["warnings"]) and "шивнэх" not in p["normalized"]
     assert any(s["instruct"] == ["whisper"] for s in j.prepare("Тэр хэлэв. [шивнэх] Чимээгүй.")["segments"])
+
+
+def test_long_speech_is_never_cut_into_a_crumb(monkeypatch):
+    """0.06 s left over after 9.0 s made the recogniser invent a sentence (found while measuring V2.4)."""
+    import sys
+    import types
+
+    from server.asr_mn_worker import SR, spans
+    m = types.ModuleType("faster_whisper.vad")
+    m.VadOptions = lambda **k: None
+    monkeypatch.setitem(sys.modules, "faster_whisper", types.ModuleType("faster_whisper"))
+    monkeypatch.setitem(sys.modules, "faster_whisper.vad", m)
+    for sec in (8.9, 9.06, 13.4, 13.6, 27.1, 40.0):
+        m.get_speech_timestamps = lambda w, o, sec=sec: [{"start": 100, "end": 100 + int(sec * SR)}]
+        p = spans(None, 9.0)
+        assert p[0][0] == 100 and p[-1][1] == 100 + int(sec * SR) and all(a[1] == b[0] for a, b in zip(p, p[1:]))
+        assert all(4 * SR <= e - s <= 9 * SR + 1 for s, e in p), (sec, p)

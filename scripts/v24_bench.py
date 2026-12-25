@@ -150,8 +150,9 @@ def judge(systems):
             for n, k in enumerate(new):
                 if n % 40 == 0:
                     wait_gpu()
-                w = load16(BENCH / system / f"{k}.wav")
-                h = asr(w) if len(w) < 9 * 16000 else " ".join(asr(w[a:b]) for a, b in spans(w, 9.0))  # Whisper stops at long pauses
+                # the same quiet lead-in for every system: 0.1 s less silence before the very same sound cost 30 letters in 89 clips
+                w = np.pad(load16(BENCH / system / f"{k}.wav"), int(0.3 * 16000))
+                h = asr(w) if len(w) < 9.6 * 16000 else " ".join(asr(w[a:b]) for a, b in spans(w, 9.0))  # Whisper stops at long pauses
                 it[k]["buzz"] = {"heard": h} | score(it[k]["want"], h)
             save(f, it)
         for k in [k for k in ok if "ctc" not in it[k]]:

@@ -11,10 +11,7 @@ from v24_common import ROOT, WORK, save, wait_gpu
 
 
 def main():
-    import audio_metrics as m
     from v24_bench import Server
-    from server.speaker import embed_many
-    import soundfile as sf
     root, data, port, voice, name = sys.argv[1:6]
     kv = {k: json.loads(v) if v[:1] in "0123456789-" else v for k, v in (x.split("=", 1) for x in sys.argv[6:])}
     out = WORK / "long"
@@ -29,11 +26,23 @@ def main():
         wall = time.time() - t
         assert j["status"] == "done", j["error"]
         (out / f"{name}.wav").write_bytes(s.call("GET", f"/api/history/{gid}/audio"))
-        T = s.call("GET", f"/api/timeline/{gid}")
+        save(out / f"{name}_made.json", {"voice": voice, "gid": gid, "wall_s": wall, "T": s.call("GET", f"/api/timeline/{gid}")})
     finally:
         s.close()
+    measure(name)
+
+
+def measure(name):
+    """Only the numbers; the speech stays. Usage: v24_long.py measure <name>"""
+    import audio_metrics as m
+    from server.speaker import embed_many
+    import soundfile as sf
+    out = WORK / "long"
+    d = json.loads((out / f"{name}_made.json").read_text(encoding="utf-8"))
+    T, voice, wall, gid = d["T"], d["voice"], d["wall_s"], d["gid"]
     x, sr = m.load(out / f"{name}.wav")
-    n, files, r = len(T["parts"]), [], {"voice": voice, "parts": n, "seconds": round(len(x) / sr, 1), "wall_s": round(wall, 1), "rtf": round(wall / (len(x) / sr), 2), "gid": gid}
+    n, files = len(T["parts"]), []
+    r = {"voice": voice, "parts": n, "seconds": round(len(x) / sr, 1), "wall_s": round(wall, 1), "rtf": round(wall / (len(x) / sr), 2), "gid": gid}
     for k in range(6):
         p = T["parts"][k * n // 6: (k + 1) * n // 6]
         y = x[int(p[0]["start"] * sr): int(p[-1]["end"] * sr)]
@@ -53,4 +62,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    measure(sys.argv[2]) if sys.argv[1] == "measure" else main()
