@@ -6,10 +6,10 @@ import re
 from mn_layer.chunker import split_sentences
 
 PURPOSE = {"draft": "Ноорог сонсох", "recap": "Манхва тойм", "audiobook": "Аудио ном", "podcast": "Подкаст", "short": "Богино видео", "lesson": "Сургалт"}
-STYLE = {"draft": {}, "recap": {"speed": 1.05, "sentence_pause_ms": 180, "paragraph_pause_ms": 700, "lufs": -14}, "audiobook": {"speed": 0.88, "sentence_pause_ms": 320, "paragraph_pause_ms": 900},
-         "podcast": {"speed": 0.95, "sentence_pause_ms": 220, "paragraph_pause_ms": 700, "lufs": -16}, "short": {"speed": 1.05, "sentence_pause_ms": 150, "paragraph_pause_ms": 500, "lufs": -14},
-         "lesson": {"speed": 0.9, "sentence_pause_ms": 300, "paragraph_pause_ms": 800}}
-LABEL = {"speed": "Хурд", "sentence_pause_ms": "Хэсэг хоорондын завсар", "paragraph_pause_ms": "Догол мөрийн завсар", "lufs": "Чанга сул", "num_step": "Чанарын алхам", "verify": "Сонсож шалгах", "retakes": "Дахин унших оролдлого", "language": "Хэл"}
+STYLE = {"draft": {}, "recap": {"speed": 1.05, "sentence_pause_ms": 360, "paragraph_pause_ms": 700, "master": "manhwa"}, "audiobook": {"speed": 0.88, "sentence_pause_ms": 500, "paragraph_pause_ms": 950, "master": "audiobook"},
+         "podcast": {"speed": 0.95, "sentence_pause_ms": 400, "paragraph_pause_ms": 720, "master": "podcast"}, "short": {"speed": 1.05, "sentence_pause_ms": 320, "paragraph_pause_ms": 600, "master": "social"},
+         "lesson": {"speed": 0.9, "sentence_pause_ms": 520, "paragraph_pause_ms": 900, "master": "clean"}}
+LABEL = {"speed": "Хурд", "sentence_pause_ms": "Хэсэг хоорондын завсар", "paragraph_pause_ms": "Догол мөрийн завсар", "lufs": "Чанга сул", "master": "Дууны боловсруулалт", "quality": "Уншлагын чанар", "num_step": "Чанарын алхам", "verify": "Сонсож шалгах", "retakes": "Дахин унших оролдлого", "language": "Хэл"}
 
 
 def language(text: str) -> str:
@@ -55,7 +55,7 @@ def suggest(text: str, voice: dict, engine: dict, current: dict, purpose: str, l
     points = sum(hard(x) for x in split_sentences(text))
     dense = points / max(1, len(text) / 100)
     base = {**current, **out}
-    options = [{"num_step": n, "eta": estimate({**base, **({"num_step": n} if n else {}), "verify": False})} for n in ((16, 24, 32) if steps_ok else (0,))]
+    options = [{"num_step": n, "eta": estimate({**base, **({"num_step": n} if n else {}), "quality": "off"})} for n in ((16, 24, 32) if steps_ok else (0,))]
     if steps_ok:
         slow = options[-1]["eta"]
         if purpose == "draft":
@@ -66,16 +66,13 @@ def suggest(text: str, voice: dict, engine: dict, current: dict, purpose: str, l
             out["num_step"], why["num_step"] = 32, "Эцсийн аудионд хамгийн тод сонсогдох тохиргоо"
     if (out.get("language") or current.get("language") or "mn") == "mn":
         on = purpose != "draft" and (dense > 1.5 or len(text) > 1500)
-        out["verify"] = on
-        why["verify"] = ("Тоо, товчлол, гадаад үг олонтой тул хэсэг бүрийг сонсож шалгана" if dense > 1.5 else "Урт бичвэрт алдаатай хэсгийг өөрөө хайхгүйн тулд") if on else "Богино эсвэл ноорог бичвэр тул өөрөө сонсоход хялбар"
+        out["quality"] = "critical" if on else "off"
+        why["quality"] = ("Тоо, товчлол, гадаад үг олонтой тул хэсэг бүрийг сонсож шалгана" if dense > 1.5 else "Урт бичвэрт алдаатай хэсгийг өөрөө хайхгүйн тулд") if on else "Богино эсвэл ноорог бичвэр тул өөрөө сонсоход хялбар"
         if on:
-            if engine["id"] == "omnivoice":  # 80 pairs, docs/V23_PERFORMANCE.md: -0.35 points, 95 % between -1.7 and +1.1, for 47 % more time
-                out["retakes"], why["retakes"] = 0, "Сэжигтэйг зөвхөн тэмдэглэнэ. Энэ загварт автоматаар дахин унших нь дунджаар тус болоогүй, хугацааг 1.5 дахин уртасгасан. Timeline дээр сонсоод хүссэнээ дахин уншуулна уу"
-            else:
-                out["retakes"], why["retakes"] = 1, "Зөвхөн сэжигтэй хэсгийг нэг удаа дахин уншина"
+            out["retakes"], why["retakes"] = 1, "Үг дутсан, тасарсан хэсгийг л нэг удаа дахин уншина. Дуудлага нь сэжигтэйг тэмдэглээд танд үлдээнэ"
     kept = []
     for k in list(out):
-        group = "quality" if k in ("num_step", "verify", "retakes") else k
+        group = "quality" if k in ("num_step", "quality", "retakes") else k
         if k in locked or group in locked:
             kept.append(LABEL[k])
             out.pop(k)

@@ -482,7 +482,7 @@ async function multiPage() {
     if (unknown.length && !confirm(`Жагсаалтад алга: ${unknown.join(", ")}. Эдгээр мөр өмнөх яригчид хамаарна. Үргэлжлүүлэх үү?`)) return;
     const speakers = Object.fromEntries(st.speakers.map(s => [s.name, { voice_id: s.voice_id, speed: s.speed, volume_db: s.volume_db, pause_ms: s.pause_ms, tone: s.tone || "" }]));
     try {
-      const r = await api("/api/dialogue", { method: "POST", body: { lines, speakers, project_id: S.project || null, name: "Харилцан яриа", num_step: +S.settings.num_step, commercial: !!S.settings.commercial } });
+      const r = await api("/api/dialogue", { method: "POST", body: { lines, speakers, project_id: S.project || null, name: "Харилцан яриа", num_step: +S.settings.num_step, quality: modeOf(S.settings), retakes: +(S.settings.retakes ?? 1), master: S.settings.master || "", commercial: !!S.settings.commercial } });
       st.lastId = r.id; save(); poll();
     } catch (e) { toast(e.message, true); }
   };
@@ -510,7 +510,7 @@ async function multiPage() {
 }
 
 const PAGES = { studio: studioPage, voices: voicesPage, history: historyPage, clone: clonePage, design: designPage, projects: projectsPage, dict: dictPage,
-  models: modelsPage, multi: multiPage, lab: labPage, toon: toonPage, batch: batchPage, editor: editorPage, device: devicePage, settings: settingsPage, help: helpPage, dev: devPage, subs: subsPage, train: trainPage, dub: dubPage, timeline: timelinePage, quality: qualityPage, checks: checksPage };
+  models: modelsPage, multi: multiPage, ab: abPage, lab: labPage, toon: toonPage, batch: batchPage, editor: editorPage, device: devicePage, settings: settingsPage, help: helpPage, dev: devPage, subs: subsPage, train: trainPage, dub: dubPage, timeline: timelinePage, quality: qualityPage, checks: checksPage };
 
 // ---------------------------------------------------------------- theme, layout, start
 function applyTheme() {

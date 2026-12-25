@@ -175,7 +175,7 @@ def register(app: FastAPI, db, data: Path, hub, jobs, inside, dict_for, may_sell
             t += d + revisions.gap(c) / 1000
         return {"id": gid, "name": g["name"], "status": g["status"], "error": g["error"], "duration_s": g["duration_s"], "updated": g["updated"], "audio_url": f"/api/history/{gid}/audio?v={g['updated']}", "parts": out,
                 "revisions": revisions.history(db, gid), "consistency": same and {k: same[k] for k in ("thirds", "parts", "with_timbre")}, "task": tasks.get(gid), "original": (data / "outputs" / "originals" / f"{gid}.wav").exists(),
-                "eta": jobs.left(gid)}
+                "eta": jobs.left(gid), "settings": {k: v for k, v in json.loads(g["settings"] or "{}").items() if k in ("master", "quality", "retakes", "rhythm")}}
 
     @app.get("/api/timeline/{gid}/peaks")
     def peaks(gid: str, start: float = 0, end: float = 0, n: int = 800):
