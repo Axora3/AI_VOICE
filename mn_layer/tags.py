@@ -108,6 +108,11 @@ _add("narration", EXP, [("үлгэр", "Хурд 0.9×")], {"speed": 0.9})
 _add("narration", EXP, [("сургалт", "Хурд 0.95×")], {"speed": 0.95})
 _add("narration", EXP, [("зар сурталчилгаа", "Хурд 1.1×")], {"speed": 1.1})
 _add("narration", REF, ["подкаст", "баримтат кино", "яруу найраг"])
+# V2.4: styles people ask for. A real change of feeling needs a recording with that feeling; only tempo can be offered without one, and it says so
+_add("emotion", REF, ["сэтгэл хөдөлгөм", "айдастай"])
+_add("narration", EXP, [("мэргэжлийн", "Хэмнэлээр ойролцоо: хурд 1.0×, жигд"), ("киноны", "Хэмнэлээр ойролцоо: хурд 0.86×")])
+_C["мэргэжлийн"] = (*_C["мэргэжлийн"][:3], {"speed": 1.0})
+_C["киноны"] = (*_C["киноны"][:3], {"speed": 0.86})
 # --- cinematic
 _add("cinematic", EXP, [("hook", "Хурд 0.95× + 0.8с завсар")], {"speed": 0.95, "silence_ms": 800})
 _add("cinematic", EXP, [("manhwa recap", "Хурд 1.1×")], {"speed": 1.1})
