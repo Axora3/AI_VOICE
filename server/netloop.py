@@ -21,6 +21,7 @@ CLIENT_GONE = {64, 121, 1225, 1236, 10053, 10054}  # network name gone, timeout,
 
 
 LINGER_S, IDLE_S = 30.0, 1.0
+KEEP_ALIVE_S = 75  # uvicorn's 5 s is exactly how often the pages ask for the state: every request raced with the close
 
 
 class _Finishing:
@@ -47,8 +48,11 @@ class _Finishing:
 
     def _end(self, _=None):
         read, self._read = self._read, None
-        if read is not None and not read.done():
-            read.cancel()
+        if read is not None:
+            if not read.done():
+                read.cancel()
+            elif not read.cancelled():
+                read.exception()  # looked at, so asyncio does not report it: the client is simply gone
         self._sock.close()
 
 
@@ -68,6 +72,7 @@ def _close_gently() -> None:
         read = None if self._closing else self._read_fut
         if read is not None:
             self._read_fut, self._kept_read = None, read  # asyncio would cancel it here
+            read.remove_done_callback(self._loop_reading)  # a request that crosses the close must not reach the finished connection
         shut(self)
 
     def call(self, exc):
@@ -106,6 +111,6 @@ def new_loop() -> asyncio.AbstractEventLoop:
 
 def serve(app, host: str, port: int) -> None:
     import uvicorn
-    server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, log_level="info"))
+    server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, log_level="info", timeout_keep_alive=KEEP_ALIVE_S))
     with asyncio.Runner(loop_factory=new_loop) as r:
         r.run(server.serve())

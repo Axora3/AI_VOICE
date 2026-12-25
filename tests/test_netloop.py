@@ -55,3 +55,41 @@ def test_the_last_bytes_arrive_before_the_socket_is_closed():
     finally:
         loop.call_soon_threadsafe(loop.stop)
         time.sleep(0.1)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the fault is in the Windows event loop")
+def test_a_request_that_crosses_the_close_is_not_handed_to_the_finished_connection():
+    loop, late, errors = new_loop(), [], []
+    loop.set_exception_handler(lambda _, ctx: errors.append(ctx))
+
+    class P(asyncio.Protocol):
+        closed = False
+
+        def connection_made(self, t):
+            self.t = t
+
+        def data_received(self, d):
+            if self.closed:
+                return late.append(d)
+            self.t.write(b"ok")
+            loop.call_later(1.2, self.end)  # idle for longer than IDLE_S, as after a keep-alive timeout
+
+        def end(self):
+            self.closed = True
+            self.t.close()
+
+    async def run():
+        s = await loop.create_server(P, "127.0.0.1", 0)
+        r, w = await asyncio.open_connection(*s.sockets[0].getsockname())
+        w.write(b"first")
+        assert await r.read(2) == b"ok"
+        assert await r.read(1) == b""
+        w.write(b"second")  # the client had not noticed the end yet
+        await asyncio.sleep(0.3)
+        w.close()
+        s.close()
+    try:
+        loop.run_until_complete(asyncio.wait_for(run(), 10))
+    finally:
+        loop.close()
+    assert late == [] and errors == []
