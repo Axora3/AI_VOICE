@@ -31,7 +31,9 @@ CREATE INDEX IF NOT EXISTS ix_takes ON rec_takes(profile_id, sid);
 CREATE TABLE IF NOT EXISTS rec_plan_log (profile_id TEXT, version INTEGER, plan TEXT, sids_sha TEXT, at REAL, PRIMARY KEY (profile_id, version));
 """
 PRESETS, SESSIONS = [30, 50, 100, 150, 200, 300], [5, 10, 15, 20, 30]
-PLAN = {"total": 30, "session": 10, "daily": 0, "mix": "balanced", "auto_next": True, "auto_approve": True, "countdown": 0, "version": 1}
+PLAN = {"total": 30, "session": 10, "daily": 0, "mix": "balanced", "auto_next": True, "auto_approve": True, "countdown": 0, "version": 1,
+        "check": True, "offer": True, "hold_bad": True, "retry_end": True, "retry_mode": "end", "retry_limit": 3}
+RETRY_MODES, RETRY_LIMITS = ("now", "end", "manual"), (0, 1, 2, 3)  # limit 0: as often as the user wants
 MAX_TOTAL = 5000
 TRAIN_MIN, TRAIN_MAX = 1.0, 12.0  # scripts/train_lora.py leaves other clips out
 MIN_CLIPS, MIN_VAL, MIN_SECONDS = 30, 3, 60.0
@@ -101,6 +103,15 @@ def wav_ok(raw: bytes) -> bool:
             return w.getnchannels() == 1 and w.getsampwidth() == 2 and 16000 <= w.getframerate() <= 96000 and n > 0 and len(w.readframes(n)) == n * 2
     except Exception:
         return False
+
+
+def fit(t: dict) -> bool:
+    """Good enough for training by today's measurements; a take judged by an older version is measured again once (remeasure)."""
+    return bool(t["metrics"].get("now", {}).get("ok", t["ok"]))
+
+
+def problems(t: dict) -> list[str]:
+    return t["metrics"].get("now", {}).get("notes", t["notes"])
 
 
 class Recorder:
@@ -197,6 +208,12 @@ class Recorder:
             raise PlanError("Ийм сонголт алга")
         if new.get("countdown", 0) not in (0, 3, 5):
             raise PlanError("Тоолол 0, 3, 5 секунд байна")
+        if new.get("retry_mode", "end") not in RETRY_MODES or new.get("retry_limit", 0) not in RETRY_LIMITS:
+            raise PlanError("Дахин унших тохиргоо буруу байна")
+        if "retry_mode" in new:  # the mode and "read failed ones at the end" say one thing in two places
+            new["retry_end"] = {"end": True, "manual": False}.get(new["retry_mode"], new.get("retry_end", p["retry_end"]))
+        elif "retry_end" in new and p["retry_mode"] != "now":
+            new["retry_mode"] = "end" if new["retry_end"] else "manual"
         p |= new
         have = self.available(pid, p["mix"])
         return p | {"available": have, "missing": max(0, p["total"] - have)}
@@ -318,16 +335,20 @@ class Recorder:
         rep = inspect(p)
         ok, notes = judge(rep, text)
         pos = {x["sid"]: i + 1 for i, x in enumerate(self.items(pid))}
+        dup, sha = False, file_sha(p)
         for t in self.takes(pid):
-            if t["sid"] != sid and not t["broken"] and t["metrics"].get("fp") and same(t["metrics"]["fp"], rep["fingerprint"]):
-                ok, notes = False, [f"{pos.get(t['sid'], '?')}-р өгүүлбэрийн бичлэгтэй яг ижил байна", *notes]
+            if t["sid"] == sid and t["sha256"] == sha:
+                dup, ok, notes = True, False, ["Өмнөх уншлагатай яг ижил файл байна", *notes]
                 break
-        m = {"snr_db": rep["snr_estimate_db"], "peak": rep["peak"], "sample_rate": rep["sample_rate"], "speech_s": rep["speech_s"], "clipped": rep["clipped_ratio"], "fp": rep["fingerprint"]}
+            if t["sid"] != sid and not t["broken"] and t["metrics"].get("fp") and same(t["metrics"]["fp"], rep["fingerprint"]):
+                dup, ok, notes = True, False, [f"{pos.get(t['sid'], '?')}-р өгүүлбэрийн бичлэгтэй яг ижил байна", *notes]
+                break
+        m = {"snr_db": rep["snr_estimate_db"], "peak": rep["peak"], "sample_rate": rep["sample_rate"], "speech_s": rep["speech_s"], "clipped": rep["clipped_ratio"], "hum": rep.get("hum", 0), "dup": dup, "fp": rep["fingerprint"]}
         t = created or now()
         auto = (ok and not notes and self.profile(pid)["plan"]["auto_approve"]) if approve is None else approve and ok
         with self.db.tx() as c:
             c.execute("INSERT INTO rec_takes (id,profile_id,sid,text,path,sha256,bytes,ok,notes,metrics,duration_s,created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                      (take_id, pid, sid, text, rel, file_sha(p), p.stat().st_size, int(ok), dumps(notes), dumps(m), rep["duration_s"], t))
+                      (take_id, pid, sid, text, rel, sha, p.stat().st_size, int(ok), dumps(notes), dumps(m), rep["duration_s"], t))
             c.execute("UPDATE rec_items SET skipped=0 WHERE profile_id=? AND sid=?", (pid, sid))
             if auto:
                 self._select(c, pid, sid, take_id, "auto" if approve is None else "v2.2", t)
@@ -335,7 +356,7 @@ class Recorder:
 
     @staticmethod
     def _select(c, pid, sid, take_id, by, t) -> None:
-        c.execute("UPDATE rec_takes SET selected=0 WHERE profile_id=? AND sid=?", (pid, sid))
+        c.execute("UPDATE rec_takes SET selected=0, approved_by=CASE WHEN approved_by='asr' THEN 'cancelled' ELSE approved_by END WHERE profile_id=? AND sid=?", (pid, sid))  # a doubt is settled by choosing
         c.execute("UPDATE rec_takes SET selected=1, approved_at=COALESCE(approved_at,?), approved_by=? WHERE id=?", (t, by, take_id))
 
     def take(self, take_id: str) -> dict:
@@ -348,8 +369,9 @@ class Recorder:
         t = self.take(take_id)
         if good and t["broken"]:
             raise PlanError("Файл нь эвдэрсэн тул батлах боломжгүй")
-        if good and not t["ok"]:
-            raise PlanError("Энэ бичлэг сургалтад тохирохгүй: " + ". ".join(json.loads(t["notes"] or "[]")))
+        full = next(x for x in self.takes(t["profile_id"], t["sid"]) if x["id"] == take_id)
+        if good and not fit(full) and self.profile(t["profile_id"])["plan"]["hold_bad"]:
+            raise PlanError("Энэ бичлэг сургалтад тохирохгүй: " + ". ".join(problems(full)))
         with self.db.tx() as c:
             if good:
                 self._select(c, t["profile_id"], t["sid"], take_id, "user", now())
@@ -357,29 +379,81 @@ class Recorder:
                 c.execute("UPDATE rec_takes SET selected=0, approved_at=NULL, approved_by='rejected' WHERE id=?", (take_id,))
         return next(x for x in self.takes(t["profile_id"], t["sid"]) if x["id"] == take_id)
 
-    def heard(self, take_id: str, error: float, text: str, limit: float) -> bool:
-        """Recognition only asks a question. A clear mismatch takes the approval back until the user has listened."""
+    @staticmethod
+    def _back(c, t: dict, to: str | None = None) -> None:
+        """The reading that counted before `t` counts again, if there is one."""
+        c.execute("UPDATE rec_takes SET selected=1 WHERE id=(SELECT id FROM rec_takes WHERE profile_id=? AND sid=? AND id!=? AND approved_at IS NOT NULL AND broken IS NULL AND (? IS NULL OR id=?) ORDER BY created DESC LIMIT 1)",
+                  (t["profile_id"], t["sid"], t["id"], to, to))
+
+    def withdraw(self, take_id: str, back: str | None = None) -> dict:
+        """The user cancelled a retake: its sound stays in the history, and what counted before it counts again."""
         t = self.take(take_id)
-        far = error > limit
-        ask = far and t["approved_by"] != "user"
-        self.db.x("UPDATE rec_takes SET read_error=?, heard=?" + (", approved_at=NULL, selected=0, approved_by='asr'" if ask else "") + " WHERE id=?", (round(error, 3), text, take_id))
+        if back and not self.db.q("SELECT 1 FROM rec_takes WHERE id=? AND id!=? AND profile_id=? AND sid=? AND approved_at IS NOT NULL AND broken IS NULL", (back, take_id, t["profile_id"], t["sid"])):
+            raise PlanError("Буцаах бичлэг энэ өгүүлбэрийнх биш")
+        with self.db.tx() as c:
+            c.execute("UPDATE rec_takes SET selected=0, approved_at=NULL, approved_by='cancelled' WHERE id=?", (take_id,))
+            if back:
+                c.execute("UPDATE rec_takes SET selected=0 WHERE profile_id=? AND sid=?", (t["profile_id"], t["sid"]))
+                self._back(c, t, back)
+        return next(x for x in self.takes(t["profile_id"], t["sid"]) if x["id"] == take_id)
+
+    def remeasure(self, judge, inspect) -> int:
+        """Takes from before V2.3.1 are measured once with today's checks. The user's decision and the file stay as they are; the result only says whether the take is fit for training."""
+        n = 0
+        for r in self.db.q("SELECT id, text, path, metrics FROM rec_takes WHERE broken IS NULL"):
+            m = json.loads(r["metrics"] or "{}")
+            if "hum" in m or "now" in m:
+                continue
+            try:
+                rep = inspect(self.root / r["path"])
+            except Exception:
+                continue  # an unreadable file is the health check's business
+            ok, notes = judge(rep, r["text"])
+            m["now"] = {"ok": ok, "notes": notes, "snr_db": rep["snr_estimate_db"], "peak": rep["peak"], "speech_s": rep["speech_s"], "clipped": rep["clipped_ratio"], "hum": rep.get("hum", 0)}
+            n += self.db.x("UPDATE rec_takes SET metrics=? WHERE id=?", (dumps(m), r["id"]))
+        return n
+
+    def heard(self, take_id: str, error: float, text: str, limit: float, missing: list[str] | None = None) -> bool:
+        """Recognition only asks a question. A clear mismatch or a missing word takes the approval back until the user has listened; an earlier approved reading counts meanwhile."""
+        t = self.take(take_id)
+        far = error > limit or bool(missing)
+        ask = far and t["approved_by"] not in ("user", "rejected", "cancelled")
+        m = json.loads(t["metrics"] or "{}") | {"missing": missing or []}
+        with self.db.tx() as c:
+            c.execute("UPDATE rec_takes SET read_error=?, heard=?, metrics=?" + (", approved_at=NULL, selected=0, approved_by='asr'" if ask else "") + " WHERE id=?", (round(error, 3), text, dumps(m), take_id))
+            if ask and t["selected"]:
+                self._back(c, t)
         return ask
 
     def path(self, take_id: str) -> Path:
         return self.root / self.take(take_id)["path"]
 
     # ---------------------------------------------------------------- progress
+    def attention(self, pid: str) -> list[str]:
+        """Sentences to read again or decide on: recorded without an approved take, approved with a take that fails the measurements,
+        or with a newer reading that recognition doubts."""
+        ok, takes = self.approved(pid), self.takes(pid)
+        had, doubt = {t["sid"] for t in takes}, {t["sid"] for t in takes if t["approved_by"] == "asr"}
+        return [x["sid"] for x in self.items(pid) if x["sid"] in had and not x["skipped"] and (x["sid"] not in ok or x["sid"] in doubt or not fit(ok[x["sid"]]))]
+
+    def counts(self, pid: str) -> dict:
+        """Every take is in exactly one of four groups, so they add up to `attempts`. Sentences are counted apart from takes."""
+        n = {"used": 0, "older": 0, "rejected": 0, "pending": 0}
+        for t in self.takes(pid):
+            k = "used" if t["selected"] and t["approved_at"] and not t["broken"] else "rejected" if t["broken"] or not fit(t) or t["approved_by"] in ("rejected", "cancelled") else "older" if t["approved_at"] else "pending"
+            n[k] += 1
+        return {"attempts": sum(n.values()), "takes_used": n["used"], "takes_older": n["older"], "takes_rejected": n["rejected"], "takes_pending": n["pending"]}
+
     def status(self, pid: str) -> dict:
         p, plan = self.profile(pid), self.profile(pid)["plan"]
         ok, w, takes = self.approved(pid), self.window(pid), [t for t in self.takes(pid) if not t["broken"]]
         midnight = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))
-        had = {t["sid"] for t in takes}
-        ready = [t for t in ok.values() if TRAIN_MIN <= t["duration_s"] <= TRAIN_MAX]
+        hold = p["plan"]["hold_bad"]
+        ready = [t for t in ok.values() if (fit(t) or not hold) and TRAIN_MIN <= t["duration_s"] <= TRAIN_MAX]
         today, sess = sum(t["approved_at"] >= midnight for t in ok.values()), sum(t["approved_at"] >= (p["session_at"] or midnight) for t in ok.values())
-        live = {x["sid"] for x in self.items(pid)}
-        return {"approved": len(ok), "total": plan["total"], "remaining": w["need"], "missing": w["missing"], "available": w["available"], "today": today, "daily": plan["daily"],
+        return {"approved": len(ok), "extra": max(0, len(ok) - plan["total"]), "held": sum(not fit(t) for t in ok.values()) if hold else 0, **self.counts(pid), "total": plan["total"], "remaining": w["need"], "missing": w["missing"], "available": w["available"], "today": today, "daily": plan["daily"],
                 "session_done": sess, "session": min(plan["session"], sess + w["need"]) or plan["session"], "sessions_left": math.ceil(w["need"] / plan["session"]), "sessions": len(sessions(plan["total"], plan["session"])),
-                "retake": len((had & live) - set(ok)), "skipped": sum(x["skipped"] and x["sid"] not in ok for x in self.items(pid)), "minutes": round(sum(t["duration_s"] for t in takes) / 60, 2),
+                "retake": len(self.attention(pid)), "skipped": sum(x["skipped"] and x["sid"] not in ok for x in self.items(pid)), "minutes": round(sum(t["duration_s"] for t in takes) / 60, 2),
                 "ready": len(ready), "ready_minutes": round(sum(t["duration_s"] for t in ready) / 60, 2), "next": w["queue"][0]["sid"] if w["queue"] else None, "time": self.pace(pid, w["queue"], takes)}
 
     def pace(self, pid: str, queue: list[dict], takes: list[dict]) -> dict:
@@ -401,11 +475,12 @@ class Recorder:
     # ---------------------------------------------------------------- training
     def selection(self, pid: str, count: int | None = None, sids: list[str] | None = None) -> dict:
         """The clips of one training: the plan's order, so any size is balanced. Nothing is removed from the collection."""
-        ok = self.approved(pid)
-        fit = {s: t for s, t in ok.items() if TRAIN_MIN <= t["duration_s"] <= TRAIN_MAX}
-        want = [s for s in dict.fromkeys(sids) if s in fit] if sids is not None else list(fit)[: count or None]
+        ok, hold = self.approved(pid), self.profile(pid)["plan"]["hold_bad"]
+        good = {s: t for s, t in ok.items() if fit(t) or not hold}
+        use = {s: t for s, t in good.items() if TRAIN_MIN <= t["duration_s"] <= TRAIN_MAX}
+        want = [s for s in dict.fromkeys(sids) if s in use] if sids is not None else list(use)[: count or None]
         sp = split(want)
-        rows = [{"sid": s, "take": fit[s]["id"], "text": fit[s]["text"], "duration": fit[s]["duration_s"], "sha256": fit[s]["sha256"], "path": fit[s]["path"], "split": sp[s]} for s in want]
+        rows = [{"sid": s, "take": use[s]["id"], "text": use[s]["text"], "duration": use[s]["duration_s"], "sha256": use[s]["sha256"], "path": use[s]["path"], "split": sp[s]} for s in want]
         sec, val = sum(r["duration"] for r in rows), sum(r["split"] == "val" for r in rows)
         why = []
         if len(rows) < MIN_CLIPS:
@@ -414,7 +489,7 @@ class Recorder:
             why.append(f"Шалгах бичлэг {val}, дор хаяж {MIN_VAL} хэрэгтэй")
         if sec < MIN_SECONDS:
             why.append(f"Нийт яриа {sec:.0f} секунд, дор хаяж {MIN_SECONDS:.0f} хэрэгтэй")
-        return {"clips": rows, "seconds": round(sec, 1), "train": len(rows) - val, "val": val, "approved": len(ok), "unfit": len(ok) - len(fit), "can_train": not why, "why": why, "profile": pid, "plan_version": self.profile(pid)["plan"]["version"]}
+        return {"clips": rows, "seconds": round(sec, 1), "train": len(rows) - val, "val": val, "approved": len(ok), "unfit": len(good) - len(use), "held": len(ok) - len(good), "can_train": not why, "why": why, "profile": pid, "plan_version": self.profile(pid)["plan"]["version"]}
 
     # ---------------------------------------------------------------- after a crash
     def missing_files(self) -> int:

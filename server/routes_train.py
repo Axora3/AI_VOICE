@@ -21,7 +21,8 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from . import sentences as S
-from .recorder import MIN_CLIPS, MIN_SNR, PRESETS, SESSIONS, PlanError, Recorder, wav_ok
+from .listener import Listener
+from .recorder import MIN_CLIPS, MIN_SNR, PRESETS, SESSIONS, PlanError, Recorder, fit, problems, wav_ok
 
 
 def sentences() -> list[dict]:
@@ -34,6 +35,9 @@ def split_of(ids: list[int], seed: int = 13) -> dict[int, str]:
     random.Random(seed).shuffle(ids)
     n = max(1, round(len(ids) * 0.05)) if len(ids) >= 20 else 0
     return {i: "validation" if k < n else "test" if k < 2 * n else "train" for k, i in enumerate(ids)}
+
+
+LOW_PEAK = 0.06
 
 
 def judge(rep: dict, text: str) -> tuple[bool, list[str]]:
@@ -50,6 +54,8 @@ def judge(rep: dict, text: str) -> tuple[bool, list[str]]:
         return False, ["Микрофоноос дуу ирэхгүй байна. Windows-ийн дууны тохиргоонд энэ микрофон хаалттай эсвэл өөр төхөөрөмж сонгогдсон байж магадгүй"]
     if rep["peak"] < 0.03:
         bad.append("Дуу бараг сонсогдохгүй")
+    elif rep["peak"] < LOW_PEAK:
+        warn.append("Дуу сул байна. Микрофондоо ойртоорой")
     if rep.get("speech_s") is not None and rep["speech_s"] < 0.3:
         bad.append("Яриа сонсогдсонгүй")
     if not bad and cps > 28:
@@ -78,6 +84,40 @@ def read_error(said: str, heard: str) -> float:
     return d[-1] / max(1, len(a))
 
 
+def missing_words(said: str, heard: str) -> list[str]:
+    """Words of the sentence that left no trace in what was recognised. Letters are aligned, not words, because recognition often joins or misspells them:
+    on 31 good recordings of the user it named no word, and it noticed 28 of 30 words taken out on purpose."""
+    words = re.sub(r"[^а-яёөү ]", "", said.lower().replace("-", " ")).split()
+    a, b = [(c, i) for i, w in enumerate(words) for c in w], re.sub(r"[^а-яёөү]", "", heard.lower())
+    d = [[i + j if not i or not j else 0 for j in range(len(b) + 1)] for i in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1][0] != b[j - 1]))
+    gone, i, j = [0] * len(words), len(a), len(b)
+    while i:
+        if j and d[i][j] == d[i - 1][j - 1] + (a[i - 1][0] != b[j - 1]):
+            i, j = i - 1, j - 1
+        elif d[i][j] == d[i - 1][j] + 1:
+            gone[a[i - 1][1]] += 1
+            i -= 1
+        else:
+            j -= 1
+    return [w for w, g in zip(words, gone) if len(w) > 1 and g >= 0.6 * len(w)]
+
+
+def checks(t: dict) -> list[dict]:
+    """The nine questions asked of every take, for the page. state: ok, warn (the user decides), err (not for training), none (not measured)."""
+    m = t["metrics"] | t["metrics"].get("now", {})
+    none, low = lambda k: m.get(k) is None, (m.get("peak") or 0) < 0.003
+    st = lambda bad, warn=False: "err" if bad else "warn" if warn else "ok"
+    snr, cps, heard = m.get("snr_db"), len(t["text"]) / max(t["duration_s"] or 0, 0.01), t["read_error"] is not None
+    miss = m.get("missing") or []
+    r = {"speech": "err" if low else "none" if none("speech_s") else st(m["speech_s"] < 0.3), "silence": "none" if low else st(False, cps < 5), "noise": "none" if low or snr is None else st(snr < MIN_SNR, snr < 20),
+         "hum": "none" if low or none("hum") else st(m["hum"] > 0.3 and (snr or 0) < MIN_SNR, m["hum"] > 0.3), "clipping": "none" if none("clipped") else st(m["clipped"] > 0.001), "volume": st((m.get("peak") or 0) < 0.03, (m.get("peak") or 0) < LOW_PEAK),
+         "words": st(False, bool(miss)) if heard else "none", "sentence": st(False, t["read_error"] > READ_ERROR_MAX) if heard else "none", "duplicate": "none" if none("dup") else st(m["dup"])}
+    return [{"id": k, "state": v} | ({"words": miss} if k == "words" and miss else {}) for k, v in r.items()]
+
+
 class ImportEdit(BaseModel):
     text: str = Field("", max_length=600)
     use: bool = False
@@ -91,6 +131,12 @@ class PlanIn(BaseModel):
     auto_next: bool | None = None
     auto_approve: bool | None = None
     countdown: int | None = None
+    check: bool | None = None
+    offer: bool | None = None
+    hold_bad: bool | None = None
+    retry_end: bool | None = None
+    retry_mode: str | None = Field(None, max_length=10)
+    retry_limit: int | None = None
 
 
 class NameIn(BaseModel):
@@ -107,8 +153,9 @@ class AddIn(BaseModel):
 
 def register(app: FastAPI, db, data: Path, ffmpeg=lambda: "ffmpeg", demucs=None, gpu=contextlib.nullcontext):
     from .audio_check import inspect, same_recording
-    rec = Recorder(db, data)
+    rec, listen = Recorder(db, data), Listener()
     q = (judge, inspect, same_recording)
+    rec.remeasure(judge, inspect)
     PID = "^(default|p[0-9a-f]{10})$"
 
     def guard(fn):
@@ -125,7 +172,7 @@ def register(app: FastAPI, db, data: Path, ffmpeg=lambda: "ffmpeg", demucs=None,
         return pid
 
     def out(t: dict) -> dict:
-        return {k: v for k, v in t.items() if k not in ("path", "sha256", "bytes")} | {"metrics": {k: v for k, v in t["metrics"].items() if k != "fp"}, "url": f"/api/train/takes/{t['id']}/audio"}
+        return {k: v for k, v in t.items() if k not in ("path", "sha256", "bytes")} | {"metrics": {k: v for k, v in t["metrics"].items() if k not in ("fp", "now")} | {k: v for k, v in t["metrics"].get("now", {}).items() if k not in ("ok", "notes")}, "fit": fit(t), "notes": problems(t), "checks": checks(t), "url": f"/api/train/takes/{t['id']}/audio"}
 
     # ---------------------------------------------------------------- profiles and plan
     @app.get("/api/train/profiles")
@@ -162,11 +209,11 @@ def register(app: FastAPI, db, data: Path, ffmpeg=lambda: "ffmpeg", demucs=None,
         ok, takes = rec.approved(pid), {}
         for t in rec.takes(pid):
             takes.setdefault(t["sid"], []).append(out(t))
-        rows = rec.items(pid, True)
+        rows, ask = rec.items(pid, True), set(rec.attention(pid))
         if not all:
             w = {x["sid"] for x in rec.window(pid)["queue"]}
             rows = [x for x in rows if x["sid"] in ok or x["sid"] in w or x["sid"] in takes and not x["retired"]]
-        return [{k: x[k] for k in ("sid", "text", "kind", "source")} | {"skipped": bool(x["skipped"]), "retired": bool(x["retired"]), "takes": takes.get(x["sid"], []), "approved": x["sid"] in ok} for x in rows]
+        return [{k: x[k] for k in ("sid", "text", "kind", "source")} | {"skipped": bool(x["skipped"]), "retired": bool(x["retired"]), "takes": takes.get(x["sid"], []), "approved": x["sid"] in ok, "held": x["sid"] in ok and not fit(ok[x["sid"]]), "attention": x["sid"] in ask} for x in rows]
 
     @app.post("/api/train/import-sentences/preview")
     async def import_preview(request: Request, profile: str = "default", fmt: str = "txt"):
@@ -219,6 +266,22 @@ def register(app: FastAPI, db, data: Path, ffmpeg=lambda: "ffmpeg", demucs=None,
         t = guard(lambda: rec.decide(tid, good))
         return out(t) | {"status": rec.status(t["profile_id"])}
 
+    @app.post("/api/train/takes/{tid}/withdraw")
+    def take_withdraw(tid: str, back: str | None = None):
+        t = guard(lambda: rec.withdraw(tid, back))
+        return out(t) | {"status": rec.status(t["profile_id"])}
+
+    @app.post("/api/train/takes/{tid}/verify")
+    def take_verify(tid: str):
+        """Compares one take with its sentence. A take without usable sound is not listened to: recognition would only invent words."""
+        t = guard(lambda: rec.take(tid))
+        full = next(x for x in rec.takes(t["profile_id"], t["sid"]) if x["id"] == tid)
+        if t["read_error"] is None and not t["broken"] and fit(full):
+            with checking:
+                compare([t])
+            full = next(x for x in rec.takes(t["profile_id"], t["sid"]) if x["id"] == tid)
+        return out(full) | {"status": rec.status(t["profile_id"])}
+
     @app.get("/api/train/takes/{tid}/audio")
     def take_audio(tid: str):
         p = guard(lambda: rec.path(tid))
@@ -250,7 +313,7 @@ def register(app: FastAPI, db, data: Path, ffmpeg=lambda: "ffmpeg", demucs=None,
         return {t["sid"]: t for t in rec.takes(pid) if not t["broken"]}
 
     def old_clip(t: dict) -> dict:
-        ok = t["ok"] and t["approved_by"] not in ("asr", "rejected")
+        ok = t["ok"] and t["approved_by"] not in ("asr", "rejected", "cancelled")
         return {"ok": ok, "notes": t["notes"] + (["Бичвэрээс өөр сонсогдож байна. Дахин уншина уу"] if t["approved_by"] == "asr" else []), "duration_s": t["duration_s"], "at": t["created"],
                 **{k: v for k, v in t["metrics"].items() if k != "fp"}} | ({"read_error": t["read_error"], "heard": t["heard"]} if t["read_error"] is not None else {})
 
@@ -287,6 +350,15 @@ def register(app: FastAPI, db, data: Path, ffmpeg=lambda: "ffmpeg", demucs=None,
 
     checking = threading.Lock()
 
+    def compare(todo: list[dict]) -> tuple[list, int]:
+        from mn_layer.normalize import normalize
+        res, bad = listen([str(rec.path(t["id"])) for t in todo]), 0
+        for t, r in zip(todo, res):
+            if "heard" in r:
+                said = normalize(t["text"]).text
+                bad += rec.heard(t["id"], read_error(said, r["heard"]), r["heard"], READ_ERROR_MAX, missing_words(said, r["heard"]))
+        return res, bad
+
     @app.post("/api/train/check")
     def train_check(profile: str = "default"):
         """Compare chosen clips with their sentence by Mongolian speech recognition (CPU, one pass at a time). A mismatch waits for the user's ear."""
@@ -296,12 +368,7 @@ def register(app: FastAPI, db, data: Path, ffmpeg=lambda: "ffmpeg", demucs=None,
         if not checking.acquire(blocking=False):
             raise HTTPException(409, "Шалгалт явагдаж байна")
         try:
-            from mn_layer.normalize import normalize
-            from server.routes_subs import run_align
-            res, bad = run_align([{"audio": str(rec.path(t["id"])), "text": "", "transcribe": True} for t in todo]), 0
-            for t, r in zip(todo, res):
-                if "heard" in r:
-                    bad += rec.heard(t["id"], read_error(normalize(t["text"]).text, r["heard"]), r["heard"], READ_ERROR_MAX)
+            res, bad = compare(todo)
         finally:
             checking.release()
         left = sum(t["read_error"] is None for t in rec.approved(profile).values())
@@ -433,7 +500,8 @@ def register(app: FastAPI, db, data: Path, ffmpeg=lambda: "ffmpeg", demucs=None,
 
     @app.get("/api/train/export")
     def train_export(profile: str = "default"):
-        ok = list(rec.approved(prof(profile)).values())
+        hold = rec.profile(prof(profile))["plan"]["hold_bad"]
+        ok = [t for t in rec.approved(profile).values() if fit(t) or not hold]
         if not ok:
             raise HTTPException(409, "Ашиглах боломжтой бичлэг алга")
         sp, buf, rows = split_of(list(range(len(ok)))), io.BytesIO(), {"train": [], "validation": [], "test": []}
@@ -471,6 +539,8 @@ def register(app: FastAPI, db, data: Path, ffmpeg=lambda: "ffmpeg", demucs=None,
                   {"name": "Ярианы хугацаа, шалгах бичлэг", "ok": not why, "note": f"{r['seconds'] / 60:.1f} минут, шалгах бичлэг {r['val']}"}]
         if r["unfit"]:
             checks.append({"name": "Урт нь тохирохгүй", "ok": True, "note": f"{r['unfit']} бичлэг 1–12 секундээс гадуур тул сургалтад орохгүй"})
+        if r["held"]:
+            checks.append({"name": "Чанарын шалгалт", "ok": True, "note": f"{r['held']} баталсан бичлэг тэнцээгүй тул сургалтад орохгүй. «Бичлэг шалгах» алхамд дахин уншина уу"})
         return {"can_train": all(c["ok"] for c in checks), "checks": checks, "why": why,
                 "alternative": "Сургалтгүйгээр: 10 орчим секундийн бичлэгээр «Хоолой хувилах» ашиглана."}
 

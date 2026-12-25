@@ -63,7 +63,7 @@ from server import scheduler, thermal  # noqa: E402
 monitor = jobs.monitor = thermal.Monitor(db, DATA, jobs.lane, on_note=jobs._note)
 sched = scheduler.Scheduler(db, jobs, start=False)
 
-app = FastAPI(title=CFG["app_name"], version="2.3.0",
+app = FastAPI(title=CFG["app_name"], version="2.3.1",
               description="MONGOL VOICE STUDIO local API (127.0.0.1 only, no auth).")
 
 MAX_BODY = 25 * 1024 * 1024

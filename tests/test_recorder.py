@@ -283,3 +283,153 @@ def test_split_never_leaves_validation_empty():
 
 def test_only_whole_wavs_are_accepted():
     assert wav_ok(wav()) and not wav_ok(wav()[:-100]) and not wav_ok(b"") and not wav_ok(b"RIFF")
+
+
+# ---------------------------------------------------------------- V2.3.1: reading again
+def one(r, x, tid, ok=True, notes=(), v=1000):
+    r.f.ok, r.f.notes = ok, list(notes)
+    return r.save("default", x["sid"], wav(v=v), x["text"], tid, r.f.judge, r.f.inspect, r.f.same)
+
+
+def groups(r):
+    s = r.status("default")
+    assert s["takes_used"] + s["takes_older"] + s["takes_rejected"] + s["takes_pending"] == s["attempts"] == len(r.takes("default"))
+    return s
+
+
+def test_goal_extra_and_attempts_are_counted_apart(r):
+    r.set_plan("default", {"total": 5})
+    rec(r, 5)
+    r.set_plan("default", {"total": 3})
+    x = next(i for i in r.items("default") if i["sid"] == r.takes("default")[0]["sid"])
+    one(r, x, "aaaaaaaaaaaa", v=5)                                        # read again and good
+    one(r, x, "bbbbbbbbbbbb", ok=False, notes=["Чимээ яриаг дарж байна"], v=6)  # read again and bad
+    s = groups(r)
+    assert (s["approved"], s["extra"], s["attempts"], s["takes_older"], s["takes_rejected"], s["ready"]) == (5, 2, 7, 1, 1, 5)
+    assert r.approved("default")[x["sid"]]["id"] == "aaaaaaaaaaaa" and s["retake"] == 0  # a failed retake does not take the good one away
+    assert r.profiles()[0]["approved"] == 5
+
+
+def test_a_good_retake_leaves_the_list_and_the_old_file_stays(r):
+    x = r.window("default")["queue"][0]
+    one(r, x, "aaaaaaaaaaaa", ok=False, notes=["Яриа сонсогдсонгүй"], v=1)
+    old = r.path("aaaaaaaaaaaa").read_bytes()
+    assert r.attention("default") == [x["sid"]]
+    one(r, x, "bbbbbbbbbbbb", v=2)
+    assert r.attention("default") == [] and r.path("aaaaaaaaaaaa").read_bytes() == old and len(r.takes("default", x["sid"])) == 2
+
+
+def test_cancelling_a_retake_gives_the_previous_one_back(r):
+    x = r.window("default")["queue"][0]
+    one(r, x, "aaaaaaaaaaaa", v=1)
+    one(r, x, "bbbbbbbbbbbb", v=2)
+    r.withdraw("bbbbbbbbbbbb", "aaaaaaaaaaaa")
+    assert r.approved("default")[x["sid"]]["id"] == "aaaaaaaaaaaa" and r.path("bbbbbbbbbbbb").exists() and groups(r)["takes_rejected"] == 1
+    assert not r.heard("bbbbbbbbbbbb", 0.9, "өөр", 0.45)  # recognition that ends later does not bring a cancelled one back
+    y = r.window("default")["queue"][0]
+    one(r, y, "cccccccccccc", v=3)
+    r.withdraw("cccccccccccc")
+    assert y["sid"] not in r.approved("default") and y["sid"] in r.attention("default")
+    with pytest.raises(PlanError):  # a take of another sentence can never be put in its place
+        r.withdraw("bbbbbbbbbbbb", "cccccccccccc")
+    assert r.approved("default")[x["sid"]]["id"] == "aaaaaaaaaaaa"
+
+
+def test_a_doubtful_retake_waits_while_the_old_one_counts(r):
+    x = r.window("default")["queue"][0]
+    one(r, x, "aaaaaaaaaaaa", v=1)
+    one(r, x, "bbbbbbbbbbbb", v=2)
+    assert r.heard("bbbbbbbbbbbb", 0.1, "дутуу", 0.45, ["нар"])  # few wrong letters, but a word is missing
+    s = groups(r)
+    assert r.approved("default")[x["sid"]]["id"] == "aaaaaaaaaaaa" and r.attention("default") == [x["sid"]] and s["takes_pending"] == 1 and s["approved"] == 1
+    r.decide("bbbbbbbbbbbb", True)
+    assert r.approved("default")[x["sid"]]["id"] == "bbbbbbbbbbbb" and r.attention("default") == []
+    r.decide("aaaaaaaaaaaa", True)  # an earlier version can be chosen again
+    assert r.approved("default")[x["sid"]]["id"] == "aaaaaaaaaaaa" and r.status("default")["approved"] == 1
+
+
+def test_choosing_another_version_settles_the_doubt(r):
+    x = r.window("default")["queue"][0]
+    one(r, x, "aaaaaaaaaaaa", v=1)
+    r.heard("aaaaaaaaaaaa", 0.9, "өөр", 0.45)
+    one(r, x, "bbbbbbbbbbbb", v=2)
+    assert r.attention("default") == [] and groups(r)["takes_pending"] == 0
+
+
+def test_the_same_file_twice_is_a_duplicate(r):
+    x = r.window("default")["queue"][0]
+    one(r, x, "aaaaaaaaaaaa", v=1)
+    t = one(r, x, "bbbbbbbbbbbb", v=1)
+    assert not t["ok"] and t["metrics"]["dup"] and r.approved("default")[x["sid"]]["id"] == "aaaaaaaaaaaa"
+
+
+def test_a_poor_recording_approved_long_ago_stays_approved_but_out_of_training(r):
+    rec(r, 4)
+    t = r.takes("default")[0]
+    m = {k: v for k, v in t["metrics"].items() if k not in ("hum", "dup")}
+    r.db.x("UPDATE rec_takes SET metrics=?, approved_by='user' WHERE id=?", (json.dumps(m), t["id"]))
+    r.f.ok, r.f.notes, before = False, ["50 Гц"], r.path(t["id"]).read_bytes()
+    assert r.remeasure(r.f.judge, r.f.inspect) == 1 and r.remeasure(r.f.judge, r.f.inspect) == 0
+    s = r.status("default")
+    assert (s["approved"], s["held"], s["ready"], s["retake"]) == (4, 1, 3, 1) and r.path(t["id"]).read_bytes() == before
+    sel = r.selection("default")
+    assert sel["held"] == 1 and t["id"] not in {c["take"] for c in sel["clips"]}
+    r.set_plan("default", {"hold_bad": False})  # the user may still insist
+    assert r.selection("default")["held"] == 0 and len(r.selection("default")["clips"]) == 4
+
+
+def test_retake_settings(r):
+    p = r.set_plan("default", {"retry_mode": "manual"})
+    assert not p["retry_end"] and p["version"] == 1
+    assert r.set_plan("default", {"retry_end": True})["retry_mode"] == "end"
+    assert r.set_plan("default", {"retry_end": False})["retry_mode"] == "manual"
+    p = r.set_plan("default", {"retry_mode": "now", "retry_limit": 0})
+    assert r.set_plan("default", {"retry_end": False})["retry_mode"] == "now"
+    for bad in ({"retry_limit": 4}, {"retry_limit": -1}, {"retry_mode": "secretly"}):
+        with pytest.raises(PlanError):
+            r.set_plan("default", bad)
+    assert Recorder(r.db, r.root.parent).profile("default")["plan"]["retry_limit"] == 0  # kept after a restart
+    q = r.create("Ээж")
+    assert q["plan"]["retry_mode"] == "end"  # and another person has their own
+
+
+def test_missing_words():
+    pytest.importorskip("fastapi")
+    from server.routes_train import missing_words
+    assert missing_words("Тэр үргэлж цагтаа ирдэг хүн.", "тэр үргэлж цагтаа ирдэг хүн") == []
+    assert missing_words("Тэр үргэлж цагтаа ирдэг хүн.", "тэр үргэлж ирдэг хүн") == ["цагтаа"]
+    assert missing_words("Хөрш айлын нохой шөнөжин хуцлаа.", "хөршээлийн нохой шөнжин хуцлаа") == []   # joined and misspelt by recognition
+    assert len(missing_words("Гал тогоонд боорцог үнэртэж байна.", "")) == 5
+
+
+def test_every_check_says_what_it_measured():
+    pytest.importorskip("fastapi")
+    from server.routes_train import checks
+    t = {"text": "Тэр үргэлж цагтаа ирдэг хүн.", "duration_s": 3.0, "read_error": None, "metrics": {"peak": 0.4, "snr_db": 30, "speech_s": 2, "hum": 0.01, "clipped": 0, "dup": False}}
+    st = lambda **m: {c["id"]: c["state"] for c in checks(t | {"metrics": t["metrics"] | m})}
+    good = st()
+    assert len(good) == 9 and good["words"] == good["sentence"] == "none" and {v for k, v in good.items() if k not in ("words", "sentence")} == {"ok"}
+    assert st(speech_s=0)["speech"] == "err" and st(hum=0.7, snr_db=1)["hum"] == "err" and st(hum=0.7)["hum"] == "warn" and st(snr_db=1)["noise"] == "err"
+    assert st(clipped=0.01)["clipping"] == "err" and st(peak=0.02)["volume"] == "err" and st(peak=0.05)["volume"] == "warn" and st(dup=True)["duplicate"] == "err"
+    assert st(peak=0.0002)["speech"] == "err" and st(peak=0.0002)["noise"] == "none"
+    heard = {c["id"]: c for c in checks(t | {"read_error": 0.6, "metrics": t["metrics"] | {"missing": ["хүн"]}})}
+    assert heard["words"]["state"] == heard["sentence"]["state"] == "warn" and heard["words"]["words"] == ["хүн"]
+
+
+def test_the_listener_stays_warm_and_comes_back(tmp_path):
+    import sys
+    from server.listener import Listener
+    w = tmp_path / "w.py"
+    w.write_text("import sys,json,os\nfor l in sys.stdin: print(json.dumps([{'heard': str(os.getpid())} for _ in json.loads(l)]), flush=True)\n")
+    x = Listener(60, [sys.executable, str(w)])
+    a = x(["a", "b"])
+    assert len(a) == 2 and x(["c"])[0] == a[0]
+    x.p.kill()
+    x.p.wait()
+    assert x(["d"])[0] != a[0]
+    x.timer.cancel()
+    x.close()
+    y = Listener(60, [sys.executable, "-c", "pass"])
+    with pytest.raises(RuntimeError):
+        y(["a"])
+    y.timer.cancel()

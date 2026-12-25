@@ -1,6 +1,7 @@
 """CPU worker: CTC forced alignment of known text to rendered audio (Mongolian wav2vec2, Apache-2.0).
 
 stdin:  JSON [{"audio": path, "text": spoken text}]
+        with "serve" as argument: one such list per line, one answer line each, until the input closes
 stdout: last line = JSON [[{"w": word, "s": start, "e": end, "p": confidence}] | {"error": ...}]
 Times come from the audio itself. A word with no alignable letters gets s=e=None instead of a guess.
 """
@@ -17,11 +18,17 @@ MODEL, REV = "bayartsogt/wav2vec2-large-xlsr-mongolian", "b615fb8829bce4a3921bc2
 
 
 def main() -> int:
-    jobs = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+    serve = sys.argv[1:] == ["serve"]
     proc = Wav2Vec2Processor.from_pretrained(MODEL, revision=REV)
     m = Wav2Vec2ForCTC.from_pretrained(MODEL, revision=REV).eval()
     vocab = proc.tokenizer.get_vocab()
     blank, sep = proc.tokenizer.pad_token_id, vocab.get("|")
+    for raw in iter(sys.stdin.buffer.readline, b"") if serve else [sys.stdin.buffer.read()]:
+        print(json.dumps(run(json.loads(raw.decode("utf-8")), proc, m, vocab, blank, sep), ensure_ascii=False), flush=True)
+    return 0
+
+
+def run(jobs, proc, m, vocab, blank, sep) -> list:
     out = []
     for j in jobs:
         try:
@@ -56,8 +63,7 @@ def main() -> int:
             out.append(res)
         except Exception as e:
             out.append({"error": str(e)[:200]})
-    print(json.dumps(out, ensure_ascii=False))
-    return 0
+    return out
 
 
 if __name__ == "__main__":
