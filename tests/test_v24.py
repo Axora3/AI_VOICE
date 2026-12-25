@@ -493,7 +493,8 @@ def test_split_leaves_no_doubt():
     x, y = split(w, SR, [a, c])
     assert abs(len(x) / SR - 2.3) < .03 and len(x) + len(y) == len(w)
     assert split(np.concatenate([say(SR * 2, 1), z(.1), say(SR * 2, 2)]), SR, [a, c]) is None            # too short a silence
-    assert split(np.concatenate([say(SR * 17 // 10, 1), z(.3), say(SR // 2, 3), z(.32), say(SR * 17 // 10, 2)]), SR, [a, c]) is None  # two that could be it
+    assert split(np.concatenate([say(SR * 17 // 10, 1), z(.3), say(SR // 2, 3), z(.32), say(SR * 17 // 10, 2)]), SR, [a, a]) is None  # two that could be it, both as far away
+    assert len(split(np.concatenate([say(SR, 1), z(.32), say(SR, 3), z(.3), say(SR * 2, 2)]), SR, [a, a])) == 2  # as long, but only one is where the sentence ends
     assert split(np.concatenate([say(SR // 2, 1), z(.5), say(SR * 4, 2)]), SR, [a, c]) is None            # far from where the letters say
 
 

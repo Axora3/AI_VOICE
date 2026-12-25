@@ -100,7 +100,7 @@ def join(parts: list[tuple[np.ndarray, int]], sr: int, micro_ms: int = 3) -> np.
 
 def split(w: np.ndarray, sr: int, texts: list[str]) -> list[np.ndarray] | None:
     """Sentences spoken in one breath, cut apart in the silence between them. None when a place is not certain: then nothing is guessed and each sentence is read alone.
-    A place is certain when a silence of 0.15 s or more lies near where the letters say the sentence ends, and no other silence there comes close to its length."""
+    A place is certain when a silence of 0.15 s or more lies near where the letters say the sentence ends, and no other silence there comes close to its length, or it is by far the nearest of those that do."""
     if len(texts) < 2:
         return [w]
     e, n = frames(w, sr)
@@ -125,8 +125,14 @@ def split(w: np.ndarray, sr: int, texts: list[str]) -> list[np.ndarray] | None:
         spoken += size[t]
         want, room = a + (b - a) * spoken / sum(size), max(0.15 * (b - a), 0.45 * sr / n)
         near = sorted((r for r in runs if abs((r[0] + r[1]) / 2 - want) <= room), key=lambda r: r[0] - r[1])
-        if not near or (near[0][1] - near[0][0]) * n / sr < 0.15 or len(near) > 1 and near[1][1] - near[1][0] > 0.75 * (near[0][1] - near[0][0]):
+        if not near or (near[0][1] - near[0][0]) * n / sr < 0.15:
             return None
+        rivals = [r for r in near if r[1] - r[0] > 0.75 * (near[0][1] - near[0][0])]
+        if len(rivals) > 1:  # a comma can be as long as a full stop: then only the one that is clearly nearest to the expected place
+            far = sorted((abs((r[0] + r[1]) / 2 - want), r) for r in rivals)
+            if far[0][0] > 0.06 * (b - a) or far[1][0] < 2.5 * far[0][0]:
+                return None
+            near = [far[0][1]]
         cuts.append((near[0][0] + near[0][1]) // 2 * n)
     if any(y - x < 0.35 * sr for x, y in zip([a * n, *cuts], [*cuts, b * n])):
         return None
