@@ -197,7 +197,7 @@ def run(j, how, say, extra=3, **kw):
     done(j, g)
     ck = [r | {"flags": json.loads(r["flags"])} for r in j.db.q("SELECT * FROM chunk_checks WHERE gen_id=?", (g,))]
     cur = next(iter([r for r in ck if r["audio_path"] == parts(j, g)[0]["audio_path"]]), None)
-    return len(j.e.calls) - n, cur, j.db.q("SELECT * FROM chunk_takes WHERE gen_id=? ORDER BY n", (g,)), g
+    return len(j.e.calls) - n, cur, j.db.q("SELECT t.*, o.seed, o.sec, o.why FROM chunk_takes t LEFT JOIN take_notes o USING (gen_id, idx, audio_path) WHERE t.gen_id=? ORDER BY t.n", (g,)), g
 
 
 LOST = "тэр өглөө эрт дээр ганцаараа алхав"          # words missing
@@ -410,3 +410,16 @@ def test_a_nearly_silent_reading_is_read_again_also_without_checking(j, monkeypa
     assert done(j, g)["status"] == "done" and len(seen) == calls == len(set(seen))
     w, _ = sf.read(str(j.data / parts(j, g)[0]["audio_path"]), dtype="float32")
     assert abs(float(np.abs(w).max()) - used * 5) < 0.02
+
+
+def test_v231_can_still_write_after_a_rollback(tmp_path):
+    """V2.3.1 fills these tables by position. An added column would leave it unable to speak: found by opening a V2.4 library with the old version."""
+    db = DB(tmp_path / "a.db")
+    db.x("CREATE TABLE chunk_takes (gen_id TEXT, idx INTEGER, n INTEGER, audio_path TEXT, source TEXT, text TEXT, shown TEXT, synth_text TEXT, take INTEGER, created REAL, seed INTEGER, sec REAL, why TEXT, PRIMARY KEY (gen_id, idx, n))")
+    db.x("INSERT INTO chunk_takes VALUES ('g',0,1,'a.wav','first','т','т','т',0,1.0,42,3.5,'Үг дутуу')")  # as an earlier test version of V2.4 left it
+    revisions.setup(db)
+    revisions.setup(db)
+    assert revisions.notes(db, "g", 0)["a.wav"]["seed"] == 42 and revisions.notes(db, "g", 0)["a.wav"]["why"] == "Үг дутуу"
+    db.x("INSERT INTO chunk_takes VALUES (?,?,?,?,?,?,?,?,?,?)", ("g", 0, 2, "b.wav", "user", "т", "т", "т", 1, 2.0))
+    db.x("INSERT OR IGNORE INTO chunk_checks SELECT ?,?,audio_path,score,wer,heard,flags,asr,NULL,at FROM chunk_checks WHERE audio_path=? AND score IS NOT NULL LIMIT 1", ("g", 0, "b.wav"))
+    assert [r["seed"] for r in (revisions.notes(db, "g", 0).get(p) or {"seed": None} for p in ("a.wav", "b.wav"))] == [42, None]

@@ -13,6 +13,8 @@ TABLES = (
     """CREATE TABLE IF NOT EXISTS chunk_checks (gen_id TEXT, idx INTEGER, audio_path TEXT, score REAL, wer REAL, heard TEXT, flags TEXT, asr TEXT, human TEXT, at REAL, PRIMARY KEY (gen_id, idx, audio_path))""",
     """CREATE TABLE IF NOT EXISTS gen_revisions (gen_id TEXT, n INTEGER, label TEXT, state TEXT, sha256 TEXT, at REAL, PRIMARY KEY (gen_id, n))""",
     """CREATE TABLE IF NOT EXISTS gen_heads (gen_id TEXT PRIMARY KEY, n INTEGER, pending TEXT)""",
+    # Beside the tables of V2.3.1, never inside them: it writes chunk_takes and chunk_checks by position, and one more column would leave it unable to speak after a rollback
+    """CREATE TABLE IF NOT EXISTS take_notes (gen_id TEXT, idx INTEGER, audio_path TEXT, seed INTEGER, sec REAL, why TEXT, numbers TEXT, PRIMARY KEY (gen_id, idx, audio_path))""",
 )
 KEEP = ("text", "shown", "synth_text", "pause_after_ms", "audio_path", "duration_s", "locked", "take", "voice_id", "speed", "instruct", "emotion", "status")
 
@@ -20,11 +22,19 @@ KEEP = ("text", "shown", "synth_text", "pause_after_ms", "audio_path", "duration
 def setup(db) -> None:
     for t in TABLES:
         db.x(t)
-    for table, cols in (("chunk_takes", (("seed", "INTEGER"), ("sec", "REAL"), ("why", "TEXT"))), ("chunk_checks", (("numbers", "TEXT"),))):
-        have = {r["name"] for r in db.q(f"PRAGMA table_info({table})")}
-        for c, t in cols:
-            if c not in have:
-                db.x(f"ALTER TABLE {table} ADD COLUMN {c} {t}")
+    for table, cols in (("chunk_takes", ("seed", "sec", "why")), ("chunk_checks", ("numbers",))):  # only libraries that a test version of V2.4 has opened
+        have = {r["name"] for r in db.q(f"PRAGMA table_info({table})")} & set(cols)
+        if have:
+            c = [x for x in cols if x in have]
+            db.x(f"INSERT INTO take_notes (gen_id,idx,audio_path,{','.join(c)}) SELECT gen_id,idx,audio_path,{','.join(c)} FROM {table} WHERE true "
+                 f"ON CONFLICT(gen_id,idx,audio_path) DO UPDATE SET {', '.join(f'{x}=excluded.{x}' for x in c)}")
+            for x in c:
+                db.x(f"ALTER TABLE {table} DROP COLUMN {x}")
+
+
+def notes(db, gid: str, idx: int) -> dict[str, dict]:
+    """Seed, seconds and reason of every reading. Empty for speech made before V2.4."""
+    return {r["audio_path"]: r for r in db.q("SELECT * FROM take_notes WHERE gen_id=? AND idx=?", (gid, idx))}
 
 
 def gap(c: dict) -> int:
@@ -94,15 +104,17 @@ def take(db, gid: str, idx: int, rel: str, c: dict, source: str = "", seed: int 
     if db.q("SELECT 1 FROM chunk_takes WHERE gen_id=? AND idx=? AND audio_path=?", (gid, idx, rel)):
         return
     n = db.q("SELECT COALESCE(MAX(n),0)+1 n FROM chunk_takes WHERE gen_id=? AND idx=?", (gid, idx))[0]["n"]
-    db.x("INSERT INTO chunk_takes (gen_id,idx,n,audio_path,source,text,shown,synth_text,take,created,seed,sec,why) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-         (gid, idx, n, rel, source or ("user" if c.get("take") else "first"), c["text"], c.get("shown"), c["synth_text"], c.get("take") or 0, now(), seed, sec, why))
+    db.x("INSERT INTO chunk_takes (gen_id,idx,n,audio_path,source,text,shown,synth_text,take,created) VALUES (?,?,?,?,?,?,?,?,?,?)",
+         (gid, idx, n, rel, source or ("user" if c.get("take") else "first"), c["text"], c.get("shown"), c["synth_text"], c.get("take") or 0, now()))
+    db.x("INSERT INTO take_notes (gen_id,idx,audio_path,seed,sec,why) VALUES (?,?,?,?,?,?) ON CONFLICT(gen_id,idx,audio_path) DO UPDATE SET seed=excluded.seed, sec=excluded.sec, why=excluded.why", (gid, idx, rel, seed, sec, why))
 
 
 def known(db, gid: str, idx: int, rel: str) -> None:
     """The recogniser has already heard this very file in another narration. The user's own verdict stays with the narration it was given for."""
-    db.x("INSERT OR IGNORE INTO chunk_checks (gen_id,idx,audio_path,score,wer,heard,flags,asr,human,at,numbers) SELECT ?,?,audio_path,score,wer,heard,flags,asr,NULL,at,numbers FROM chunk_checks WHERE audio_path=? AND score IS NOT NULL LIMIT 1", (gid, idx, rel))
+    db.x("INSERT OR IGNORE INTO chunk_checks (gen_id,idx,audio_path,score,wer,heard,flags,asr,human,at) SELECT ?,?,audio_path,score,wer,heard,flags,asr,NULL,at FROM chunk_checks WHERE audio_path=? AND score IS NOT NULL LIMIT 1", (gid, idx, rel))
 
 
 def checked(db, gid: str, idx: int, rel: str, r: dict) -> None:
-    db.x("INSERT INTO chunk_checks (gen_id,idx,audio_path,score,wer,heard,flags,asr,at,numbers) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(gen_id,idx,audio_path) DO UPDATE SET score=excluded.score, wer=excluded.wer, heard=excluded.heard, flags=excluded.flags, asr=excluded.asr, at=excluded.at, numbers=excluded.numbers",
-         (gid, idx, rel, r.get("score"), r.get("wer"), r.get("heard"), dumps(r["flags"]), r.get("asr"), now(), dumps(r.get("numbers") or {})))
+    db.x("INSERT INTO chunk_checks (gen_id,idx,audio_path,score,wer,heard,flags,asr,at) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(gen_id,idx,audio_path) DO UPDATE SET score=excluded.score, wer=excluded.wer, heard=excluded.heard, flags=excluded.flags, asr=excluded.asr, at=excluded.at",
+         (gid, idx, rel, r.get("score"), r.get("wer"), r.get("heard"), dumps(r["flags"]), r.get("asr"), now()))
+    db.x("INSERT INTO take_notes (gen_id,idx,audio_path,numbers) VALUES (?,?,?,?) ON CONFLICT(gen_id,idx,audio_path) DO UPDATE SET numbers=excluded.numbers", (gid, idx, rel, dumps(r.get("numbers") or {})))

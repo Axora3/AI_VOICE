@@ -28,7 +28,7 @@ def collect(system, data):
         for i in range(n):
             ck = {r["audio_path"]: dict(r) for r in db.execute("SELECT * FROM chunk_checks WHERE gen_id=? AND idx=?", (x["gid"], i))}
             # reports are stored in the order they were read; the seed grows with the attempt
-            ts = [dict(r) for r in db.execute("SELECT * FROM chunk_takes WHERE gen_id=? AND idx=? ORDER BY n", (x["gid"], i))]
+            ts = [dict(r) for r in db.execute("SELECT t.*, o.seed, o.sec FROM chunk_takes t LEFT JOIN take_notes o USING (gen_id, idx, audio_path) WHERE t.gen_id=? AND t.idx=? ORDER BY t.n", (x["gid"], i))]
             parts.append({"want": x["want"] if n == 1 else ts[0]["synth_text"], "takes": [{"path": t["audio_path"], "sec": t["sec"], "seed": t["seed"], "flags": json.loads((ck.get(t["audio_path"]) or {}).get("flags") or "[]"), "score": (ck.get(t["audio_path"]) or {}).get("score")} for t in ts]})
         out[k] = {"kind": x["kind"], "voice": x["voice"], "sentence": x["sentence"], "parts": parts}
     from server.asr_mn_worker import load16, open_asr

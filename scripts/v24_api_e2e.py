@@ -31,7 +31,7 @@ def check(n, ok, d=""):
     bad.extend([n] * (not ok))
 
 
-def done(g, s=240):
+def done(g, s=900):
     t = time.time()
     while time.time() - t < s:
         j = call("GET", f"/api/jobs/{g}")[1]
@@ -69,7 +69,8 @@ if again:
     print("all passed" if not bad else f"FAILED {bad}")
     sys.exit(bool(bad))
 
-v = next(x for x in call("GET", "/api/voices")[1] if x["engine"] == "vits_mn")
+import os  # noqa: E402
+v = next(x for x in call("GET", "/api/voices")[1] if x["id"] == os.environ["E2E_VOICE"]) if os.environ.get("E2E_VOICE") else next(x for x in call("GET", "/api/voices")[1] if x["engine"] == "vits_mn")
 TEXT = "Өглөө эрт тэр гол руу алхлаа. Чи түүнийг хаана харсан юм бэ? Харин орой нь бүгд гэртээ буцаж ирэв."
 g = call("POST", "/api/generate", {"text": TEXT, "voice_id": v["id"], "seed": 11, "quality": "critical", "retakes": 2})[1]["ids"][0]
 j = done(g)

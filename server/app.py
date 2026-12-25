@@ -887,7 +887,7 @@ def history_delete(body: BulkDelete):
             for tr in (DATA / "outputs").glob(f"{gid}_track*.wav"):
                 tr.unlink(missing_ok=True)
         (DATA / "outputs" / f"{gid}_raw.wav").unlink(missing_ok=True) if re.fullmatch(r"[a-f0-9]{12}", gid) else None
-        for t in ("chunk_takes", "chunk_checks", "gen_revisions", "gen_heads", "gen_stats", "gen_votes", "gen_sound", "schedule"):
+        for t in ("chunk_takes", "chunk_checks", "take_notes", "gen_revisions", "gen_heads", "gen_stats", "gen_votes", "gen_sound", "schedule"):
             db.x(f"DELETE FROM {t} WHERE gen_id=?", (gid,))
         db.x("DELETE FROM chunks WHERE generation_id=?", (gid,))
         n += db.x("DELETE FROM generations WHERE id=?", (gid,))

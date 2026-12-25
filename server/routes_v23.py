@@ -277,9 +277,9 @@ def register(app: FastAPI, db, data: Path, hub, jobs, inside, dict_for, may_sell
         cur = db.q("SELECT audio_path FROM chunks WHERE generation_id=? AND idx=?", (gid, idx))
         if not cur:
             raise HTTPException(404)
-        ck = checks(gid)
+        ck, no = checks(gid), revisions.notes(db, gid, idx)
         return [{"n": r["n"], "source": r["source"], "text": r["shown"] or r["text"], "at": r["created"], "current": r["audio_path"] == cur[0]["audio_path"], "url": f"/api/timeline/{gid}/takes/{idx}/{r['n']}/audio",
-                 "score": (ck.get((idx, r["audio_path"])) or {}).get("score"), "flags": [defects.FLAGS.get(x, x) for x in (ck.get((idx, r["audio_path"])) or {}).get("flags", [])], "heard": (ck.get((idx, r["audio_path"])) or {}).get("heard"), "seed": r["seed"], "sec": r["sec"], "why": r["why"]}
+                 "score": (ck.get((idx, r["audio_path"])) or {}).get("score"), "flags": [defects.FLAGS.get(x, x) for x in (ck.get((idx, r["audio_path"])) or {}).get("flags", [])], "heard": (ck.get((idx, r["audio_path"])) or {}).get("heard"), **{k: (no.get(r["audio_path"]) or {}).get(k) for k in ("seed", "sec", "why")}}
                 for r in db.q("SELECT * FROM chunk_takes WHERE gen_id=? AND idx=? ORDER BY n", (gid, idx)) if (data / r["audio_path"]).exists()]
 
     def take_row(gid: str, idx: int, n: int) -> dict:
