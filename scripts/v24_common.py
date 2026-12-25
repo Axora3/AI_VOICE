@@ -16,7 +16,7 @@ ACCEPT = {  # readings that are also right, decided by grammar and not by result
     "ютүб": ["юутүүб"], "зургаа аравны": ["зургаан бүхэл аравны"], "гуравдугаар сарын": ["гурван сарын"]}
 
 
-def wait_gpu(limit: float = 84, cool: float = 76) -> float:
+def wait_gpu(limit: float = 82, cool: float = 70) -> float:
     """Seconds waited. Above `limit` °C it rests until `cool` °C; the studio itself pauses at 86."""
     t, hot = time.time(), False
     while True:

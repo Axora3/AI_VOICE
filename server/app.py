@@ -233,6 +233,7 @@ class DictEntry(BaseModel):
     case_sensitive: bool = False
     whole_word: bool = True
     note: str = Field("", max_length=200)
+    cat: str = Field("", max_length=10)
 
 
 def _dict_for(project_id: str | None) -> PronunciationDictionary:
@@ -252,10 +253,10 @@ def dict_list(project_id: str | None = None):
 def dict_set(e: DictEntry, project_id: str | None = None):
     d = _dict_for(project_id)
     try:
-        d.set(e.word, e.say, case_sensitive=e.case_sensitive, whole_word=e.whole_word, note=e.note)
+        d.set(e.word, e.say, case_sensitive=e.case_sensitive, whole_word=e.whole_word, note=e.note, cat=e.cat)
     except ValueError as ex:
         raise HTTPException(400, str(ex))
-    d.save()
+    d.save(f"«{e.word}» хадгалсан")
     return {"ok": True}
 
 
@@ -263,7 +264,8 @@ def dict_set(e: DictEntry, project_id: str | None = None):
 def dict_delete(word: str, project_id: str | None = None):
     d = _dict_for(project_id)
     ok = d.delete(word)
-    d.save()
+    if ok:
+        d.save(f"«{word}» хассан")
     return {"ok": ok}
 
 
@@ -285,8 +287,35 @@ async def dict_import(file: UploadFile = File(...), project_id: str | None = Non
         n = d.load_csv(raw) if (file.filename or "").lower().endswith(".csv") else d.load_json(raw)
     except Exception as ex:
         raise HTTPException(400, f"Импорт амжилтгүй: {ex}")
-    d.save()
+    d.save(f"{n} үг импортолсон")
     return {"imported": n}
+
+
+@app.post("/api/dictionary/undo")
+def dict_undo(project_id: str | None = None):
+    d = _dict_for(project_id)
+    try:
+        return {"undone": d.undo()}
+    except LookupError as ex:
+        raise HTTPException(409, str(ex))
+
+
+class TryIn(BaseModel):
+    say: str = Field(min_length=1, max_length=200)
+    voice_id: str
+
+
+@app.post("/api/dictionary/try")
+def dict_try(b: TryIn):
+    """Speaks one word the way it is written here, without touching the dictionary or the history."""
+    v = db.q("SELECT * FROM voices WHERE id=?", (b.voice_id,))
+    if not v:
+        raise HTTPException(404, "Хоолой олдсонгүй")
+    try:
+        gid = jobs.create(text=f"{b.say.strip().rstrip('.')}.", voice=v[0], settings={"num_step": 24, "hidden": True, "speed": 0.9}, name="Дуудлага сонсох", seed=5)
+    except ValueError as ex:
+        raise HTTPException(400, str(ex))
+    return {"id": gid}
 
 
 # ================================================================ voices

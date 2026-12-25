@@ -420,10 +420,10 @@ OMNI = {"id": "omnivoice", "capabilities": {"num_step": True}}
 def test_suggestions_respect_locks_and_never_touch_the_voice():
     est = lambda s: {"mid_s": 60 * s.get("num_step", 32) / 32}
     r = smart.suggest("Тэр 2026 онд NVIDIA компанид 15,000₮ өгсөн. " * 3, V, OMNI, {"num_step": 32, "speed": 0.9}, "recap", set(), est)
-    assert r["settings"]["num_step"] == 32 and r["settings"]["verify"] and r["settings"]["retakes"] == 0 and r["settings"]["paragraph_pause_ms"] == 700 and all(x["why"] for x in r["reasons"]) and "voice_id" not in r["settings"]
+    assert r["settings"]["num_step"] == 32 and r["settings"]["quality"] == "critical" and r["settings"]["retakes"] == 1 and r["settings"]["paragraph_pause_ms"] == 700 and all(x["why"] for x in r["reasons"]) and "voice_id" not in r["settings"]
     assert smart.suggest("Сайн уу.", V, OMNI, {}, "draft", set(), est)["settings"]["num_step"] == 16
     q = smart.suggest("Сайн уу.", V, OMNI, {"num_step": 32, "speed": 1.0}, "draft", {"quality", "speed"}, est)
-    assert not {"num_step", "verify", "speed"} & set(q["settings"]) and q["kept"]
+    assert not {"num_step", "quality", "speed"} & set(q["settings"]) and q["kept"]
     vits = {"id": "vits_mn", "capabilities": {"num_step": False}}
     v = smart.suggest("The quick brown fox jumps over it.", V, vits, {}, "recap", set(), est)
     assert "num_step" not in v["settings"] and "language" not in v["settings"] and v["notes"]

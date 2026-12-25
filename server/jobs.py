@@ -193,6 +193,11 @@ class JobManager:
             segs.append({"text": s.text, "synth": synth, "speed": s.speed, "instruct": s.instruct,
                          "silence_before_ms": s.silence_before_ms, "emotion": s.emotion, "sfx": "", "ends_paragraph": s.ends_paragraph})
         normalized = " ".join(s["synth"] for s in segs if s["synth"])
+        at: dict[str, int] = {}
+        for c in changes:  # its place in the user's own text, None when a rule worked on what an earlier rule had written
+            p = text.find(c["original"], at.get(c["original"], 0)) if c["original"].strip() else -1
+            at[c["original"]] = p + len(c["original"]) if p >= 0 else at.get(c["original"], 0)
+            c["at"] = p if p >= 0 else None
         return {"segments": segs, "normalized": normalized, "changes": changes, "warnings": warnings,
                 "used_tags": parsed.used}
 

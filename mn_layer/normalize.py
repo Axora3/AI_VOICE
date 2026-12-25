@@ -73,6 +73,7 @@ ABBREVIATIONS = {
     "ОХУ": "Оросын Холбооны Улс",
     "БНХАУ": "Бүгд Найрамдах Хятад Ард Улс",
     "БНСУ": "Бүгд Найрамдах Солонгос Улс",
+    "УБ": "Улаанбаатар",
 }
 DOTTED_ABBR = {
     "г.м": "гэх мэт",
@@ -116,7 +117,7 @@ LATIN_TO_CYR_IN_WORD = str.maketrans({"a": "а", "e": "е", "o": "о", "p": "р"
                                       "K": "К", "M": "М", "T": "Т", "B": "В"})
 
 
-PARTICLES = {"нь", "л", "ч", "бол", "ба", "болон", "эсвэл", "буюу", "юм", "гэж", "гэсэн", "байна", "байсан", "байв", "шүү", "дээ", "уу", "үү", "вэ", "бэ"}
+PARTICLES = {"нь", "л", "ч", "бол", "ба", "болон", "эсвэл", "буюу", "юм", "гэж", "гэсэн", "дахь", "дэх", "байна", "байсан", "байв", "шүү", "дээ", "уу", "үү", "вэ", "бэ"}
 
 
 # ---------------------------------------------------------------- helpers
@@ -279,9 +280,13 @@ def normalize(text: str, extra_words: dict[str, str] | None = None,
 
     # 4. Dates & times (before generic numbers)
     def with_ending(n: int, end: str) -> str:
-        """15 + нд -> арван таванд, 2026 + д -> хоёр мянга хорин зургаад: the н belongs to the numeral."""
-        w = number_to_words(n, True) if end.startswith("н") and number_to_words(n, True).endswith("н") else number_to_words(n)
-        return w + (end[1:] if w.endswith("н") and end.startswith("н") and end != "нь" else end)
+        """15-нд -> арван таванд, 25-ны -> хорин тавны, 10-ны -> арваны, 2026-д -> хоёр мянга хорин зургаад."""
+        card, attr = number_to_words(n), number_to_words(n, True)
+        if end == "нд":  # "on the 15th": the attributive form carries the ending
+            return attr + "д" if attr.endswith("н") else attr + {"нэг": "энд", "хоёр": "онд"}.get(attr.split()[-1], "д")
+        if end in ("ны", "ний") and card.split()[-1] in ("арав", "хорь"):
+            return attr + end[1:]
+        return card + end
     rw.sub("date", rf"\b(\d{{4}})[.\-/](\d{{1,2}})[.\-/](\d{{1,2}})\b(?:-([{CYR}]{{1,5}})(?![{CYR}]))?",
            lambda m: f"{number_to_words(int(m.group(1)), True)} оны {number_to_words(int(m.group(2)), True)} "
                      f"сарын {with_ending(int(m.group(3)), m.group(4) or '')}"
@@ -304,6 +309,14 @@ def normalize(text: str, extra_words: dict[str, str] | None = None,
         pairs = [digits[i:i + 2] for i in range(0, len(digits), 2)]
         return ", ".join(digits_to_words(p) if p.startswith("0") else number_to_words(int(p)) for p in pairs)
     rw.sub("phone", r"(?<![\d.,])(?:\+976[\s-]?)?[5-9]\d{3}[\s-]?\d{4}(?![\d.,])", say_phone)
+
+    # 5a. Fractions, № and signs that have a reading of their own
+    of = {2: "хоёрны", 3: "гуравны", 4: "дөрөвний", 5: "тавны", 6: "зургааны", 7: "долооны", 8: "наймны", 9: "есний", 10: "аравны", 100: "зууны"}
+    rw.sub("fraction", r"(?<![\d/.,])(\d{1,2})/(\d{1,3})(?![\d/.,]*\d)", lambda m: f"{of[int(m[2])]} {number_to_words(int(m[1]))}" if int(m[2]) in of and 0 < int(m[1]) < int(m[2]) else None)
+    rw.sub("sign", r"№\s?(?=\d)", lambda m: "дугаар ")
+    rw.sub("sign", r"(?<![\w+])(\d+)\+(?![\d+])", lambda m: f"{number_to_words(int(m[1]))} ба түүнээс дээш")
+    rw.sub("sign", r"(?:(?<=\s)|^)\+(?=\d)", lambda m: "нэмэх ")
+    rw.sub("letter_number", rf"(?<![\w])(\d{{1,2}})([A-Z])(?![\w°])", lambda m: f"{number_to_words(int(m[1]), True)} {LETTERS[m[2]]}")
 
     # 5b. Negative numbers / temperatures: "-18°C" -> "хасах ..."
     rw.sub("negative", r"(?:(?<=\s)|^)[-−–](?=\d)", lambda m: "хасах ")
@@ -350,6 +363,8 @@ def normalize(text: str, extra_words: dict[str, str] | None = None,
         return f"{ordinal(n)} {m.group(2)}" if n else None
     rw.sub("roman", rf"\b([IVXLCDM]+)\s+(зуун\w*|бүлэг\w*|хэсэг\w*|анги\w*)", say_roman)
 
+    rw.sub("roman", r"\b([Бб]үлэг|[Хх]эсэг)\s+([IVXLC]+)\b", lambda m: f"{m[1]} {number_to_words(_roman_to_int(m[2]))}" if _roman_to_int(m[2]) else None)
+
     # 11. Generic numbers (attributive if a word follows)
     def say_num(m):
         attr = _followed_by_word(m.string, m.end())
@@ -369,8 +384,10 @@ def normalize(text: str, extra_words: dict[str, str] | None = None,
         if w.lower() in words:
             return words[w.lower()]
         parts = w.split("-")
-        if len(parts) > 1 and all(p.lower() in words or p in acr for p in parts):
-            return " ".join(acr.get(p) or words[p.lower()] for p in parts)
+        if len(parts) > 1 and all(p.lower() in words or p in acr or re.fullmatch("[A-Z]", p) for p in parts):
+            return " ".join(acr.get(p) or words.get(p.lower()) or LETTERS[p] for p in parts)
+        if re.fullmatch(r"[A-Z]", w) and re.match(rf"\s+[{CYR}]", m.string[m.end():]):  # "B зэрэглэл"
+            return LETTERS[w]
         if re.fullmatch(r"[A-Z]{2,5}", w):  # unknown acronym: spell it
             return " ".join(LETTERS[ch] for ch in w)
         rw.warnings.append(f"Танигдаагүй латин үг (өөрчлөөгүй): {w}")
