@@ -1137,6 +1137,7 @@ window.EN = {
   "Дарааллыг зогсоох, үргэлжлүүлэх": "Pause or continue the queue",
   "{} аудио": "{} audio files",
   // V2.3
+  ", GPU хөргөх завсар {} орсон": ", {} of GPU cooling included",
   "Ойлгосон: {}{}{}{}": "Understood: {}{}{}{}",
   "Чимээ их байна. Тогтмол дүнгэнэж байвал микрофоны залгуур, цэнэглэгчээ шалгаарай. Эс бөгөөс өөр өрөө сонгоорой": "Too noisy. If it hums steadily, check the microphone plug and the charger. Otherwise choose another room",
   "Ойлгосон ч загвар дэмждэггүй: {}": "Understood, but the model cannot do it: {}",
@@ -1328,6 +1329,7 @@ window.EN = {
   "Таны түгжсэн тул хөндөөгүй: {}": "Locked by you, not touched: {}",
   "{} алхам: {}": "{} steps: {}",
   "Үүсгэх хугацаа": "Time to generate",
+  ", гарах аудио {}{}.": ", resulting audio {}{}.",
   ", гарах аудио {}.": ", resulting audio {}.",
   "Турших богино хэсэг": "Short piece to try",
   "Энэ тохиргоогоор турших": "Try these settings",

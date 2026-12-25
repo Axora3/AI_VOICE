@@ -91,10 +91,20 @@ class Eta:
             engines.add(k[:2])
             basis = min(basis, r["basis"], key=order.get)
             samples = r["samples"] if samples is None else min(samples, r["samples"])
+        # the first minutes stay cool, so a short job is not charged for resting
+        hot = self.rest() if any(d == "cuda" for _, d in engines) else 0.0
+        cool = 200.0
+        rest = [max(0.0, x - cool) * hot for x in (mid, high)]
         load = 0.0 if loaded else sum(self.one("load", e, {"omnivoice": 25.0, "vits_mn": 3.0}.get(e, 10.0)) for e, _ in engines)
         fin = self.one("finish", "all", 0.01, True) * audio
-        return {"low_s": round(low + load + fin, 1), "mid_s": round(mid + load + fin, 1), "high_s": round(high + load * 1.5 + fin, 1), "load_s": round(load, 1), "audio_s": round(audio, 1),
+        return {"low_s": round(low + load + fin, 1), "mid_s": round(mid + rest[0] + load + fin, 1), "high_s": round(high + rest[1] + load * 1.5 + fin, 1), "rest_s": round(rest[0]), "load_s": round(load, 1), "audio_s": round(audio, 1),
                 "basis": basis if parts else "measured", "samples": samples or 0, "cached": cached, "parts": len(parts)}
+
+    def rest(self) -> float:
+        """Seconds of cooling per second of GPU work in recent long jobs that really became hot. A pause the user pressed is not heat."""
+        r = self.db.q("SELECT hold_s, render_s FROM gen_stats WHERE device='cuda' AND render_s>200 AND finished IS NOT NULL ORDER BY finished DESC LIMIT 8")
+        hot = self.db.q("SELECT hold_s, render_s FROM gen_stats WHERE device='cuda' AND render_s>200 AND finished IS NOT NULL AND max_temp_c>=80 ORDER BY finished DESC LIMIT 8")
+        return min(2.0, sum(x["hold_s"] or 0 for x in hot) / sum(x["render_s"] for x in r)) if hot and r else 0.0
 
     def again(self, engine: str, retakes: int) -> float:
         """How many extra takes a part needed on average."""

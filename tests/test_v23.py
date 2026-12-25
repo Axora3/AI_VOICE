@@ -348,6 +348,12 @@ def test_estimate_learns_from_this_computer(j):
     half = j.eta.work([p[0] | {"steps": 16}], loaded=True, verify=False)
     assert half["basis"] == "other_steps" and abs(half["mid_s"] - m["mid_s"] / 2) < 1
     assert j.eta.work(p, loaded=False, verify=False)["load_s"] > 0
+    long = [p[0]] * 20
+    before = j.eta.work(long, loaded=True, verify=False)
+    j.eta.set("hotjob000000", device="cuda", render_s=600.0, hold_s=300.0, max_temp_c=86.0, finished=time.time())
+    after = j.eta.work(long, loaded=True, verify=False)
+    assert after["mid_s"] > before["mid_s"] * 1.2 and after["low_s"] == before["low_s"] and after["rest_s"] > 100  # cooling is part of the wait
+    assert j.eta.work(p, loaded=True, verify=False)["rest_s"] == 0
     assert j.eta.work([p[0] | {"cached": 12.0}], loaded=True, verify=False)["mid_s"] < 1
 
 

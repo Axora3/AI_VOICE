@@ -72,7 +72,7 @@ def limits() -> dict:
     return out
 
 
-DEFAULT = {"enabled": True, "warn": 80, "pause": 86, "resume": 70, "cool_s": 60, "auto_resume": True}
+DEFAULT = {"enabled": True, "warn": 80, "pause": 86, "resume": 76, "cool_s": 20, "auto_resume": True}  # cooling to 70 °C for 60 s cost three times as much rest per pause (docs/V23_PERFORMANCE.md)
 
 
 def suggested(lim: dict) -> dict:
@@ -81,7 +81,7 @@ def suggested(lim: dict) -> dict:
         return dict(DEFAULT)
     top = (lim.get("max_operating") or lim["target"] + 8) - 2
     pause = min(lim["target"] + 3, top)
-    return DEFAULT | {"warn": pause - 6, "pause": pause, "resume": pause - 16}
+    return DEFAULT | {"warn": pause - 6, "pause": pause, "resume": pause - 10}
 
 
 def validate(c: dict, lim: dict) -> dict:
