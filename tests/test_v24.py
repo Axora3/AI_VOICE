@@ -1,5 +1,6 @@
 """V2.4 without a real model: sentences as units, heard pauses in a finished narration, reading again, mastering, old jobs unchanged."""
 import json
+import re
 import sys
 import threading
 import time
@@ -124,7 +125,8 @@ def test_pauses_in_the_finished_sound(j):
     g = j.create(text=STORY, voice=V, settings={}, seed=3)
     r = done(j, g)
     c = parts(j, g)
-    want = [prosody.pause(k, x["text"]) for k, x in zip(("sentence", "paragraph", "paragraph", "sentence", "paragraph"), c)]
+    want = [prosody.pause(k, x["text"]) for k, x in zip(("sentence", "paragraph", "paragraph", "paragraph"), c)]
+    assert len(c) == 4 and c[3]["text"].startswith("Хариу сонсогдсонгүй. Харин")  # 19 letters are read with the next sentence
     assert [x["pause_after_ms"] for x in c] == want
     y, at = wav(j, r["output_path"]), 0.0
     e, n = prosody.frames(y, SR)
@@ -287,7 +289,7 @@ def test_mastering_can_change_later_without_speaking(j):
 
 
 def test_dialogue_pauses_and_tracks(j):
-    g = j.create_dialogue(lines=[{"speaker": "А", "text": "Чи хаана байсан юм? Би чамайг хүлээсэн."}, {"speaker": "Б", "text": "Номын санд сууж байлаа.", "pause_ms": 900}, {"speaker": "А", "text": "За ойлголоо, одоо явъя."}],
+    g = j.create_dialogue(lines=[{"speaker": "А", "text": "Чи өнөөдөр хаана байсан юм бэ? Би чамайг маш удаан хүлээсэн."}, {"speaker": "Б", "text": "Номын санд сууж байлаа.", "pause_ms": 900}, {"speaker": "А", "text": "За ойлголоо, одоо явъя."}],
                           speakers={"А": {"voice_id": "v", "pause_ms": 400}, "Б": {"voice_id": "w", "pause_ms": 400}}, settings={}, seed=2)
     r = done(j, g)
     c = parts(j, g)
@@ -380,3 +382,31 @@ def test_long_speech_is_never_cut_into_a_crumb(monkeypatch):
         p = spans(None, 9.0)
         assert p[0][0] == 100 and p[-1][1] == 100 + int(sec * SR) and all(a[1] == b[0] for a, b in zip(p, p[1:]))
         assert all(4 * SR <= e - s <= 9 * SR + 1 for s, e in p), (sec, p)
+
+
+def test_short_sentences_keep_company_where_the_engine_needs_it():
+    t = "— Хоолоо идсэн үү? — Идсэн, цай л ууя."
+    assert len(units(t)) == 2 and [x.text for x in units(t, least=20, turns=False)] == [t]
+    t = "Хаалга хаагдав. Одоо түүнд буцах зам огт байхгүй болсон байлаа. Тэр инээв."
+    u = units(t, least=20, turns=False)
+    assert " ".join(x.text for x in u) == t and all(len(re.findall(r"\w", x.text)) >= 20 for x in u) and u[-1].paragraph_end
+    assert len(units("Гэрэл унтарлаа.\n\nХэн ч дуугарсангүй.", least=20, turns=False)) == 2  # a paragraph stays a paragraph
+
+
+@pytest.mark.parametrize("levels, calls, used", [([.004, .2], 2, .2), ([.004, .006, .005], 3, .006), ([.2], 1, .2)])
+def test_a_nearly_silent_reading_is_read_again_also_without_checking(j, monkeypatch, levels, calls, used):
+    import soundfile as sf
+
+    from server import jobs as J
+    monkeypatch.setitem(J.LEAST, "omnivoice", 9)
+    seen, tone = [], np.sin(np.arange(SR * 2) * 2 * np.pi * 200 / SR).astype(np.float32)
+    tone[: SR // 5] = tone[-SR // 5:] = 0
+
+    def synth(*a, seed=None, **k):
+        seen.append(seed)
+        return tone * levels[min(len(seen), len(levels)) - 1] * 5
+    monkeypatch.setattr(J, "synth_with_recovery", synth)
+    g = j.create(text="Гэрэл унтарч, гудамж харанхуй боллоо.", voice=V, settings={"quality": "off"}, seed=77)
+    assert done(j, g)["status"] == "done" and len(seen) == calls == len(set(seen))
+    w, _ = sf.read(str(j.data / parts(j, g)[0]["audio_path"]), dtype="float32")
+    assert abs(float(np.abs(w).max()) - used * 5) < 0.02

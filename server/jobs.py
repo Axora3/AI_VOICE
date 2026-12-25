@@ -94,6 +94,15 @@ def peak_normalize(y: np.ndarray, target_db: float = -1.0, gain_db: float = 0.0)
 
 # VITS was trained on clips up to 11 s
 MAX_CHARS = {"vits_mn": 150}
+# OmniVoice loses short sentences when they stand alone: under 20 letters 23 % of the letters were wrong, 15 % in the company of the neighbour, and 5 of 68 readings were almost
+# silent (development text, scripts/v24_short.py). The Mongolian VITS showed no such difference (scripts/v24_dash.py), so there every sentence stays a part of its own.
+LEAST = {"omnivoice": 20}
+FAINT = -30.0  # dB, the loud part of a reading; 3122 of 3125 stored parts are above -27.4
+
+
+def loudness_of_speech(w: np.ndarray, sr: int = SR) -> float:
+    e, _ = prosody.frames(w, sr)
+    return float(20 * np.log10(np.percentile(e, 95) + 1e-9)) if len(e) else -180.0
 
 
 SETTLED = ("cancelled", "done", "scheduled")
@@ -243,7 +252,7 @@ class JobManager:
             if not seg["synth"]:
                 continue
             if heard:
-                rows += self._sentences(seg, max_chars, idx, sp, pp)
+                rows += self._sentences(seg, max_chars, idx, sp, pp, engine)
                 idx = len(rows)
                 if not seg.get("ends_paragraph", True):  # a mark in the middle of a paragraph is not a paragraph break, and in the middle of a sentence hardly a pause
                     k = prosody.kind(seg["synth"])
@@ -267,9 +276,9 @@ class JobManager:
     def _pauses(sp, pp) -> tuple[float, float]:
         return prosody.BASE_SENTENCE if sp is None else float(sp), prosody.BASE_PARAGRAPH if pp is None else float(pp)
 
-    def _sentences(self, seg: dict, max_chars: int, idx: int, sp, pp) -> list[dict]:
-        """One row per sentence: the unit that is spoken, checked, read again and undone. The pause is the one that will be heard."""
-        us, out = units(seg["synth"], max_chars), []
+    def _sentences(self, seg: dict, max_chars: int, idx: int, sp, pp, engine: str = "") -> list[dict]:
+        """One row per sentence (a very short one together with its neighbour, see LEAST): the unit that is spoken, checked, read again and undone. The pause is the one that will be heard."""
+        us, out = units(seg["synth"], max_chars, LEAST.get(engine, 9), engine not in LEAST), []
         for u, shown in zip(us, displayed(seg["text"], [u.text for u in us])):
             k = prosody.kind(u.text, u.paragraph_end)
             ms = 60 if u.cut and k == "comma" and not re.search(r"[,;:]\W*$", u.text) else prosody.pause(k, u.text, *self._pauses(sp, pp))
@@ -319,7 +328,7 @@ class JobManager:
                     continue
                 norm.append(seg["synth"])
                 if heard:
-                    sr = self._sentences(seg, min(int(settings.get("max_chars", 260)), MAX_CHARS.get(engine, 600)), idx, settings.get("sentence_pause_ms"), settings.get("sentence_pause_ms"))
+                    sr = self._sentences(seg, min(int(settings.get("max_chars", 260)), MAX_CHARS.get(engine, 600)), idx, settings.get("sentence_pause_ms"), settings.get("sentence_pause_ms"), engine)
                     rows += [r | {"generation_id": gid, "speed": r["speed"] or ln.get("speed") or sp.get("speed"), "voice_id": sp["voice_id"], "speaker": ln["speaker"], "gain_db": float(sp.get("volume_db", 0.0)), "line": ln.get("line")} for r in sr]
                     idx = len(rows)
                     continue
@@ -616,17 +625,26 @@ class JobManager:
         def render(k: int, diff: dict | None = None) -> np.ndarray:
             t = time.perf_counter()
             pace = speed * (diff or {}).get("speed", 1)
+            faint = []
             for attempt in range(3):  # retry degenerate output with a different seed
                 sd = None if base is None else base + attempt * 7919 + k * 15485863 % 2**30
                 wav = synth_with_recovery(self.hub.use(name), c["synth_text"], on_note=self._note, speed=pace, num_step=int(s.get("num_step", 32)),
                                           guidance_scale=float((diff or {}).get("guidance_scale") or s.get("guidance_scale", 2.0)), seed=sd, duration=pace_duration(c["synth_text"], s, pace),
                                           language=s.get("language") or "mn", temperature=s.get("temperature"), **va)
                 ok, why = looks_like_speech(wav)
+                if ok and heard and name in LEAST and "whisper" not in (va.get("instruct") or "") and (db := loudness_of_speech(wav)) < FAINT:
+                    faint.append((db, attempt, wav, sd))  # almost nothing is heard; a quiet voice is still a voice, so the clearest of three stays and nothing fails
+                    log.warning("chunk %s/%s is nearly silent (%.0f dB), attempt %d", gid, c["idx"], db, attempt + 1)
+                    if attempt < 2:
+                        continue
                 if ok:
                     break
                 log.warning("chunk %s/%s degenerate output (%s), attempt %d", gid, c["idx"], why, attempt + 1)
             else:
-                raise RuntimeError(f"Engine яриа үүсгэж чадсангүй: {why}. Өөр хоолой эсвэл seed туршина уу.")
+                if not faint:
+                    raise RuntimeError(f"Engine яриа үүсгэж чадсангүй: {why}. Өөр хоолой эсвэл seed туршина уу.")
+            if len(faint) and (not ok or loudness_of_speech(wav) < FAINT):
+                _, _, wav, sd = max(faint, key=lambda x: x[0])
             sec = time.perf_counter() - t
             spent[0] += sec
             dev = eng.status().device

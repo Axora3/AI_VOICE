@@ -112,8 +112,9 @@ class Unit:
     chapter: str | None = None
 
 
-def units(text: str, max_chars: int = 260, least: int = 9) -> list[Unit]:
-    """Sentences in reading order. One with fewer than `least` letters is spoken together with its neighbour of the same paragraph: alone the engines lose their footing."""
+def units(text: str, max_chars: int = 260, least: int = 9, turns: bool = True) -> list[Unit]:
+    """Sentences in reading order. One with fewer than `least` letters is spoken together with its neighbour of the same paragraph: alone the engines lose their footing.
+    turns: two speakers of a dash dialogue on one line are never one part; False lets them be, for an engine that needs the company (one voice reads both anyway)."""
     out: list[Unit] = []
     for para in (x.strip() for x in re.split(r"\n\s*\n", text)):
         # a line that begins with a dash is somebody else's turn, also without an empty line
@@ -130,7 +131,7 @@ def units(text: str, max_chars: int = 260, least: int = 9) -> list[Unit]:
                 if len(re.findall(r"\w", row[i].text)) < least and not row[i].cut:
                     # with the next one, or with the one before when it is the last; never across two speakers of a dash dialogue
                     j = i if i + 1 < len(row) else i - 1
-                    if j >= 0 and not re.match(r"[—–-]\s", row[j + 1].text) and len(row[j].text) + 1 + len(row[j + 1].text) <= max_chars and not row[j].cut:
+                    if j >= 0 and not (turns and re.match(r"[—–-]\s", row[j + 1].text)) and len(row[j].text) + 1 + len(row[j + 1].text) <= max_chars and not row[j].cut:
                         row[j:j + 2] = [Unit(f"{row[j].text} {row[j + 1].text}", False, row[j + 1].cut)]
                         i = max(0, j)
                         continue
