@@ -64,10 +64,11 @@ from server import scheduler, thermal  # noqa: E402
 monitor = jobs.monitor = thermal.Monitor(db, DATA, jobs.lane, on_note=jobs._note)
 sched = scheduler.Scheduler(db, jobs, start=False)
 
-app = FastAPI(title=CFG["app_name"], version="2.4.0",
+app = FastAPI(title=CFG["app_name"], version="2.5.0",
               description="MONGOL VOICE STUDIO local API (127.0.0.1 only, no auth).")
 
 MAX_BODY = 25 * 1024 * 1024
+BIG_UPLOAD = re.compile(r"/api/cinema/[a-f0-9]{12}/(?:video/add|lines/[a-f0-9]{12}/audio)")
 IDENTITY_THRESHOLD = float(CFG.get("identity_threshold", 0.46))  # ECAPA cos  # calibrated: docs/VOICE_IDENTITY_REPORT.md
 ALLOWED_ORIGINS = {f"http://127.0.0.1:{CFG['port']}", f"http://localhost:{CFG['port']}"}
 SAFE_NAME = re.compile(r"[^\w\-. ]+", re.UNICODE)
@@ -77,7 +78,7 @@ SAFE_NAME = re.compile(r"[^\w\-. ]+", re.UNICODE)
 async def guard(request: Request, call_next):
     # request size limit
     cl = request.headers.get("content-length")
-    if cl and cl.isdigit() and int(cl) > MAX_BODY and request.url.path not in ("/api/dub/upload", "/api/projects/import"):  # video upload streams to disk with its own cap
+    if cl and cl.isdigit() and int(cl) > MAX_BODY and request.url.path not in ("/api/dub/upload", "/api/projects/import", "/api/cinema/open") and not BIG_UPLOAD.fullmatch(request.url.path):  # these stream to the disk, each with its own limit
         return JSONResponse({"detail": "Хүсэлт хэт том"}, status_code=413)
     # host check (DNS rebinding) + origin check for state-changing requests (CSRF from other sites)
     host = (request.headers.get("host") or "").split(":")[0]
@@ -1507,6 +1508,8 @@ def _estimate_settings(s: dict) -> dict:
 routes_v23.register(app, db, DATA, hub, jobs, inside, _dict_for, may_sell, _estimate_settings)
 from server import routes_v24  # noqa: E402
 routes_v24.register(app, db, DATA, jobs, inside, ROOT / "eval")
+from server import routes_cinema  # noqa: E402
+routes_cinema.register(app, db, jobs, DATA, ffmpeg, safe_filename, monitor, may_sell)
 
 
 # ================================================================ static frontend

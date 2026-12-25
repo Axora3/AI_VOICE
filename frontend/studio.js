@@ -67,13 +67,14 @@ class PcmRecorder {
 }
 
 // ---------------------------------------------------------------- dubbing
-async function dubPage() {
+async function dubVideoPage() {
   setRight(null); await loadVoices();
   const list = await api("/api/dub"), cur = list.some(p => p.id === LS("dubSel")) ? LS("dubSel") : null;
   if (cur) return dubProject(cur);
-  $("#page").innerHTML = `<div class="wide"><h2>Дуу оруулгын студи</h2><p class="muted small">Видеог Монгол хоолойтой болгоно. Орчуулгыг та өөрөө оруулж, шалгана. Эх видео өөрчлөгдөхгүй.</p>
+  $("#page").innerHTML = `<div class="wide">${dubHead("video")}<p class="muted small">Орчуулгыг та өөрөө оруулж, шалгана. Эх видео өөрчлөгдөхгүй.</p>
     <div class="row"><label class="btn primary">${I("upload", 14)} Видео нээх<input type="file" id="dv" accept=".mp4,.mkv,.mov,.webm,.avi" hidden></label><span id="dst" class="small muted" role="status"></span></div>
     ${list.length ? `<div class="scroll-x"><table class="t" style="margin-top:14px"><thead><tr><th>Төсөл</th><th>Хугацаа</th><th>Хэсэг</th><th></th></tr></thead><tbody>${list.map(p => `<tr><td><button class="link" data-o="${p.id}">${esc(p.name)}</button></td><td>${fmtT(p.duration)}</td><td>${p.segments}</td><td><button class="icon-btn" data-d="${p.id}" aria-label="Устгах">${I("trash", 14)}</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">Төсөл алга. Видео нээж эхлээрэй.</div>`}</div>`;
+  bindDubHead();
   $("#dv").onchange = async e => {
     const f = e.target.files[0]; if (!f) return; $("#dst").textContent = "Видеог бэлдэж байна…";
     try { const r = await fetch("/api/dub/upload?filename=" + encodeURIComponent(f.name), { method: "POST", body: f }); const j = await r.json(); if (!r.ok) throw new Error(j.detail); SS("dubSel", j.id); dubPage(); } catch (er) { $("#dst").textContent = ""; toast(er.message, true); }

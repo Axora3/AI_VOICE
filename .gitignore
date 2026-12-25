@@ -30,3 +30,6 @@ config/studio.json
 
 backups/
 data.before-restore-*/
+
+# personal: names the user's film
+docs/MORNING_REPORT.md

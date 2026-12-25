@@ -1,5 +1,5 @@
 """Unit tests with the server's own Python (it has the audio libraries but no pytest). pytest is borrowed from the project's .venv; nothing is installed.
-Without arguments every test file runs, in four processes at once: some files replace the audio library with a stand-in, which would silently
+Without arguments every test file runs, in five processes at once: some files replace the audio library with a stand-in, which would silently
 skip the files that need the real one. A skipped test is named, never hidden.
 Usage: <server python> scripts/run_tests.py [pytest arguments]"""
 import subprocess
@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 if sys.argv[1:]:
     import pytest
     sys.exit(pytest.main(sys.argv[1:]))
-alone = ["test_v23.py", "test_recorder.py", "test_v24.py"]
+alone = ["test_v23.py", "test_recorder.py", "test_v24.py", "test_v25_film.py"]
 rest = [p.name for p in sorted((ROOT / "tests").glob("test_*.py")) if p.name not in alone]
 ps = [subprocess.Popen([sys.executable, __file__, "-q", "-rs", f"--basetemp=cache/pytest_{i}", *[f"tests/{n}" for n in g]], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for i, g in enumerate((*([x] for x in alone), rest))]
 bad = 0

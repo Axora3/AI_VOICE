@@ -14,7 +14,7 @@
   function core(s) {
     if (exact.has(s)) return exact.get(s); if (/^[АБВГ]$/.test(s)) return "ABCD"["АБВГ".indexOf(s)]; // voice variant letters
     const q = /^(.+) (\(\d+\))$/.exec(s); if (q && exact.has(q[1])) return exact.get(q[1]) + " " + q[2];
-    for (const [r, v] of rx) { const m = r.exec(s); if (m) { let i = 1; return v.replace(/\{\}/g, () => tr(m[i++] || "")); } }
+    for (const [r, v] of rx) { const m = r.exec(s); if (m) { let i = 1; return v.replace(/\{(\d?)\}/g, (_, n) => tr(m[n || i++] || "")); } }
     if (s.includes(", ")) { const p = s.split(", ").map(x => tr(x)); if (p.every(x => !CY.test(x))) return p.join(", "); }
     return s;
   }
