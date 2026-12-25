@@ -57,7 +57,7 @@ class VitsEngine(TTSEngine):
     @property
     def revision(self) -> str:
         sizes = [(self.home / v / "model.safetensors").stat().st_size for v in VARIANTS if (self.home / v / "model.safetensors").exists()]
-        return f"{self.evidence['model']['revision'][:12]}-{'-'.join(map(str, sizes))}-{NOISE}"
+        return f"{self.evidence['model']['revision'][:12]}-{'-'.join(map(str, sizes))}-{NOISE}-edge16"
 
     @property
     def meta(self) -> dict:
@@ -141,8 +141,9 @@ class VitsEngine(TTSEngine):
         return level(trim(torchaudio.functional.resample(w, 22050, SR_OUT).numpy().astype(np.float32)))
 
 
-def trim(w: np.ndarray, sr: int = SR_OUT, keep: float = 0.05) -> np.ndarray:
-    """The model adds up to 0.7 s of silence at both ends. Without it the pause the user sets is the pause that is heard."""
+def trim(w: np.ndarray, sr: int = SR_OUT, keep: float = 0.16) -> np.ndarray:
+    """The model adds up to 0.7 s of silence at both ends. 0.16 s is kept beyond -34 dB, because quiet endings (-ж, -х, -с) go on there: with 0.05 s, as until V2.4,
+    9 of 24 clips lost more than 0.1 s of sound. The exact edge is found later by prosody.tidy."""
     n = sr // 100
     if len(w) < 4 * n:
         return w
