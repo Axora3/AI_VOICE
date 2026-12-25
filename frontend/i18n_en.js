@@ -1699,5 +1699,5 @@ window.EN = {
   ". Дуудлага сайжирсан": ". Pronunciation improved",
   ". Дуудлага муудсан": ". Pronunciation got worse",
   ". Дуудлагад батлагдсан ялгаа гараагүй": ". No proven difference in pronunciation",
-  "Хэмжсэн: алдаа {}%, хугацаа ×{}{}": "Measured: {}% wrong, time ×{}{}",
+  "Хэмжсэн (2 нэмэлт): алдаа {}%, хугацаа ×{}{}": "Measured with 2 extra: {}% wrong, time ×{}{}",
 };

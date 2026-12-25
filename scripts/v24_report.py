@@ -1,7 +1,7 @@
 """Numbers for the reports from ~/.cache/mvs-v24/bench, and the pairs to listen to.
   v24_report.py compare <before> <after>   paired: same sentence, voice, seed; 95 % intervals over sentences
   v24_report.py kinds <system> ...         letters wrong per kind of sentence
-  v24_report.py modes <engine> <system>    the ways of checking, from v24_takes.py, one extra reading each -> eval/v24_quality.json, shown in the studio
+  v24_report.py modes <engine> <system>    the ways of checking, from v24_takes.py, two extra readings each -> eval/v24_quality.json, shown in the studio
   v24_report.py pairs <before> <after> <story before> <story after>   both stories, then the FIRST sentence of every kind: a rule fixed before anybody looked at the results"""
 import json
 import statistics as st
@@ -66,7 +66,7 @@ def modes(engine, system):
     f = ROOT / "eval" / "v24_quality.json"
     out = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
     r = json.loads((BENCH / system / "policies.json").read_text(encoding="utf-8"))
-    out[engine] = {m: {k: r[p][k] for k in ("cer", "difference", "ci95", "time")} | {"n": r["clips"]} for m, p in (("off", "off"), ("critical", "critical1"), ("smart", "smart1"), ("max", "max1"))}
+    out[engine] = {m: {k: r[p][k] for k in ("cer", "difference", "ci95", "time")} | {"n": r["clips"]} for m, p in (("off", "off"), ("critical", "critical2"), ("smart", "smart2"), ("max", "max2"))}
     save(f, out)
     print(json.dumps(out[engine], indent=1))
 

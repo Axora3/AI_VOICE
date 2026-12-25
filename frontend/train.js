@@ -126,9 +126,9 @@ async function trainPage() {
   }
   function ref(el) { el.innerHTML = `<p class="muted">Хоолой хувилах, сургах хоёр хоёулаа 5–10 секундийн нэг сайн жишээнээс эхэлдэг. Тайван, ердийн өнгөөр уншаарай.</p><div id="tr"></div>${next()}`; recorder($("#tr"), true).catch(e => toast(e.message, true)); }
   function lines(el) {
-    const p = pl.plan, set = async b => { try { pl = await api("/api/train/plan?" + q, { method: "PUT", body: b }); } catch (e) { toast(e.message, true); } };
+    const p = pl.plan, set = async b => { const was = { ...pl.plan }; Object.assign(pl.plan, b); try { pl = await api("/api/train/plan?" + q, { method: "PUT", body: b }); } catch (e) { Object.assign(pl.plan, was); toast(e.message, true); } }; // at once: Space pressed before the server answers must already count down
     el.innerHTML = `<div class="row wrap small" style="margin-bottom:12px;gap:8px 20px"><label class="row"><input type="checkbox" id="tauto" ${p.auto_next ? "checked" : ""}> Тэнцсэн үед дараагийн өгүүлбэр рүү шилжих</label><label class="row"><input type="checkbox" id="tappr" ${p.auto_approve ? "checked" : ""}> Анхааруулгагүй бичлэгийг шууд батлах</label><span class="row">Тоолол <span class="seg" role="group" aria-label="Тоолол, секунд">${[0, 3, 5].map(n => `<button data-cd="${n}" aria-pressed="${p.countdown === n}">${n}</button>`).join("")}</span></span></div><div id="tr"></div>${next()}`;
-    $("#tauto").onchange = e => set({ auto_next: e.target.checked }); $("#tappr").onchange = e => set({ auto_approve: e.target.checked }); $$("[data-cd]", el).forEach(b => b.onclick = async () => { b.blur(); await set({ countdown: +b.dataset.cd }); $$("[data-cd]", el).forEach(x => x.setAttribute("aria-pressed", x === b)); }); recorder($("#tr")).catch(e => toast(e.message, true));
+    $("#tauto").onchange = e => set({ auto_next: e.target.checked }); $("#tappr").onchange = e => set({ auto_approve: e.target.checked }); $$("[data-cd]", el).forEach(b => b.onclick = async () => { b.blur(); await set({ countdown: +b.dataset.cd }); $$("[data-cd]", el).forEach(x => x.setAttribute("aria-pressed", +x.dataset.cd === pl.plan.countdown)); }); recorder($("#tr")).catch(e => toast(e.message, true));
   }
 
   async function check(el) {
