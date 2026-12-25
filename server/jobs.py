@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from mn_layer.chunker import chunk_text
+from mn_layer.chunker import chunk_text, units
 from mn_layer.dictionary import PronunciationDictionary
 from mn_layer.normalize import spell_latin
 from mn_layer.tags import parse_tagged
@@ -25,7 +25,7 @@ from mn_layer.tags import parse_tagged
 from mn_layer.origins import displayed
 
 from .db import DB, dumps, new_id, now
-from . import loudness, revisions, sfx, verify
+from . import defects, loudness, master, prosody, quality, revisions, sfx, verify
 from .eta import Eta
 from .gpu import Busy, GpuLane
 from .recovery import is_oom, synth_with_recovery
@@ -131,6 +131,7 @@ class JobManager:
         self.outlook: dict[str, dict] = {}  # job -> latest estimate of what is left
         self._fin = threading.Lock()
         revisions.setup(db)
+        db.x("CREATE TABLE IF NOT EXISTS gen_sound (gen_id TEXT PRIMARY KEY, info TEXT, at REAL)")
         db.x("CREATE TABLE IF NOT EXISTS cache_items (key TEXT PRIMARY KEY, sec REAL, voice_id TEXT, created REAL, hits INTEGER DEFAULT 0)")
         # crash recovery: anything left running becomes paused (resumable)
         self.db.x("UPDATE generations SET status='paused' WHERE status IN ('running','queued')")
@@ -203,6 +204,7 @@ class JobManager:
             raise ValueError("Бичвэр хэт урт (200,000 тэмдэгтээс их)")
         engine = voice.get("engine") or "omnivoice"
         self.hub.get(engine)
+        settings = {"rhythm": "heard", **settings}
         prep, rows = self.plan(text, voice, settings, project_id)
         gid = new_id()
         for r in rows:
@@ -224,15 +226,23 @@ class JobManager:
         engine = voice.get("engine") or "omnivoice"
         prep = self.prepare(text, project_id, engine, self.emotions(voice["id"]), settings.get("language") or "mn")
         max_chars = min(int(settings.get("max_chars", 260)), MAX_CHARS.get(engine, 600))
+        heard, sp, pp = settings.get("rhythm", "heard") == "heard", settings.get("sentence_pause_ms"), settings.get("paragraph_pause_ms")
         idx, rows = 0, []
         for seg in prep["segments"]:
-            if seg["silence_before_ms"] and rows:
-                rows[-1]["pause_after_ms"] += seg["silence_before_ms"]
+            if seg["silence_before_ms"] and rows:  # a pause that was written into the text is that pause, not one more on top
+                rows[-1]["pause_after_ms"] = seg["silence_before_ms"] if heard else rows[-1]["pause_after_ms"] + seg["silence_before_ms"]
             if seg["sfx"]:
                 rows.append(self._sfx_row("", idx, seg["sfx"]))
                 idx += 1
                 continue
             if not seg["synth"]:
+                continue
+            if heard:
+                rows += self._sentences(seg, max_chars, idx, sp, pp)
+                idx = len(rows)
+                if not seg.get("ends_paragraph", True):  # a mark in the middle of a paragraph is not a paragraph break, and in the middle of a sentence hardly a pause
+                    k = prosody.kind(seg["synth"])
+                    rows[-1]["pause_after_ms"] = prosody.pause(k, rows[-1]["text"], *self._pauses(sp, pp)) if k in ("sentence", "question", "drama") else 100
                 continue
             cs = chunk_text(seg["synth"], max_chars=max_chars, sentence_pause_ms=int(settings.get("sentence_pause_ms", 250)),
                             paragraph_pause_ms=int(settings.get("paragraph_pause_ms", 700)))
@@ -249,6 +259,20 @@ class JobManager:
         return prep, rows
 
     @staticmethod
+    def _pauses(sp, pp) -> tuple[float, float]:
+        return prosody.BASE_SENTENCE if sp is None else float(sp), prosody.BASE_PARAGRAPH if pp is None else float(pp)
+
+    def _sentences(self, seg: dict, max_chars: int, idx: int, sp, pp) -> list[dict]:
+        """One row per sentence: the unit that is spoken, checked, read again and undone. The pause is the one that will be heard."""
+        us, out = units(seg["synth"], max_chars), []
+        for u, shown in zip(us, displayed(seg["text"], [u.text for u in us])):
+            k = prosody.kind(u.text, u.paragraph_end)
+            ms = 60 if u.cut and k == "comma" and not re.search(r"[,;:]\W*$", u.text) else prosody.pause(k, u.text, *self._pauses(sp, pp))
+            out.append({"generation_id": "", "idx": idx + len(out), "text": u.text, "synth_text": u.text, "shown": shown, "pause_after_ms": ms, "speed": seg["speed"],
+                        "instruct": ", ".join(seg["instruct"]) if seg["instruct"] else None, "emotion": seg["emotion"] or None, "status": "pending"})
+        return out
+
+    @staticmethod
     def _sfx_row(gid: str, idx: int, name: str) -> dict:
         return {"generation_id": gid, "idx": idx, "text": f"[{name}]", "synth_text": "", "pause_after_ms": 150, "speed": None, "instruct": "sfx:" + name, "status": "pending"}
 
@@ -261,6 +285,8 @@ class JobManager:
         Each line keeps its own voice; a speaker can later be re-rendered alone."""
         if not lines:
             raise ValueError("Харилцан яриа хоосон байна")
+        settings = {"rhythm": "heard", **settings}
+        heard = settings["rhythm"] == "heard"
         gid = new_id()
         rows, idx, originals, norm, used = [], 0, [], [], set()
         for ln in lines:
@@ -274,7 +300,7 @@ class JobManager:
             originals.append(f"{ln['speaker']}: {ln['text']}")
             for seg in prep["segments"]:
                 if seg["silence_before_ms"] and rows:
-                    rows[-1]["pause_after_ms"] += seg["silence_before_ms"]
+                    rows[-1]["pause_after_ms"] = seg["silence_before_ms"] if heard else rows[-1]["pause_after_ms"] + seg["silence_before_ms"]
                 if seg["sfx"]:
                     rows.append(self._sfx_row(gid, idx, seg["sfx"]) | {"voice_id": sp["voice_id"], "speaker": ln["speaker"], "gain_db": float(sp.get("volume_db", 0.0)), "line": ln.get("line")})
                     idx += 1
@@ -282,6 +308,11 @@ class JobManager:
                 if not seg["synth"]:
                     continue
                 norm.append(seg["synth"])
+                if heard:
+                    sr = self._sentences(seg, min(int(settings.get("max_chars", 260)), MAX_CHARS.get(engine, 600)), idx, settings.get("sentence_pause_ms"), settings.get("sentence_pause_ms"))
+                    rows += [r | {"generation_id": gid, "speed": r["speed"] or ln.get("speed") or sp.get("speed"), "voice_id": sp["voice_id"], "speaker": ln["speaker"], "gain_db": float(sp.get("volume_db", 0.0)), "line": ln.get("line")} for r in sr]
+                    idx = len(rows)
+                    continue
                 cs = chunk_text(seg["synth"], max_chars=min(int(settings.get("max_chars", 260)), MAX_CHARS.get(engine, 600)),
                                 sentence_pause_ms=int(settings.get("sentence_pause_ms", 250)),
                                 paragraph_pause_ms=int(settings.get("sentence_pause_ms", 250)))
@@ -385,6 +416,8 @@ class JobManager:
              "speed": float(chunk.get("speed") or s.get("speed", 0.9)), "instruct": chunk.get("instruct"), "pace": float(s.get("pace_cps") or 0),
              "steps": int(s.get("num_step", 32)), "guidance": float(s.get("guidance_scale", 2.0)), "temperature": s.get("temperature"), "language": s.get("language") or "mn",
              "verify": (1 + self._retakes(s)) if s.get("verify") else 0}
+        if s.get("rhythm") == "heard":
+            d |= {"v": 4, "edges": [prosody.HEAD, prosody.TAIL], "quality": [quality.mode(s), quality.extra(s)] if quality.mode(s) != "off" else None}
         if eng and eng.id != "omnivoice":  # it has no such settings, so they cannot change its sound
             for k in ("steps", "guidance", "temperature", "pace"):
                 d.pop(k)
@@ -415,7 +448,8 @@ class JobManager:
     def estimate(self, chunks: list[dict], voice_id: str, s: dict) -> dict:
         parts = self._parts(chunks, voice_id, s)
         loaded = all(self.hub.get(e).status().loaded for e in {p["engine"] for p in parts})
-        r = self.eta.work(parts, loaded=loaded, verify=bool(s.get("verify")), retakes=self._retakes(s))
+        how = quality.mode(s)
+        r = self.eta.work(parts, loaded=loaded, verify=how != "off", retakes=self._retakes(s) if how == "old" else quality.extra(s), every=how == "max")
         r["audio_s"] = round(r["audio_s"] + sum((c.get("pause_after_ms") or 0) for c in chunks[:-1]) / 1000, 1)
         return r
 
@@ -567,12 +601,15 @@ class JobManager:
             self.eta.add("load", time.perf_counter() - t, gen_id=gid, engine=name, device=eng.status().device)
             self.eta.grow(gid, load_s=time.perf_counter() - t)
 
-        def render(k: int) -> np.ndarray:
+        how, heard, costs = quality.mode(s), s.get("rhythm") == "heard", []
+
+        def render(k: int, diff: dict | None = None) -> np.ndarray:
             t = time.perf_counter()
+            pace = speed * (diff or {}).get("speed", 1)
             for attempt in range(3):  # retry degenerate output with a different seed
                 sd = None if base is None else base + attempt * 7919 + k * 15485863 % 2**30
-                wav = synth_with_recovery(self.hub.use(name), c["synth_text"], on_note=self._note, speed=speed, num_step=int(s.get("num_step", 32)),
-                                          guidance_scale=float(s.get("guidance_scale", 2.0)), seed=sd, duration=pace_duration(c["synth_text"], s, speed),
+                wav = synth_with_recovery(self.hub.use(name), c["synth_text"], on_note=self._note, speed=pace, num_step=int(s.get("num_step", 32)),
+                                          guidance_scale=float((diff or {}).get("guidance_scale") or s.get("guidance_scale", 2.0)), seed=sd, duration=pace_duration(c["synth_text"], s, pace),
                                           language=s.get("language") or "mn", temperature=s.get("temperature"), **va)
                 ok, why = looks_like_speech(wav)
                 if ok:
@@ -587,7 +624,8 @@ class JobManager:
                 self.eta.add("render", sec, gen_id=gid, engine=name, device=dev, steps=int(s.get("num_step", 32)) if name == "omnivoice" else 0, voice_id=vid, speed=speed, chars=len(c["synth_text"]), audio=len(wav) / SR)
             self.eta.grow(gid, render_s=sec, takes=1)
             self.eta.set(gid, device=dev)
-            return wav
+            costs.append((sd, round(sec, 2)))
+            return prosody.tidy(wav, SR) if heard else wav
         listen = s.get("verify") and (s.get("language") or "mn") == "mn"
         reports: list[dict] = []
 
@@ -600,22 +638,67 @@ class JobManager:
                 self.eta.add("listen", sec, gen_id=gid, engine=name, audio=len(w) / SR)
                 self.eta.grow(gid, listen_s=sec)
             return r and r["score"]
-        wav, err, used = verify.best_take(render, check, 1 + self._retakes(s) if listen else 1)
-        if listen and not reports:
-            err = check(wav)
+        if how in ("critical", "smart", "max"):
+            wav = self._readings(gid, c, s, how, render, reports, name)
+        else:
+            wav, err, used = verify.best_take(render, check, 1 + self._retakes(s) if listen else 1)
+            if listen and not reports:
+                err = check(wav)
         tmp = path.with_suffix(".tmp.wav")
         sf.write(str(tmp), wav, SR, subtype="PCM_16")
         tmp.replace(path)
         self.db.x("INSERT OR REPLACE INTO cache_items (key,sec,voice_id,created) VALUES (?,?,?,?)", (key, round(spent[0], 2), vid, now()))
+        if not reports:
+            revisions.take(self.db, gid, c["idx"], f"cache/chunks/{key}.wav", c, seed=costs[-1][0], sec=costs[-1][1])
         for k, r in enumerate(reports):
             chosen = r["wav"] is wav
             rel = f"cache/chunks/{key}.wav"
             if not chosen:  # the other readings stay available for comparison
                 rel = f"cache/chunks/{key}-{k}.wav"
                 sf.write(str(self.data / rel), r["wav"], SR, subtype="PCM_16")
-                revisions.take(self.db, gid, c["idx"], rel, c, "auto")
-            if r.get("score") is not None:
+            cost = costs[k] if k < len(costs) else (None, None)
+            revisions.take(self.db, gid, c["idx"], rel, c, "" if chosen and not k else "auto", cost[0], cost[1], r.get("why", ""))
+            if r.get("score") is not None or r.get("flags"):
                 revisions.checked(self.db, gid, c["idx"], rel, r)
+
+    def _readings(self, gid: str, c: dict, s: dict, how: str, render, reports: list[dict], engine: str) -> np.ndarray:
+        """Reads the part, looks at the result, and reads again as far as the chosen way of working wants it. Every reading is kept."""
+        mn = (s.get("language") or "mn") == "mn"
+        for k in range(1 + quality.extra(s)):
+            if k and gid in self.cancel:
+                break
+            last = reports[-1] if reports else None
+            try:
+                w = render(k, quality.change(k, last, s))
+            except Exception:
+                if not reports or how == "max" and len(reports) < 1:
+                    raise
+                log.warning("extra reading of %s/%s failed, the earlier one stays", gid, c["idx"], exc_info=True)
+                break
+            r = {**self.inspect(w, c["synth_text"], mn, gid, engine), "wav": w, "why": ", ".join(defects.FLAGS[x] for x in (last or {}).get("flags", []) if x in defects.FLAGS)}
+            reports.append(r)
+            if not quality.again(how, r):
+                break
+        return reports[quality.best(reports)]["wav"]
+
+    def inspect(self, w: np.ndarray, text: str, listen: bool = True, gid: str | None = None, engine: str = "all") -> dict:
+        """Sound and words together. Without the recogniser the sound is still judged, and that nobody listened is said, not counted against the audio."""
+        r = defects.sound(w, SR, text)
+        if not listen or len(verify.letters(text)) < 4:
+            return r
+        t = time.perf_counter()
+        try:
+            h = self.checker.report(w, text, SR) if "silent" not in r["flags"] else {"score": 1.0, "wer": 1.0, "heard": "", "asr": None}
+        except Exception:
+            log.warning("recognition failed", exc_info=True)
+            h = None
+        if gid and h:
+            self.eta.add("listen", time.perf_counter() - t, gen_id=gid, engine=engine, audio=len(w) / SR)
+            self.eta.grow(gid, listen_s=time.perf_counter() - t)
+        if not h:
+            return r | {"flags": r["flags"] + ["not_heard"]}
+        ws = defects.words(text, h["heard"]) if h["heard"] else ["silent"]
+        return r | {"score": h["score"], "wer": h["wer"], "heard": h["heard"], "asr": h.get("asr"), "flags": list(dict.fromkeys(r["flags"] + ws))}
 
     def finish(self, gid: str) -> None:
         """Joins the parts again after an edit that needs no new speech."""
@@ -625,6 +708,7 @@ class JobManager:
     def _finalize(self, gid: str, s: dict, elapsed: float) -> None:
         t0 = time.perf_counter()
         chunks = self.db.q("SELECT * FROM chunks WHERE generation_id=? ORDER BY idx", (gid,))
+        heard = s.get("rhythm") == "heard"
         parts, spans = [], []
         pos = 0
         for c in chunks:
@@ -632,16 +716,30 @@ class JobManager:
             if c.get("gain_db"):
                 wav = wav * (10 ** (float(c["gain_db"]) / 20))
             parts.append((wav, int(c["pause_after_ms"] or 0)))
+        if heard:  # only the silence that is missing is added
+            parts = [(w, prosody.missing_gap(w, parts[i + 1][0], SR, ms) if i + 1 < len(parts) else 0) for i, (w, ms) in enumerate(parts)]
+            for c, (_, ms) in zip(chunks, parts):
+                if c.get("gap_ms") != ms:
+                    self.db.update("chunks", {"generation_id": gid, "idx": c["idx"]}, {"gap_ms": ms})
+        for c, (wav, ms) in zip(chunks, parts):
             spans.append((c.get("speaker"), pos, wav))
-            pos += len(wav) + int(SR * int(c["pause_after_ms"] or 0) / 1000)
-        mix = concat(parts)
+            pos += len(wav) + (SR * ms // 1000 if heard else int(SR * ms / 1000))
+        mix = prosody.join(parts, SR) if heard else concat(parts)
         peak = float(np.max(np.abs(mix))) or 1.0
         g_lin = (10 ** (-1.0 / 20)) / peak * (10 ** (float(s.get("volume_db", 0.0)) / 20))
         y = np.clip(mix * g_lin, -1, 1).astype(np.float32)
         if s.get("pitch"):
             y = self.pitch(y, float(s["pitch"]))
-        if s.get("lufs"):
-            y = loudness.to_target(y, SR, float(s["lufs"]))
+        raw = self.data / f"outputs/{gid}_raw.wav"
+        if s.get("master") in master.PRESETS:
+            sf.write(str(raw), y, SR, subtype="PCM_16")  # what was spoken, before any filter
+            y, info = master.master(y, SR, s["master"], frozenset(s.get("master_off") or ()), s.get("lufs"))
+            self.db.x("INSERT OR REPLACE INTO gen_sound VALUES (?,?,?)", (gid, dumps(info), now()))
+        else:
+            raw.unlink(missing_ok=True)
+            self.db.x("DELETE FROM gen_sound WHERE gen_id=?", (gid,))
+            if s.get("lufs"):
+                y = loudness.to_target(y, SR, float(s["lufs"]))
         rel = f"outputs/{gid}.wav"
         out = self.data / rel
         sf.write(str(out.with_suffix(".tmp")), y, SR, subtype="PCM_16", format="WAV")

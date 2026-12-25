@@ -121,7 +121,7 @@ def test_reading_again_on_purpose_never_returns_the_old_sound(j):
 
 # ---------------------------------------------------------------- history of a narration
 def test_undo_and_redo_are_exact(j):
-    g = j.create(text=TEXT, voice=V, settings={}, seed=5)
+    g = j.create(text=TEXT, voice=V, settings={"rhythm": "old"}, seed=5)
     done(j, g)
     out = j.data / "outputs" / f"{g}.wav"
     v0 = out.read_bytes()

@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
-from . import consistency, revisions, smart, verify
+from . import consistency, defects, master, quality, revisions, smart, verify
 from .db import dumps, new_id, now
 from .jobs import MAX_CHARS, SR
 
@@ -149,7 +149,7 @@ def register(app: FastAPI, db, data: Path, hub, jobs, inside, dict_for, may_sell
         return {(r["idx"], r["audio_path"]): r | {"flags": json.loads(r["flags"] or "[]")} for r in db.q("SELECT * FROM chunk_checks WHERE gen_id=?", (gid,))}
 
     def suspicious(r: dict | None) -> bool:
-        return bool(r) and (r["human"] == "bad" or bool(r["flags"]) and r["human"] != "ok")
+        return bool(r) and (r["human"] == "bad" or any(x != "not_heard" for x in r["flags"]) and r["human"] != "ok")
 
     # ---------------------------------------------------------------- timeline
     @app.get("/api/timeline/{gid}")
@@ -168,11 +168,11 @@ def register(app: FastAPI, db, data: Path, hub, jobs, inside, dict_for, may_sell
             if m := CHAPTER.match(txt):
                 chapter = re.split(r"(?<=[.!?])\s", m.group(0).lstrip("# "))[0][:80]
             r = ck.get((c["idx"], c["audio_path"]))
-            out.append({"idx": c["idx"], "start": round(t, 3), "end": round(t + d, 3), "pause_ms": c["pause_after_ms"] or 0, "text": txt, "spoken": c["synth_text"], "status": c["status"], "error": c["error"], "locked": bool(c["locked"]),
+            out.append({"idx": c["idx"], "start": round(t, 3), "end": round(t + d, 3), "pause_ms": c["pause_after_ms"] or 0, "gap_ms": revisions.gap(c), "text": txt, "spoken": c["synth_text"], "status": c["status"], "error": c["error"], "locked": bool(c["locked"]),
                         "speaker": c["speaker"], "voice": names.get(c["voice_id"] or g["voice_id"]), "scene": c["line"], "chapter": chapter, "sfx": sound, "takes": n.get(c["idx"], 0), "suspicious": suspicious(r),
-                        "check": r and {"score": r["score"], "wer": r["wer"], "heard": r["heard"], "flags": [{"id": x, "text": verify.FLAGS[x]} for x in r["flags"]], "human": r["human"], "asr": r["asr"]},
+                        "check": r and {"score": r["score"], "wer": r["wer"], "heard": r["heard"], "flags": [{"id": x, "text": defects.FLAGS.get(x, x), "serious": x in defects.SERIOUS} for x in r["flags"]], "numbers": json.loads(r.get("numbers") or "{}"), "human": r["human"], "asr": r["asr"]},
                         "marks": (same or {}).get("marks", {}).get(str(c["idx"]), [])})
-            t += d + (c["pause_after_ms"] or 0) / 1000
+            t += d + revisions.gap(c) / 1000
         return {"id": gid, "name": g["name"], "status": g["status"], "error": g["error"], "duration_s": g["duration_s"], "updated": g["updated"], "audio_url": f"/api/history/{gid}/audio?v={g['updated']}", "parts": out,
                 "revisions": revisions.history(db, gid), "consistency": same and {k: same[k] for k in ("thirds", "parts", "with_timbre")}, "task": tasks.get(gid), "original": (data / "outputs" / "originals" / f"{gid}.wav").exists(),
                 "eta": jobs.left(gid)}
@@ -279,7 +279,7 @@ def register(app: FastAPI, db, data: Path, hub, jobs, inside, dict_for, may_sell
             raise HTTPException(404)
         ck = checks(gid)
         return [{"n": r["n"], "source": r["source"], "text": r["shown"] or r["text"], "at": r["created"], "current": r["audio_path"] == cur[0]["audio_path"], "url": f"/api/timeline/{gid}/takes/{idx}/{r['n']}/audio",
-                 "score": (ck.get((idx, r["audio_path"])) or {}).get("score"), "flags": [verify.FLAGS[x] for x in (ck.get((idx, r["audio_path"])) or {}).get("flags", [])]}
+                 "score": (ck.get((idx, r["audio_path"])) or {}).get("score"), "flags": [defects.FLAGS.get(x, x) for x in (ck.get((idx, r["audio_path"])) or {}).get("flags", [])], "heard": (ck.get((idx, r["audio_path"])) or {}).get("heard"), "seed": r["seed"], "sec": r["sec"], "why": r["why"]}
                 for r in db.q("SELECT * FROM chunk_takes WHERE gen_id=? AND idx=? ORDER BY n", (gid, idx)) if (data / r["audio_path"]).exists()]
 
     def take_row(gid: str, idx: int, n: int) -> dict:
@@ -349,8 +349,6 @@ def register(app: FastAPI, db, data: Path, hub, jobs, inside, dict_for, may_sell
         """Mongolian recognition on the CPU. Parts that were already heard are not repeated."""
         import soundfile as sf
         gen(gid)
-        if not jobs.checker.available():
-            raise HTTPException(409, "Монгол яриа таних загвар суугаагүй байна")
 
         def fn(t):
             have = checks(gid)
@@ -358,8 +356,7 @@ def register(app: FastAPI, db, data: Path, hub, jobs, inside, dict_for, may_sell
             t["total"] = len(todo)
             for c in todo:
                 w, sr = sf.read(str(data / c["audio_path"]), dtype="float32")
-                if r := jobs.checker.report(w, c["synth_text"], sr):
-                    revisions.checked(db, gid, c["idx"], c["audio_path"], r)
+                revisions.checked(db, gid, c["idx"], c["audio_path"], jobs.inspect(w, c["synth_text"], (json.loads(gen(gid)["settings"] or "{}").get("language") or "mn") == "mn"))
                 t["done"] += 1
         return task(gid, "listen", fn)
 
@@ -388,7 +385,7 @@ def register(app: FastAPI, db, data: Path, hub, jobs, inside, dict_for, may_sell
                     w, sr = sf.read(str(data / c["audio_path"]), dtype="float32")
                     parts.append({"idx": c["idx"], "voice": c["voice_id"] or g["voice_id"], "start": at, "emb": None, "path": data / c["audio_path"]} | consistency.measure(w, sr, c["synth_text"]))
                     t["done"] += 1
-                at += float(c["duration_s"] or 0) + (c["pause_after_ms"] or 0) / 1000
+                at += float(c["duration_s"] or 0) + revisions.gap(c) / 1000
             long = [p for p in parts if p["seconds"] >= 1.5]
             some = long if len(long) <= 48 else [long[int(i * (len(long) - 1) / 47)] for i in range(48)]  # evenly from start to end
             for p, e in zip(some, speaker.embed_many([p["path"] for p in some])):

@@ -39,6 +39,7 @@ from server.db import DB, dumps, new_id, now  # noqa: E402
 from server.engine import ENGINE_INFO, OmniVoiceEngine  # noqa: E402
 from server.engine_base import EngineHub  # noqa: E402
 from server.engine_vits import VitsEngine  # noqa: E402
+from server import master, prosody, quality, revisions  # noqa: E402
 from server.jobs import JobManager  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
@@ -63,7 +64,7 @@ from server import scheduler, thermal  # noqa: E402
 monitor = jobs.monitor = thermal.Monitor(db, DATA, jobs.lane, on_note=jobs._note)
 sched = scheduler.Scheduler(db, jobs, start=False)
 
-app = FastAPI(title=CFG["app_name"], version="2.3.1",
+app = FastAPI(title=CFG["app_name"], version="2.4.0",
               description="MONGOL VOICE STUDIO local API (127.0.0.1 only, no auth).")
 
 MAX_BODY = 25 * 1024 * 1024
@@ -586,15 +587,19 @@ class GenIn(BaseModel):
     num_step: int = Field(32, ge=8, le=48)
     guidance_scale: float = Field(2.0, ge=1.0, le=4.0)
     seed: int | None = Field(None, ge=0, le=2**31 - 1)
-    sentence_pause_ms: int = Field(250, ge=0, le=3000)
-    paragraph_pause_ms: int = Field(700, ge=0, le=5000)
+    sentence_pause_ms: int | None = Field(None, ge=0, le=3000)   # None: the usual one of the chosen rhythm
+    paragraph_pause_ms: int | None = Field(None, ge=0, le=5000)
+    rhythm: str = Field("heard", pattern="^(heard|old)$")        # heard: pauses are measured and completed; old: as before V2.4
     volume_db: float = Field(0.0, ge=-20, le=6)
     max_chars: int = Field(260, ge=60, le=600)
     pace_cps: float = Field(0.0, ge=0, le=25)
     language: str = Field("mn", pattern="^(mn|en|ru|ko|ja|zh)$")
     temperature: float = Field(5.0, ge=0, le=10)
-    verify: bool = False                              # listen with the recogniser, read a suspicious part again
-    retakes: int = Field(1, ge=0, le=2)               # at most this many extra readings of a suspicious part
+    verify: bool = False                              # before V2.4: listen with the recogniser, read a suspicious part again
+    quality: str | None = Field(None, pattern="^(off|critical|smart|max)$")  # V2.4, wins over `verify`
+    retakes: int = Field(1, ge=0, le=5)               # at most this many extra readings of a part
+    master: str = Field("", pattern="^(|" + "|".join(master.PRESETS) + ")$")
+    master_off: list[str] = Field(default_factory=list, max_length=8)
     pitch: float = Field(0.0, ge=-6, le=6)            # semitones, applied to the finished audio
     lufs: float | None = Field(None, ge=-30, le=-9)   # loudness target; None keeps the peak level
     commercial: bool = False
@@ -613,6 +618,8 @@ def generate(body: GenIn):
     if body.commercial and not may_sell(v):
         raise HTTPException(403, "Энэ хоолойг арилжаанд ашиглах эрхгүй, эсвэл эрхийн асуулт нь нээлттэй байна. Тохиргооны «Арилжааны эрх» хэсгийг үзнэ үү.")
     settings = body.model_dump(exclude={"text", "voice_id", "project_id", "name", "variants", "seed", "reuse_from", "start", "run_at", "missed"})
+    for k, (new, old_) in {"sentence_pause_ms": (prosody.BASE_SENTENCE, 250), "paragraph_pause_ms": (prosody.BASE_PARAGRAPH, 700)}.items():
+        settings[k] = settings[k] if settings[k] is not None else new if body.rhythm == "heard" else old_
     import random
     if body.start != "now":
         try:
@@ -647,7 +654,7 @@ def job(gid: str):
         raise HTTPException(404)
     g = _gen_out(g[0])
     g["elapsed_s"] = round(time.time() - jobs.started, 1) if jobs.current == gid and jobs.started else None
-    g["chunks"] = db.q("SELECT idx,text,COALESCE(shown,text) AS shown,COALESCE(locked,0) AS locked,status,duration_s,error,pause_after_ms,speaker,voice_id,take,instruct,emotion,line FROM chunks "
+    g["chunks"] = db.q("SELECT idx,text,synth_text,COALESCE(shown,text) AS shown,COALESCE(locked,0) AS locked,status,duration_s,error,pause_after_ms,gap_ms,speaker,voice_id,take,instruct,emotion,line FROM chunks "
                        "WHERE generation_id=? ORDER BY idx", (gid,))
     speakers = sorted({c["speaker"] for c in g["chunks"] if c["speaker"]})
     g["left"] = jobs.left(gid)
@@ -681,11 +688,14 @@ class DialogueIn(BaseModel):
     num_step: int = Field(32, ge=8, le=48)
     guidance_scale: float = Field(2.0, ge=1.0, le=4.0)
     seed: int | None = Field(None, ge=0, le=2**31 - 1)
-    sentence_pause_ms: int = Field(250, ge=0, le=3000)
+    sentence_pause_ms: int = Field(prosody.BASE_SENTENCE, ge=0, le=3000)
     volume_db: float = Field(0.0, ge=-20, le=6)
     lufs: float | None = Field(None, ge=-30, le=-9)
     verify: bool = False
-    retakes: int = Field(1, ge=0, le=2)
+    quality: str | None = Field(None, pattern="^(off|critical|smart|max)$")
+    retakes: int = Field(1, ge=0, le=5)
+    master: str = Field("", pattern="^(|" + "|".join(master.PRESETS) + ")$")
+    master_off: list[str] = Field(default_factory=list, max_length=8)
     scenes: bool = False                              # lines are scenes of one narration (TOON ARCHIVE)
     commercial: bool = False
 
@@ -705,7 +715,7 @@ def dialogue(body: DialogueIn):
     try:
         gid = jobs.create_dialogue(lines=[l.model_dump() for l in body.lines],
                                    speakers={k: v.model_dump() for k, v in body.speakers.items()},
-                                   settings=body.model_dump(include={"num_step", "guidance_scale", "sentence_pause_ms", "volume_db", "lufs", "scenes", "verify", "retakes"}),
+                                   settings=body.model_dump(include={"num_step", "guidance_scale", "sentence_pause_ms", "volume_db", "lufs", "scenes", "verify", "quality", "retakes", "master", "master_off"}),
                                    project_id=body.project_id, name=body.name, seed=seed)
     except ValueError as e:
         raise HTTPException(400, str(e))
@@ -846,7 +856,8 @@ def history_delete(body: BulkDelete):
         if re.fullmatch(r"[a-f0-9]{12}", gid):
             for tr in (DATA / "outputs").glob(f"{gid}_track*.wav"):
                 tr.unlink(missing_ok=True)
-        for t in ("chunk_takes", "chunk_checks", "gen_revisions", "gen_heads", "gen_stats", "gen_votes", "schedule"):
+        (DATA / "outputs" / f"{gid}_raw.wav").unlink(missing_ok=True) if re.fullmatch(r"[a-f0-9]{12}", gid) else None
+        for t in ("chunk_takes", "chunk_checks", "gen_revisions", "gen_heads", "gen_stats", "gen_votes", "gen_sound", "schedule"):
             db.x(f"DELETE FROM {t} WHERE gen_id=?", (gid,))
         db.x("DELETE FROM chunks WHERE generation_id=?", (gid,))
         n += db.x("DELETE FROM generations WHERE id=?", (gid,))
@@ -864,12 +875,12 @@ def subtitles(gid: str, fmt: str = "srt"):
     for c in g["chunks"]:
         d = float(c["duration_s"] or 0)
         if (c["instruct"] or "").startswith("sfx:"):  # a sound effect is heard, not read
-            t += d + (c["pause_after_ms"] or 0) / 1000
+            t += d + revisions.gap(c) / 1000
             continue
         # engine nonverbal tokens ([sigh], [laughter]…) are sound events, not subtitle text
         text = re.sub(r"\s*\[[a-z]+(?:-[a-z]+)?\]\s*", " ", c["shown"]).strip()  # what the user wrote, not how it is said
         cues.append({"start": round(t, 3), "end": round(t + d, 3), "text": text})
-        t += d + (c["pause_after_ms"] or 0) / 1000
+        t += d + revisions.gap(c) / 1000
     if fmt == "json":
         return {"level": "chunk", "note": "Chunk-level timing from rendered audio (word-level alignment not available)", "cues": cues}
 
@@ -940,7 +951,7 @@ def export_bundle(gid: str, commercial: bool = False):
                 if not (c["instruct"] or "").startswith("sfx:"):
                     txt = txt + [re.sub(r"\s*\[[a-z]+(?:-[a-z]+)?\]\s*", " ", c["shown"]).strip()]
                 at[c["line"]] = (a, e, txt, sp)
-                t = e + (c["pause_after_ms"] or 0) / 1000
+                t = e + revisions.gap(c) / 1000
             z2 = {f"scenes/scene_{int(k or 0) + 1:03d}.wav": v for k, v in sorted(at.items(), key=lambda kv: kv[1][0])}
             scenes = []
             for n, (fn, (a, b, txt, sp)) in enumerate(z2.items(), 1):
@@ -1464,6 +1475,8 @@ def _estimate_settings(s: dict) -> dict:
 
 
 routes_v23.register(app, db, DATA, hub, jobs, inside, _dict_for, may_sell, _estimate_settings)
+from server import routes_v24  # noqa: E402
+routes_v24.register(app, db, DATA, jobs, inside, ROOT / "eval")
 
 
 # ================================================================ static frontend

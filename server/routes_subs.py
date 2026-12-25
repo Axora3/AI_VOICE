@@ -14,6 +14,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+from . import revisions
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -123,7 +125,7 @@ def register(app: FastAPI, db, data: Path, safe_filename) -> None:
                     r = written(r, c["shown"]) if c.get("shown") else r
                     words += [{**w, "s": None if w["s"] is None else round(w["s"] + t, 3), "e": None if w["e"] is None else round(w["e"] + t, 3),
                                "speaker": c["speaker"]} for w in r]
-                t += float(c["duration_s"] or 0) + (c["pause_after_ms"] or 0) / 1000
+                t += float(c["duration_s"] or 0) + revisions.gap(c) / 1000
             out = {"level": "word", "method": "CTC forced alignment (wav2vec2-large-xlsr-mongolian)", "generation_updated": g["updated"],
                    "failed_chunks": failed, "words": words, "cues": build_cues(words), "edited": False}
             (adir / f"{gid}.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")

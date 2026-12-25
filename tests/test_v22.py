@@ -110,7 +110,7 @@ def test_paragraphs_get_the_paragraph_pause_and_marks_do_not(tmp_path):
     j = JobManager(DB(tmp_path / "s.db"), hub, tmp_path, PronunciationDictionary(tmp_path / "d.json"))
     j.paused = True
     pauses = lambda t: [(c["text"], c["pause_after_ms"]) for c in j.db.q("SELECT text, pause_after_ms FROM chunks WHERE generation_id=? ORDER BY idx", (
-        j.create(text=t, voice={"id": "v", "engine": "omnivoice"}, settings={"sentence_pause_ms": 250, "paragraph_pause_ms": 700}),))]
+        j.create(text=t, voice={"id": "v", "engine": "omnivoice"}, settings={"rhythm": "old", "sentence_pause_ms": 250, "paragraph_pause_ms": 700}),))]
     assert pauses("Нэг хоёр.\n\nГурав дөрөв.\nТав зургаа.") == [("Нэг хоёр.", 700), ("Гурав дөрөв. Тав зургаа.", 700)]
     assert pauses("Тэр [шивнэх] хэллээ.") == [("Тэр", 80), ("хэллээ.", 700)]
     assert pauses("Тэр хэллээ. [шивнэх] Чимээгүй.\n\n[хэвийн хурд] Дараа нь.") == [("Тэр хэллээ.", 250), ("Чимээгүй.", 700), ("Дараа нь.", 700)]

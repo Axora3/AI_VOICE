@@ -20,6 +20,16 @@ KEEP = ("text", "shown", "synth_text", "pause_after_ms", "audio_path", "duration
 def setup(db) -> None:
     for t in TABLES:
         db.x(t)
+    for table, cols in (("chunk_takes", (("seed", "INTEGER"), ("sec", "REAL"), ("why", "TEXT"))), ("chunk_checks", (("numbers", "TEXT"),))):
+        have = {r["name"] for r in db.q(f"PRAGMA table_info({table})")}
+        for c, t in cols:
+            if c not in have:
+                db.x(f"ALTER TABLE {table} ADD COLUMN {c} {t}")
+
+
+def gap(c: dict) -> int:
+    """Silence that was really put after a part, in ms. Parts joined since V2.4 have it measured; before that it was the pause itself."""
+    return int(c["gap_ms"] if c.get("gap_ms") is not None else c.get("pause_after_ms") or 0)
 
 
 def state(db, gid: str) -> list[dict]:
@@ -80,18 +90,19 @@ def history(db, gid: str) -> dict:
     return {"at": h["n"] if h else 0, "pending": h["pending"] if h else None, "items": rows, "undo": bool(h and (h["n"] > 0 or h["pending"] is not None)), "redo": bool(h and h["pending"] is None and rows and rows[-1]["n"] > h["n"])}
 
 
-def take(db, gid: str, idx: int, rel: str, c: dict, source: str = "") -> None:
+def take(db, gid: str, idx: int, rel: str, c: dict, source: str = "", seed: int | None = None, sec: float | None = None, why: str = "") -> None:
     if db.q("SELECT 1 FROM chunk_takes WHERE gen_id=? AND idx=? AND audio_path=?", (gid, idx, rel)):
         return
     n = db.q("SELECT COALESCE(MAX(n),0)+1 n FROM chunk_takes WHERE gen_id=? AND idx=?", (gid, idx))[0]["n"]
-    db.x("INSERT INTO chunk_takes VALUES (?,?,?,?,?,?,?,?,?,?)", (gid, idx, n, rel, source or ("user" if c.get("take") else "first"), c["text"], c.get("shown"), c["synth_text"], c.get("take") or 0, now()))
+    db.x("INSERT INTO chunk_takes (gen_id,idx,n,audio_path,source,text,shown,synth_text,take,created,seed,sec,why) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+         (gid, idx, n, rel, source or ("user" if c.get("take") else "first"), c["text"], c.get("shown"), c["synth_text"], c.get("take") or 0, now(), seed, sec, why))
 
 
 def known(db, gid: str, idx: int, rel: str) -> None:
     """The recogniser has already heard this very file in another narration. The user's own verdict stays with the narration it was given for."""
-    db.x("INSERT OR IGNORE INTO chunk_checks SELECT ?,?,audio_path,score,wer,heard,flags,asr,NULL,at FROM chunk_checks WHERE audio_path=? AND score IS NOT NULL LIMIT 1", (gid, idx, rel))
+    db.x("INSERT OR IGNORE INTO chunk_checks (gen_id,idx,audio_path,score,wer,heard,flags,asr,human,at,numbers) SELECT ?,?,audio_path,score,wer,heard,flags,asr,NULL,at,numbers FROM chunk_checks WHERE audio_path=? AND score IS NOT NULL LIMIT 1", (gid, idx, rel))
 
 
 def checked(db, gid: str, idx: int, rel: str, r: dict) -> None:
-    db.x("INSERT INTO chunk_checks (gen_id,idx,audio_path,score,wer,heard,flags,asr,at) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(gen_id,idx,audio_path) DO UPDATE SET score=excluded.score, wer=excluded.wer, heard=excluded.heard, flags=excluded.flags, asr=excluded.asr, at=excluded.at",
-         (gid, idx, rel, r["score"], r["wer"], r["heard"], dumps(r["flags"]), r.get("asr"), now()))
+    db.x("INSERT INTO chunk_checks (gen_id,idx,audio_path,score,wer,heard,flags,asr,at,numbers) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(gen_id,idx,audio_path) DO UPDATE SET score=excluded.score, wer=excluded.wer, heard=excluded.heard, flags=excluded.flags, asr=excluded.asr, at=excluded.at, numbers=excluded.numbers",
+         (gid, idx, rel, r.get("score"), r.get("wer"), r.get("heard"), dumps(r["flags"]), r.get("asr"), now(), dumps(r.get("numbers") or {})))

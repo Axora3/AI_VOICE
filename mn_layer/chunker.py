@@ -85,3 +85,57 @@ def chunk_text(text: str, max_chars: int = 300, sentence_pause_ms: int = 250,
 def estimate_seconds(text: str, chars_per_second: float = 14.0) -> float:
     """Rough reading-time estimate (shown as an estimate in the UI, not a measurement)."""
     return round(len(re.sub(r"\s+", " ", text)) / chars_per_second, 1)
+
+
+# ---------------------------------------------------------------- V2.4: one sentence, one part
+_STOP = re.compile(r"[.!?…]+[\"')»”]*(?=\s)")
+_GOES_ON = re.compile(r"\s+[\"'(«“—–-]*\s*[а-яёөү]")   # a small letter follows: `"Хэн бэ?" гэж асуув` is one sentence
+_INITIAL = re.compile(r"(?:^|\s)[А-ЯЁӨҮA-Z][а-яёөү]?\.$")
+
+
+def sentences(paragraph: str) -> list[str]:
+    """Like split_sentences, but quotes stay, a quotation is not torn from "гэж асуув", and initials (Д. Бат) do not end a sentence."""
+    t, out, at = " ".join(paragraph.split()), [], 0
+    for m in _STOP.finditer(t):
+        if _GOES_ON.match(t, m.end()) or m.group(0) == "." and _INITIAL.search(t[at:m.end()]):
+            continue
+        out.append(t[at:m.end()].strip())
+        at = m.end()
+    return [x for x in [*out, t[at:].strip()] if x]
+
+
+@dataclass
+class Unit:
+    text: str
+    paragraph_end: bool
+    cut: bool = False      # a long sentence was divided here
+    chapter: str | None = None
+
+
+def units(text: str, max_chars: int = 260, least: int = 9) -> list[Unit]:
+    """Sentences in reading order. One with fewer than `least` letters is spoken together with its neighbour of the same paragraph: alone the engines lose their footing."""
+    out: list[Unit] = []
+    for para in (x.strip() for x in re.split(r"\n\s*\n", text)):
+        # a line that begins with a dash is somebody else's turn, also without an empty line
+        for block in re.split(r"\n(?=\s*[—–-]\s)", para):
+            block = re.sub(r"^#+\s*", "", block.strip())
+            if not re.search(r"\w", block):
+                continue
+            row: list[Unit] = []
+            for s in sentences(block):
+                ps = _split_long(s, max_chars)
+                row += [Unit(x, False, i < len(ps) - 1) for i, x in enumerate(ps)]
+            i = 0
+            while i < len(row) and len(row) > 1:
+                if len(re.findall(r"\w", row[i].text)) < least and not row[i].cut:
+                    # with the next one, or with the one before when it is the last; never across two speakers of a dash dialogue
+                    j = i if i + 1 < len(row) else i - 1
+                    if j >= 0 and not re.match(r"[—–-]\s", row[j + 1].text) and len(row[j].text) + 1 + len(row[j + 1].text) <= max_chars and not row[j].cut:
+                        row[j:j + 2] = [Unit(f"{row[j].text} {row[j + 1].text}", False, row[j + 1].cut)]
+                        i = max(0, j)
+                        continue
+                i += 1
+            if row:
+                row[-1].paragraph_end = True
+                out += row
+    return out

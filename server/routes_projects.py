@@ -22,9 +22,9 @@ from .db import dumps, new_id, now
 
 GEN = ("name", "voice_id", "engine", "original_text", "normalized_text", "settings", "status", "progress", "duration_s",
        "file_size", "gen_seconds", "license", "seed", "favorite", "created")
-CH = ("idx", "text", "synth_text", "pause_after_ms", "speed", "instruct", "status", "duration_s", "voice_id", "speaker", "gain_db", "take", "line", "emotion", "shown", "locked")
+CH = ("idx", "text", "synth_text", "pause_after_ms", "gap_ms", "speed", "instruct", "status", "duration_s", "voice_id", "speaker", "gain_db", "take", "line", "emotion", "shown", "locked")
 MAX_IMPORT = 4 * 1024**3
-SET_KEYS = {"voice_id", "speed", "num_step", "guidance_scale", "pace_cps", "sentence_pause_ms", "paragraph_pause_ms", "volume_db", "format", "preset", "language", "temperature", "pitch", "lufs", "verify", "retakes"}
+SET_KEYS = {"voice_id", "speed", "num_step", "guidance_scale", "pace_cps", "sentence_pause_ms", "paragraph_pause_ms", "volume_db", "format", "preset", "language", "temperature", "pitch", "lufs", "verify", "retakes", "quality", "master"}
 
 
 class Defaults(BaseModel):

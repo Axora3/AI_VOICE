@@ -59,7 +59,7 @@ class DB:
         self.conn.executescript(SCHEMA)
         # forward-compatible migrations
         cols = {r[1] for r in self.conn.execute("PRAGMA table_info(chunks)").fetchall()}
-        for col, decl in (("voice_id", "TEXT"), ("speaker", "TEXT"), ("gain_db", "REAL"), ("take", "INTEGER DEFAULT 0"), ("line", "INTEGER"), ("emotion", "TEXT"), ("shown", "TEXT"), ("locked", "INTEGER DEFAULT 0")):
+        for col, decl in (("voice_id", "TEXT"), ("speaker", "TEXT"), ("gain_db", "REAL"), ("take", "INTEGER DEFAULT 0"), ("line", "INTEGER"), ("emotion", "TEXT"), ("shown", "TEXT"), ("locked", "INTEGER DEFAULT 0"), ("gap_ms", "INTEGER")):
             if col not in cols:
                 self.conn.execute(f"ALTER TABLE chunks ADD COLUMN {col} {decl}")
         vcols = {r[1] for r in self.conn.execute("PRAGMA table_info(voices)").fetchall()}

@@ -59,7 +59,10 @@ def f0(x: np.ndarray, sr: int) -> np.ndarray:
     ac = np.fft.irfft(F, axis=1)[:, :hi + 2]
     w = np.fft.irfft(np.abs(np.fft.rfft(np.hanning(n), 2 * n)) ** 2)[:hi + 2]
     ac = ac / (ac[:, :1] + 1e-12) / (w / w[0])
-    k = ac[:, lo:hi].argmax(1) + lo
+    z = ac[:, lo:hi]
+    peak = np.pad((z[:, 1:-1] > z[:, :-2]) & (z[:, 1:-1] >= z[:, 2:]), ((0, 0), (1, 1)))  # the first peak nearly as high as the highest: otherwise a period of two or three cycles wins
+    good = peak & (z >= 0.88 * z.max(1, keepdims=True))
+    k = np.where(good.any(1), good.argmax(1), z.argmax(1)) + lo
     i = np.arange(len(k))
     l, c, r = ac[i, k - 1], ac[i, k], ac[i, k + 1]
     f = 8000 / (k + np.clip(0.5 * (l - r) / (l - 2 * c + r - 1e-12), -0.5, 0.5))

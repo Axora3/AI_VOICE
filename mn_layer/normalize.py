@@ -278,9 +278,13 @@ def normalize(text: str, extra_words: dict[str, str] | None = None,
            lambda m: ABBREVIATIONS[m.group(1)])
 
     # 4. Dates & times (before generic numbers)
+    def with_ending(n: int, end: str) -> str:
+        """15 + нд -> арван таванд, 2026 + д -> хоёр мянга хорин зургаад: the н belongs to the numeral."""
+        w = number_to_words(n, True) if end.startswith("н") and number_to_words(n, True).endswith("н") else number_to_words(n)
+        return w + (end[1:] if w.endswith("н") and end.startswith("н") and end != "нь" else end)
     rw.sub("date", rf"\b(\d{{4}})[.\-/](\d{{1,2}})[.\-/](\d{{1,2}})\b(?:-([{CYR}]{{1,5}})(?![{CYR}]))?",
            lambda m: f"{number_to_words(int(m.group(1)), True)} оны {number_to_words(int(m.group(2)), True)} "
-                     f"сарын {number_to_words(int(m.group(3)))}{m.group(4) or ''}"
+                     f"сарын {with_ending(int(m.group(3)), m.group(4) or '')}"
            if 1 <= int(m.group(2)) <= 12 and 1 <= int(m.group(3)) <= 31 else None)
 
     def say_time(m):
@@ -336,7 +340,7 @@ def normalize(text: str, extra_words: dict[str, str] | None = None,
 
     # 9b. Case suffix glued with a hyphen: 15-нд -> арван тавнд, 2026-д -> хоёр мянга хорин зургаад
     rw.sub("number_suffix", rf"\b(\d+)-([{CYR}]{{1,5}})(?![{CYR}])",
-           lambda m: number_to_words(int(m.group(1))) + m.group(2))
+           lambda m: with_ending(int(m.group(1)), m.group(2)))
     # Numeric range: 10-15 -> "арваас арван тав" is hard to inflect reliably; read as "арав, арван тав"
     rw.sub("range", r"\b(\d+)-(\d+)\b", lambda m: f"{number_to_words(int(m.group(1)))}, {m.group(2)}")
 

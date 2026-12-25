@@ -21,6 +21,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from . import revisions
+
 from .config import load_config
 from .db import new_id, now
 
@@ -339,11 +341,11 @@ def register(app: FastAPI, db, jobs, data: Path, ffmpeg, safe_filename) -> None:
         def run():
             import soundfile as sf
             q = load(pid)
-            rows = db.q("SELECT line, audio_path, pause_after_ms FROM chunks WHERE generation_id=? ORDER BY idx", (q["job"],))
+            rows = db.q("SELECT line, audio_path, pause_after_ms, gap_ms FROM chunks WHERE generation_id=? ORDER BY idx", (q["job"],))
             by: dict[int, list] = {}
             for r in rows:
                 w, _ = sf.read(str(data / r["audio_path"]), dtype="float32")
-                by.setdefault(r["line"], []).append((w, r["pause_after_ms"] or 0))
+                by.setdefault(r["line"], []).append((w, revisions.gap(r)))
             track = np.zeros(int((q["duration"] + 0.5) * SR), dtype=np.float32)
             report = []
             segs = q["segments"]

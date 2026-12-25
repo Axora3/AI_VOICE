@@ -66,7 +66,7 @@ class Eta:
         v = [x["sec"] / x["audio"] if per_audio else x["sec"] for x in r if not per_audio or x["audio"]]
         return statistics.median(v) if v else default
 
-    def work(self, parts: list[dict], *, loaded: bool, verify: bool, retakes: int = 1) -> dict:
+    def work(self, parts: list[dict], *, loaded: bool, verify: bool, retakes: int = 1, every: bool = False) -> dict:
         """parts: what still has to be spoken: engine, device, steps, voice_id, speed, chars, cached (audio seconds or None)."""
         low = mid = high = audio = 0.0
         basis, samples, cached = "measured", None, 0
@@ -84,7 +84,7 @@ class Eta:
             audio += a
             if verify:
                 ls = rates.setdefault(("listen", p["engine"]), self.one("listen", p["engine"], 0.5, True))
-                again = rates.setdefault(("again", p["engine"]), self.again(p["engine"], retakes))
+                again = rates.setdefault(("again", p["engine"]), float(retakes) if every else self.again(p["engine"], retakes))
                 low, mid, high = low + a * (r["low"] + ls), mid + a * (r["mid"] + ls) * (1 + again), high + a * (r["high"] + ls) * (1 + retakes)
             else:
                 low, mid, high = low + a * r["low"], mid + a * r["mid"], high + a * r["high"]
