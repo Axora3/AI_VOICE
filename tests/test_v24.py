@@ -423,3 +423,90 @@ def test_v231_can_still_write_after_a_rollback(tmp_path):
     db.x("INSERT INTO chunk_takes VALUES (?,?,?,?,?,?,?,?,?,?)", ("g", 0, 2, "b.wav", "user", "т", "т", "т", 1, 2.0))
     db.x("INSERT OR IGNORE INTO chunk_checks SELECT ?,?,audio_path,score,wer,heard,flags,asr,NULL,at FROM chunk_checks WHERE audio_path=? AND score IS NOT NULL LIMIT 1", ("g", 0, "b.wav"))
     assert [r["seed"] for r in (revisions.notes(db, "g", 0).get(p) or {"seed": None} for p in ("a.wav", "b.wav"))] == [42, None]
+
+
+class Breath(Engine):
+    """Like the real one: several sentences in one go, with silence between them."""
+    gap = 0.45
+
+    def synthesize(self, text, seed=0, **kw):
+        self.calls.append((text, seed, kw))
+        out = []
+        for i, x in enumerate(sentences(text)):
+            out += [np.zeros(int(self.gap * SR) if i else 0, np.float32), tone(int(SR * max(0.6, len(x) / 14)), (seed or 0) + i, 0, 0)]
+        return np.concatenate([np.zeros(SR // 10, np.float32), *out, np.zeros(SR // 10, np.float32)])
+
+
+THREE = "Өглөөний нар уулын цаанаас аажмаар мандлаа. Тосгоны ард хонь бэлчиж, нохой хуцаж байв. Хүүхдүүд гол руу гүйлдэн очиж ус асгалцана."
+
+
+@pytest.fixture
+def b(j):
+    e = Breath()
+    j.e = e
+    j.hub.get = j.hub.use = lambda *a, **k: e
+    return j
+
+
+def test_a_paragraph_is_spoken_in_one_breath_and_every_sentence_is_still_its_own_part(b):
+    other = THREE.replace("Өглөөний", "Үдшийн")
+    g = b.create(text=THREE + "\n\n" + other, voice=V, settings={}, seed=9)
+    assert done(b, g)["status"] == "done"
+    c = parts(b, g)
+    assert len(c) == 6 and [x[0] for x in b.e.calls] == [THREE, other]  # a breath never crosses a paragraph
+    assert [x["breath"] for x in c] == [0, 0, 0, 3, 3, 3] and all(a["duration_s"] > 1.5 for a in c)
+    before = [(b.data / x["audio_path"]).read_bytes() for x in c]
+    b.enqueue(g, chunk_idx=[1])
+    done(b, g)
+    after = [(b.data / x["audio_path"]).read_bytes() for x in parts(b, g)]
+    assert b.e.calls[2][0] == sentences(THREE)[1] and len(b.e.calls) == 3  # only the sentence itself
+    assert [x == y for x, y in zip(before, after)] == [True, False, True, True, True, True]
+
+
+def test_the_same_sound_after_stopping_in_the_middle_of_a_breath(b):
+    g = b.create(text=THREE, voice=V, settings={}, seed=9)
+    done(b, g)
+    c = parts(b, g)
+    want = [(b.data / x["audio_path"]).read_bytes() for x in c]
+    for x in c[1:]:
+        (b.data / x["audio_path"]).unlink()
+    b._breath = (None, None, None, 0.0)  # a new process remembers nothing
+    b.enqueue(g)
+    b.db.x("UPDATE chunks SET status='pending' WHERE generation_id=? AND idx>0", (g,))
+    done(b, g)
+    assert [(b.data / x["audio_path"]).read_bytes() for x in parts(b, g)] == want
+
+
+def test_when_the_cut_is_not_certain_each_sentence_is_read_alone(b):
+    b.e.gap = 0.02
+    g = b.create(text=THREE, voice=V, settings={}, seed=9)
+    assert done(b, g)["status"] == "done"
+    assert [x[0] for x in b.e.calls] == [THREE, *sentences(THREE)] and len(parts(b, g)) == 3  # tried once, not once per sentence
+
+
+def test_split_leaves_no_doubt():
+    from server.prosody import split
+    z = lambda s: np.zeros(int(s * SR), np.float32)
+    say = lambda n, seed: tone(n, seed, 0, 0)
+    a, c = "Өглөөний нар уулын цаанаас мандлаа.", "Тосгоны ард хонь бэлчиж байв."
+    w = np.concatenate([z(.1), say(SR * 2, 1), z(.4), say(SR * 2, 2), z(.1)])
+    x, y = split(w, SR, [a, c])
+    assert abs(len(x) / SR - 2.3) < .03 and len(x) + len(y) == len(w)
+    assert split(np.concatenate([say(SR * 2, 1), z(.1), say(SR * 2, 2)]), SR, [a, c]) is None            # too short a silence
+    assert split(np.concatenate([say(SR * 17 // 10, 1), z(.3), say(SR // 2, 3), z(.32), say(SR * 17 // 10, 2)]), SR, [a, c]) is None  # two that could be it
+    assert split(np.concatenate([say(SR // 2, 1), z(.5), say(SR * 4, 2)]), SR, [a, c]) is None            # far from where the letters say
+
+
+def test_a_file_held_for_a_moment_does_not_lose_the_work(tmp_path, monkeypatch):
+    from server import jobs as J
+    a, d, n, real = tmp_path / "a.tmp", tmp_path / "d.wav", [], Path.replace
+    a.write_bytes(b"new")
+
+    def held(self, to):
+        n.append(1)
+        if len(n) < 4:
+            raise PermissionError(5, "Access is denied")
+        return real(self, to)
+    monkeypatch.setattr(Path, "replace", held)
+    J.swap(a, d)
+    assert d.read_bytes() == b"new" and len(n) == 4

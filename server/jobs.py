@@ -97,7 +97,22 @@ MAX_CHARS = {"vits_mn": 150}
 # OmniVoice loses short sentences when they stand alone: under 20 letters 23 % of the letters were wrong, 15 % in the company of the neighbour, and 5 of 68 readings were almost
 # silent (development text, scripts/v24_short.py). The Mongolian VITS showed no such difference (scripts/v24_dash.py), so there every sentence stays a part of its own.
 LEAST = {"omnivoice": 20}
+# Full sentences too are read better inside their paragraph (development passages, scripts/v24_context.py: 9.4 % of the letters wrong alone, 7.5 % together). So OmniVoice speaks up to
+# BREATH sentences of a paragraph at once and prosody.split cuts them apart in the silence between: every sentence is still a part that can be read again, undone and timed alone.
+BREATH = 3
 FAINT = -30.0  # dB, the loud part of a reading; 3122 of 3125 stored parts are above -27.4
+
+
+def swap(tmp: Path, dst: Path) -> None:
+    """Puts a finished file in its place. OneDrive, the antivirus or a player may hold the old one for a moment on Windows; that must not lose the work."""
+    for i in range(12):
+        try:
+            tmp.replace(dst)
+            return
+        except PermissionError:
+            if i == 11:
+                raise
+            time.sleep(0.05 * (i + 1))
 
 
 def loudness_of_speech(w: np.ndarray, sr: int = SR) -> float:
@@ -125,6 +140,7 @@ class JobManager:
         self.out_dir.mkdir(parents=True, exist_ok=True)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.q: queue.Queue[str] = queue.Queue()
+        self._breath: tuple = (None, None, None, 0.0)  # the last paragraph spoken at once: whose, its sentences, seed, seconds for each
         self.cancel: set[str] = set()
         self.current: str | None = None
         self.started: float | None = None
@@ -279,11 +295,17 @@ class JobManager:
     def _sentences(self, seg: dict, max_chars: int, idx: int, sp, pp, engine: str = "") -> list[dict]:
         """One row per sentence (a very short one together with its neighbour, see LEAST): the unit that is spoken, checked, read again and undone. The pause is the one that will be heard."""
         us, out = units(seg["synth"], max_chars, LEAST.get(engine, 9), engine not in LEAST), []
+        first, chars, count = None, 0, 0  # sentences spoken in one breath carry the number of the first
         for u, shown in zip(us, displayed(seg["text"], [u.text for u in us])):
             k = prosody.kind(u.text, u.paragraph_end)
             ms = 60 if u.cut and k == "comma" and not re.search(r"[,;:]\W*$", u.text) else prosody.pause(k, u.text, *self._pauses(sp, pp))
+            if first is None or count >= BREATH or chars + len(u.text) > max_chars:
+                first, chars, count = idx + len(out), 0, 0
+            chars, count = chars + len(u.text) + 1, count + 1
             out.append({"generation_id": "", "idx": idx + len(out), "text": u.text, "synth_text": u.text, "shown": shown, "pause_after_ms": ms, "speed": seg["speed"],
-                        "instruct": ", ".join(seg["instruct"]) if seg["instruct"] else None, "emotion": seg["emotion"] or None, "status": "pending"})
+                        "instruct": ", ".join(seg["instruct"]) if seg["instruct"] else None, "emotion": seg["emotion"] or None, "status": "pending", "breath": first if engine in LEAST else None})
+            if u.paragraph_end or u.cut:
+                first = None
         return out
 
     @staticmethod
@@ -426,9 +448,18 @@ class JobManager:
                 raise RuntimeError("Хоолойн жишээ файл ажил эхэлснээс хойш өөрчлөгдсөн. Дунд нь хоолой солигдохоос сэргийлж зогсоолоо. Шинээр үүсгэнэ үү")
         return a
 
-    def _cache_key(self, text: str, vid: str, vargs: dict, chunk: dict, s: dict, seed) -> str:
+    @staticmethod
+    def _company(chunks: list[dict], c: dict) -> list[dict]:
+        """The sentences spoken in one breath with this one, itself included. Alone as soon as it is read again or edited by itself."""
+        if c.get("breath") is None:
+            return [c]
+        g = [x for x in chunks if x.get("breath") == c["breath"]]
+        same = all((x.get("take") or 0) == (c.get("take") or 0) and x.get("voice_id") == c.get("voice_id") and x["speed"] == c["speed"] for x in g)
+        return g if same and [x["idx"] for x in g] == list(range(g[0]["idx"], g[0]["idx"] + len(g))) else [c]
+
+    def _cache_key(self, text: str, vid: str, vargs: dict, chunk: dict, s: dict, seed, company: list[dict] | None = None) -> str:
         """Everything that can change the sound. Files count by content, not by name. The voice id keeps people's private audio apart.
-        Neighbouring parts are not included: neither engine hears them."""
+        Neighbouring parts count when they are spoken in the same breath."""
         eng = None if "sfx" in vargs else self.hub.get(self._engine_of(vid))
         d = {"v": 3, "engine": [eng.id, eng.revision] if eng else "sfx", "voice": vid, "text": text, "seed": seed, "take": int(chunk.get("take") or 0),
              "voice_args": {k: file_sha(Path(v)) if k in ("ref_audio", "adapter") and v else v for k, v in vargs.items()},
@@ -437,6 +468,8 @@ class JobManager:
              "verify": (1 + self._retakes(s)) if s.get("verify") else 0}
         if s.get("rhythm") == "heard":
             d |= {"v": 4, "edges": [prosody.HEAD, prosody.TAIL], "quality": [quality.mode(s), quality.extra(s)] if quality.mode(s) != "off" else None}
+            if company and len(company) > 1:
+                d |= {"breath": [x["synth_text"] for x in company], "at": chunk["idx"] - company[0]["idx"]}
         if eng and eng.id != "omnivoice":  # it has no such settings, so they cannot change its sound
             for k in ("steps", "guidance", "temperature", "pace"):
                 d.pop(k)
@@ -574,7 +607,8 @@ class JobManager:
             fx = c["instruct"][4:] if (c["instruct"] or "").startswith("sfx:") else None
             try:
                 vargs = {"sfx": fx} if fx else vargs_for(vid, c.get("emotion") or "")
-                key = self._cache_key(c["synth_text"], vid, vargs, c, s, seed)
+                company = self._company(chunks, c) if s.get("rhythm") == "heard" and not fx else [c]
+                key = self._cache_key(c["synth_text"], vid, vargs, c, s, seed, company)
                 rel = f"cache/chunks/{key}.wav"
                 path = self.data / rel
                 if fx and not path.exists():
@@ -585,7 +619,7 @@ class JobManager:
                     revisions.known(self.db, gid, c["idx"], rel)
                     self.eta.grow(gid, cache_hits=1, cache_saved_s=item[0]["sec"] if item and item[0]["sec"] else 0)
                 if not path.exists():
-                    self._speak(g, c, s, vid, vargs, key, path)
+                    self._speak(g, c, s, vid, vargs, key, path, company)
                 dur = sf.info(str(path)).duration
                 self.db.update("chunks", {"generation_id": gid, "idx": c["idx"]},
                                {"status": "done", "audio_path": rel, "duration_s": round(dur, 3), "error": None})
@@ -603,7 +637,7 @@ class JobManager:
         self._finalize(gid, s, time.perf_counter() - t0)
         return False
 
-    def _speak(self, g: dict, c: dict, s: dict, vid: str, vargs: dict, key: str, path: Path) -> None:
+    def _speak(self, g: dict, c: dict, s: dict, vid: str, vargs: dict, key: str, path: Path, company: list[dict] = ()) -> None:
         """Renders one part. With `verify` it is listened to, and only a suspicious part is read again, at most `retakes` times."""
         gid, seed, name = g["id"], g["seed"], self._engine_of(vid)
         speed = float(c["speed"] or s.get("speed", 0.9))
@@ -622,7 +656,34 @@ class JobManager:
 
         how, heard, costs = quality.mode(s), s.get("rhythm") == "heard", []
 
+        def breath() -> np.ndarray | None:
+            """This sentence out of the paragraph spoken in one breath; None when it could not be cut apart with certainty. The other sentences wait for their turn in memory."""
+            at, whole = (gid, company[0]["idx"], int(c.get("take") or 0), seed), " ".join(x["synth_text"] for x in company)
+            if self._breath[0] != at:
+                t, sd = time.perf_counter(), None if seed is None else seed + company[0]["idx"] + 104729 * at[2]
+                w = synth_with_recovery(self.hub.use(name), whole, on_note=self._note, speed=speed, num_step=int(s.get("num_step", 32)), guidance_scale=float(s.get("guidance_scale", 2.0)), seed=sd,
+                                        duration=pace_duration(whole, s, speed), language=s.get("language") or "mn", temperature=s.get("temperature"), **va)
+                p = prosody.split(w, SR, [x["synth_text"] for x in company]) if looks_like_speech(w)[0] else None
+                if p and any(loudness_of_speech(x) < FAINT for x in p):
+                    p = None
+                sec = time.perf_counter() - t
+                self.eta.add("render", sec, gen_id=gid, engine=name, device=eng.status().device, steps=int(s.get("num_step", 32)), voice_id=vid, speed=speed, chars=len(whole), audio=len(w) / SR)
+                self.eta.grow(gid, render_s=sec)
+                spent[0] += sec
+                self._breath = (at, p, sd, sec / len(company))
+                if not p:
+                    log.info("%s/%s: no certain place to cut, each sentence is read alone", gid, c["idx"])
+            _, p, sd, sec = self._breath
+            if not p:
+                return None
+            self.eta.grow(gid, takes=1)
+            self.eta.set(gid, device=eng.status().device)
+            costs.append((sd, round(sec, 2)))
+            return prosody.tidy(p[c["idx"] - company[0]["idx"]], SR)
+
         def render(k: int, diff: dict | None = None) -> np.ndarray:
+            if not k and len(company) > 1 and (w := breath()) is not None:
+                return w
             t = time.perf_counter()
             pace = speed * (diff or {}).get("speed", 1)
             faint = []
@@ -674,7 +735,7 @@ class JobManager:
                 err = check(wav)
         tmp = path.with_suffix(".tmp.wav")
         sf.write(str(tmp), wav, SR, subtype="PCM_16")
-        tmp.replace(path)
+        swap(tmp, path)
         self.db.x("INSERT OR REPLACE INTO cache_items (key,sec,voice_id,created) VALUES (?,?,?,?)", (key, round(spent[0], 2), vid, now()))
         if not reports:
             revisions.take(self.db, gid, c["idx"], f"cache/chunks/{key}.wav", c, seed=costs[-1][0], sec=costs[-1][1])

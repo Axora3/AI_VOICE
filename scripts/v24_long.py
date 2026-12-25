@@ -32,6 +32,32 @@ def main():
     measure(name)
 
 
+def letters_wrong(x, sr, parts):
+    """Pronunciation over the whole narration, by both recognisers. Pieces end where a paragraph or a part ends and hold at least 6 s, the same rule for both versions."""
+    from types import SimpleNamespace
+    import torch
+    import torchaudio
+    from server.asr_mn_worker import open_asr
+    from v24_bench import ctc_gpu
+    from v24_common import score
+    pieces, cur = [], []
+    for p in parts:
+        cur.append(p)
+        if p["end"] - cur[0]["start"] >= 6 or p is parts[-1]:
+            w = x[int(cur[0]["start"] * sr): int(cur[-1]["end"] * sr)]
+            pieces.append((" ".join(q.get("spoken") or q["text"] for q in cur), np.pad(torchaudio.functional.resample(torch.from_numpy(np.asarray(w, np.float32).copy()), sr, 16000).numpy(), 4800)))
+            cur = []
+    ck, out = SimpleNamespace(_m=None, _p=None), {}
+    c = [score(t, ctc_gpu(ck, w, t)["heard"]) for t, w in pieces]
+    ck._m = None
+    wait_gpu()
+    asr = open_asr()
+    b = [score(t, asr(w)) for t, w in pieces]
+    for n, r in (("ctc", c), ("buzz", b)):
+        out[n] = {"cer": round(sum(q["edits"] for q in r) / sum(q["letters"] for q in r), 4), "edits": sum(q["edits"] for q in r), "letters": sum(q["letters"] for q in r), "pieces": len(r)}
+    return out
+
+
 def measure(name):
     """Only the numbers; the speech stays. Usage: v24_long.py measure <name>"""
     import audio_metrics as m
@@ -57,6 +83,7 @@ def measure(name):
     whole = m.measure(x, sr, pitch=False)
     r |= {"lufs": whole["lufs"], "true_peak": whole["true_peak_db"], "clipped_pct": whole["clipped_pct"], "pauses": {k: v for k, v in whole["pauses"].items() if k != "all_s"}, "over_1_6_s": sum(p > 1.6 for p in whole["pauses"]["all_s"]),
           "flags": {f: sum(f in [q["id"] for q in (p["check"] or {}).get("flags", [])] for p in T["parts"]) for f in {q["id"] for p in T["parts"] for q in (p["check"] or {}).get("flags", [])}}}
+    r |= letters_wrong(x, sr, T["parts"])
     save(out / f"{name}.json", r)
     print(json.dumps(r, ensure_ascii=False, indent=1))
 

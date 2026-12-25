@@ -251,7 +251,7 @@ def register(app: FastAPI, db, data: Path, hub, jobs, inside, dict_for, may_sell
         if len(synth) > limit:
             raise HTTPException(400, f"Хэт урт. Энэ хоолой нэг хэсэгт {limit} хүртэл тэмдэгт уншина, одоо {len(synth)}")
         k = next(iter(keys))
-        return {"text": synth, "synth_text": synth, "shown": " ".join(r["shown"] for r in rows), "speed": k[0] or c["speed"], "instruct": k[1] or c["instruct"], "emotion": k[2] or c["emotion"]}
+        return {"text": synth, "synth_text": synth, "shown": " ".join(r["shown"] for r in rows), "speed": k[0] or c["speed"], "instruct": k[1] or c["instruct"], "emotion": k[2] or c["emotion"], "breath": None}
 
     @app.post("/api/timeline/{gid}/again")
     def again(gid: str, b: Again):
