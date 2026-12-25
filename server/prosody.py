@@ -96,3 +96,38 @@ def join(parts: list[tuple[np.ndarray, int]], sr: int, micro_ms: int = 3) -> np.
         if ms and i < len(parts) - 1:
             out.append(np.zeros(sr * int(ms) // 1000, dtype=np.float32))
     return np.concatenate(out) if out else np.zeros(0, dtype=np.float32)
+
+
+def split(w: np.ndarray, sr: int, texts: list[str]) -> list[np.ndarray] | None:
+    """Sentences spoken in one breath, cut apart in the silence between them. None when a place is not certain: then nothing is guessed and each sentence is read alone.
+    A place is certain when a silence of 0.15 s or more lies near where the letters say the sentence ends, and no other silence there comes close to its length."""
+    if len(texts) < 2:
+        return [w]
+    e, n = frames(w, sr)
+    if len(e) < 40:
+        return None
+    a, b = speech_bounds(w, sr)
+    a, b, quiet = a // n, b // n, e <= threshold(e)
+    runs, i = [], a
+    while i < b:
+        if quiet[i]:
+            j = i
+            while j < b and quiet[j]:
+                j += 1
+            if (j - i) * n / sr >= 0.08:
+                runs.append((i, j))
+            i = j
+        else:
+            i += 1
+    size = [max(1, sum(ch.isalpha() for ch in t)) for t in texts]
+    cuts, spoken = [], 0
+    for t in range(len(texts) - 1):
+        spoken += size[t]
+        want, room = a + (b - a) * spoken / sum(size), max(0.15 * (b - a), 0.45 * sr / n)
+        near = sorted((r for r in runs if abs((r[0] + r[1]) / 2 - want) <= room), key=lambda r: r[0] - r[1])
+        if not near or (near[0][1] - near[0][0]) * n / sr < 0.15 or len(near) > 1 and near[1][1] - near[1][0] > 0.75 * (near[0][1] - near[0][0]):
+            return None
+        cuts.append((near[0][0] + near[0][1]) // 2 * n)
+    if any(y - x < 0.35 * sr for x, y in zip([a * n, *cuts], [*cuts, b * n])):
+        return None
+    return [w[x:y] for x, y in zip([0, *cuts], [*cuts, len(w)])]
