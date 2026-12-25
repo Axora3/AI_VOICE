@@ -17,7 +17,7 @@ async function bindQuality(el, s, save) {
   $$("#qx [data-x]", el).forEach(b => b.onclick = () => { s.retakes = +b.dataset.x; $$("#qx [data-x]", el).forEach(x => x.setAttribute("aria-pressed", x === b)); put(); });
   const d = await SOUND.get().catch(() => null), m = $("#mst", el); if (!d || !m) return;
   m.innerHTML = `<option value="">Боловсруулахгүй</option>` + d.presets.map(p => `<option value="${p.id}" ${s.master === p.id ? "selected" : ""}>${p.mn}, ${p.lufs} LUFS</option>`).join(""); const about = () => $("#msta", el).textContent = d.presets.find(p => p.id === m.value)?.about || "Уншсанаараа, зөвхөн оргил түвшинг тэгшилнэ"; about(); m.onchange = () => { s.master = m.value; save(); about(); };
-  const E = d.measured?.[engId()]; if (E) for (const [k, v] of Object.entries(E)) { const q = $(`[data-q="${k}"]`, el); if (q) q.textContent = `Хэмжсэн: алдаа ${(v.cer * 100).toFixed(1)}%, хугацаа ×${v.time.toFixed(2)}`; }
+  const E = d.measured?.[engId()]; if (E) for (const [k, v] of Object.entries(E)) { const q = $(`[data-q="${k}"]`, el); if (q) q.textContent = `Хэмжсэн: алдаа ${(v.cer * 100).toFixed(1)}%, хугацаа ×${v.time.toFixed(2)}${k === "off" || !v.ci95 ? "" : v.ci95[1] < 0 ? ". Дуудлага сайжирсан" : v.ci95[0] > 0 ? ". Дуудлага муудсан" : ". Дуудлагад батлагдсан ялгаа гараагүй"}`; }
 }
 
 // ---------------------------------------------------------------- finishing of a narration that is done

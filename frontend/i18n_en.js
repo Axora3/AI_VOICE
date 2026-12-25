@@ -1696,4 +1696,8 @@ window.EN = {
   "Ийм үг толинд алга.": "No such word in the dictionary.",
   "Хаслаа. «Буцаах»-аар сэргээнэ": "Removed. “Undo” brings it back",
   "Буцаалаа: {}": "Undone: {}",
+  ". Дуудлага сайжирсан": ". Pronunciation improved",
+  ". Дуудлага муудсан": ". Pronunciation got worse",
+  ". Дуудлагад батлагдсан ялгаа гараагүй": ". No proven difference in pronunciation",
+  "Хэмжсэн: алдаа {}%, хугацаа ×{}{}": "Measured: {}% wrong, time ×{}{}",
 };

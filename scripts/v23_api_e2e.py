@@ -126,7 +126,7 @@ if PART == "timeline":
     j = done(g)
     tl = lambda: call("GET", f"/api/timeline/{g}")[1]
     t = tl()
-    check("every paragraph is a part with its own writing and a 0.7 s pause", j["status"] == "done" and any("2026" in x["text"] and "15,000₮" in x["text"] for x in t["parts"]) and all(x["pause_ms"] == 700 for x in t["parts"]) and "2026" not in t["parts"][1]["spoken"], t["parts"])
+    check("every paragraph is a part with its own writing and a paragraph pause (V2.4 varies it: 600-1000 ms)", j["status"] == "done" and any("2026" in x["text"] and "15,000₮" in x["text"] for x in t["parts"]) and all(600 <= x["pause_ms"] <= 1000 for x in t["parts"][:-1]) and "2026" not in t["parts"][1]["spoken"], t["parts"])
     srt = call("GET", f"/api/history/{g}/subtitles?fmt=srt")[1].decode()
     check("subtitles keep the writing", "2026" in srt and "15,000₮" in srt, srt)
     n0, first = len(t["parts"]), audio(g)

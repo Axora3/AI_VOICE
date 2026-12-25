@@ -1,7 +1,7 @@
 """Numbers for the reports from ~/.cache/mvs-v24/bench, and the pairs to listen to.
   v24_report.py compare <before> <after>   paired: same sentence, voice, seed; 95 % intervals over sentences
   v24_report.py kinds <system> ...         letters wrong per kind of sentence
-  v24_report.py modes <engine> <off> <critical> <smart> <max>   -> eval/v24_quality.json, shown in the studio
+  v24_report.py modes <engine> <system>    the ways of checking, from v24_takes.py, one extra reading each -> eval/v24_quality.json, shown in the studio
   v24_report.py pairs <before> <after> <story before> <story after>   both stories, then the FIRST sentence of every kind: a rule fixed before anybody looked at the results"""
 import json
 import statistics as st
@@ -9,7 +9,7 @@ import sys
 
 import numpy as np
 
-from v24_bench import BENCH, summary
+from v24_bench import BENCH
 from v24_common import ROOT, WORK, save
 
 KIND = {"daily": "Энгийн яриа", "narration": "Өгүүлэмж", "question": "Асуулт", "emotion": "Сэтгэл хөдлөл", "manhwa": "Манхва", "long": "Урт өгүүлбэр", "names": "Гадаад нэр", "numbers": "Тоо, огноо", "dialogue": "Харилцан яриа", "hard": "Хэцүү дуудлага", "story": "Өгүүлэмж"}
@@ -59,11 +59,11 @@ def kinds(systems):
         print(v.ljust(12), *[f"{100 * rate([x for x in S[s].values() if x['voice'] == v and x['status'] == 'done'], 'buzz'):16.1f}%" for s in systems])
 
 
-def modes(engine, *systems):
+def modes(engine, system):
     f = ROOT / "eval" / "v24_quality.json"
     out = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
-    r = {m: summary(items(s)) for m, s in zip(("off", "critical", "smart", "max"), systems)}
-    out[engine] = {m: {"cer": x["buzz"]["cer"], "n": x["n"], "time": round(x["wall_s"] / r["off"]["wall_s"], 2)} for m, x in r.items()}
+    r = json.loads((BENCH / system / "policies.json").read_text(encoding="utf-8"))
+    out[engine] = {m: {k: r[p][k] for k in ("cer", "difference", "ci95", "time")} | {"n": r["clips"]} for m, p in (("off", "off"), ("critical", "critical1"), ("smart", "smart1"), ("max", "max1"))}
     save(f, out)
     print(json.dumps(out[engine], indent=1))
 

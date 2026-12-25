@@ -2,7 +2,7 @@
 // V2.2: choosing among many voices, comparison, voice details, downloads, rights, multitrack, narration workspace, training workshop.
 
 // ---------------------------------------------------------------- narration styles: every one shows exactly what it changes
-const STYLE = (speed, sp, pp, pitch = 0) => ({ speed, sentence_pause_ms: sp, paragraph_pause_ms: pp, pitch, temperature: DEFAULTS.temperature }); // pauses as they are heard; a higher temperature only cost clarity (docs/V24_AUDIO_QUALITY.md)
+const STYLE = (speed, sp, pp, pitch = 0) => ({ speed, sentence_pause_ms: sp, paragraph_pause_ms: pp, pitch, temperature: DEFAULTS.temperature }); // pauses as they are heard. Temperature stays the same everywhere: 2, 5 and other values made no difference that lasted over two seeds (docs/V24_AUDIO_QUALITY.md)
 Object.assign(PRESETS, {
   "Байгалийн": STYLE(.9, 430, 780), "Аудио ном": STYLE(.88, 500, 950), "Мэдээ": STYLE(1, 380, 700), "Сургалт": STYLE(.9, 520, 900), "Зар сурталчилгаа": STYLE(1.05, 320, 600, .5), "Подкаст": STYLE(.95, 400, 720),
   "Кино өгүүлэмж": STYLE(.85, 580, 1150, -1), "Манхва тойм": STYLE(1.05, 360, 650), "Дүрийн яриа": STYLE(.95, 420, 700), "Тайван үлгэр": STYLE(.85, 560, 1050),
