@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT))
 from server.thermal import read_sensor  # noqa: E402
 
 PY, DATA, PORT, fails = sys.argv[1], Path(sys.argv[2]).resolve(), "3917", []
-assert not DATA.exists() or not any(DATA.iterdir()), "data dir must be empty"
+assert not DATA.exists() or not any(DATA.iterdir()) or (DATA / "studio.db").exists() and "OneDrive" not in str(DATA), "an empty folder, or a throwaway copy of a library outside the project"
 DATA.mkdir(parents=True, exist_ok=True)
 real = read_sensor()
 assert real and real["temp_c"] and real["temp_c"] < 75, f"GPU not ready: {real}"
