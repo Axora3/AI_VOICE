@@ -1137,6 +1137,7 @@ window.EN = {
   "Дарааллыг зогсоох, үргэлжлүүлэх": "Pause or continue the queue",
   "{} аудио": "{} audio files",
   // V2.3
+  "Микрофоноос дуу ирэхгүй байна. Windows-ийн дууны тохиргоонд энэ микрофон хаалттай эсвэл өөр төхөөрөмж сонгогдсон байж магадгүй": "No sound comes from the microphone. In the Windows sound settings it may be muted, or another device is selected",
   ", GPU хөргөх завсар {} орсон": ", {} of GPU cooling included",
   "Ойлгосон: {}{}{}{}": "Understood: {}{}{}{}",
   "Чимээ их байна. Тогтмол дүнгэнэж байвал микрофоны залгуур, цэнэглэгчээ шалгаарай. Эс бөгөөс өөр өрөө сонгоорой": "Too noisy. If it hums steadily, check the microphone plug and the charger. Otherwise choose another room",

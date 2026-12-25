@@ -46,6 +46,8 @@ def judge(rep: dict, text: str) -> tuple[bool, list[str]]:
         bad.append("Хэт урт (25 секундээс их)")
     if rep["clipped_ratio"] > 0.001:
         bad.append("Дуу хэт чанга, тасарсан (clipping)")
+    if rep["peak"] < 0.003:
+        return False, ["Микрофоноос дуу ирэхгүй байна. Windows-ийн дууны тохиргоонд энэ микрофон хаалттай эсвэл өөр төхөөрөмж сонгогдсон байж магадгүй"]
     if rep["peak"] < 0.03:
         bad.append("Дуу бараг сонсогдохгүй")
     if rep.get("speech_s") is not None and rep["speech_s"] < 0.3:

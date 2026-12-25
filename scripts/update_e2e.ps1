@@ -14,7 +14,9 @@ git @gitId clone -q "$Work\upstream.git" "$Work\dev" 2>$null
 Copy-Item "$root\Update-Studio.ps1", "$root\Backup-Studio.ps1" "$Work\install" -Force
 git -C "$Work\install" @gitId commit -qam 'local scripts' 2>$null
 git -C "$Work\install" push -q 2>$null; git -C "$Work\dev" pull -q 2>$null
-New-Item -ItemType Junction "$Work\install\.venv" -Target "$root\.venv" | Out-Null
+$venv = "$root\.venv"
+if (-not (Test-Path $venv)) { $venv = Join-Path (Split-Path (git -C $root rev-parse --path-format=absolute --git-common-dir)) '.venv' }  # a worktree borrows it
+New-Item -ItemType Junction "$Work\install\.venv" -Target $venv | Out-Null
 $before = git -C "$Work\install" rev-parse HEAD
 
 $r = Run-Update "$Work\install"
@@ -35,5 +37,5 @@ $h = git -C "$Work\install" rev-parse HEAD
 $r = Run-Update "$Work\install"
 Check 'diverged history is refused, nothing is reset' ($r.code -ne 0 -and (git -C "$Work\install" rev-parse HEAD) -eq $h)
 [IO.Directory]::Delete("$Work\install\.venv")  # removes the junction itself, never its target
-Check 'real environment intact' (Test-Path "$root\.venv\Scripts\python.exe")
+Check 'real environment intact' (Test-Path "$venv\Scripts\python.exe")
 if ($fails) { "FAILED: $fails"; exit 1 } else { 'all passed' }

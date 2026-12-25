@@ -438,6 +438,7 @@ def test_mains_hum_is_named_and_refused():
     assert hum(voice, 48000) < 0.05 < 0.6 < hum(voice + 0.1 * np.sin(2 * np.pi * 50 * t), 48000)
     rep = {"duration_s": 3.0, "clipped_ratio": 0, "peak": 0.3, "speech_s": 1.2, "snr_estimate_db": 1.6, "hum": 0.65}
     ok, notes = fit(rep, "Өнөөдөр цаг агаар их сайхан байна.")
+    assert fit(rep | {"peak": 0.0002}, "Өнөөдөр.")[1][0].startswith("Микрофоноос дуу ирэхгүй")
     assert not ok and any("50 Гц" in n for n in notes) and fit(rep | {"snr_estimate_db": 40, "hum": 0.0}, "Өнөөдөр цаг агаар их сайхан байна.") == (True, [])
 
 

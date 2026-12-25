@@ -9,6 +9,7 @@ git clone -q $root $Work; Set-Location $Work
 $env:MVS_NO_BROWSER = '1'
 $o = powershell -NoProfile -ExecutionPolicy Bypass -File .\Setup-Studio.ps1 | Out-String
 Check 'Setup finishes and its tests pass' (($LASTEXITCODE -eq 0) -and ($o -match '(\d+) passed') -and ($o -notmatch 'failed')) $(if ($o -match '\d+ passed') { $Matches[0] })
+if ($o -match 'failed|rror') { ($o -split "`n" | Select-String 'FAILED|rror|passed' | Select-Object -First 12) -join "`n" }  # say what failed
 cmd /c ".\Start-Studio.cmd >NUL 2>&1"  # not a pipe: the server would keep it open
 try {
     $h = Invoke-RestMethod "http://127.0.0.1:$port/api/health"
