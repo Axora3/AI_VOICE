@@ -113,10 +113,28 @@ def sound(a):
     return m.measure(*m.load(p), text)
 
 
+def ctc_gpu(ck, w, text):
+    """The studio's small recogniser, on the GPU when there is room: the same weights, only faster."""
+    import torch
+    from server import verify
+    if ck._m is None:
+        from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
+        ck._p = Wav2Vec2Processor.from_pretrained(verify.MODEL, revision=verify.REV, local_files_only=True)
+        ck._m = Wav2Vec2ForCTC.from_pretrained(verify.MODEL, revision=verify.REV, local_files_only=True).eval()
+        try:
+            ck._m.to("cuda")
+        except Exception:
+            ck._m.to("cpu")
+    with torch.inference_mode():
+        x = ck._p(w, sampling_rate=16000, return_tensors="pt").input_values.to(ck._m.device)
+        heard = ck._p.batch_decode(ck._m(x).logits.argmax(-1))[0]
+    return verify.judge(text, heard)
+
+
 def judge(systems):
     from server.speaker import embed_many
     from server.verify import Checker
-    from server.asr_mn_worker import load16, open_asr
+    from server.asr_mn_worker import load16, open_asr, spans
     import numpy as np
     db = __import__("sqlite3").connect(f"file:{(WORK / 'data/studio.db').as_posix()}?mode=ro", uri=True)
     ref = dict(db.execute("SELECT id, COALESCE(ref_audio, preview_audio) FROM voices"))
@@ -132,11 +150,12 @@ def judge(systems):
             for n, k in enumerate(new):
                 if n % 40 == 0:
                     wait_gpu()
-                h = asr(load16(BENCH / system / f"{k}.wav"))
+                w = load16(BENCH / system / f"{k}.wav")
+                h = asr(w) if len(w) < 9 * 16000 else " ".join(asr(w[a:b]) for a, b in spans(w, 9.0))  # Whisper stops at long pauses
                 it[k]["buzz"] = {"heard": h} | score(it[k]["want"], h)
             save(f, it)
         for k in [k for k in ok if "ctc" not in it[k]]:
-            r = ck.report(load16(BENCH / system / f"{k}.wav"), it[k]["want"], 16000)
+            r = ctc_gpu(ck, load16(BENCH / system / f"{k}.wav"), it[k]["want"])
             it[k]["ctc"] = {"heard": r["heard"], "flags": r["flags"]} | score(it[k]["want"], r["heard"]) if r else None
         save(f, it)
         new = [k for k in ok if "sound" not in it[k]]

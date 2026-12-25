@@ -62,5 +62,5 @@ def test_silence_added_by_the_model_is_trimmed_but_speech_is_not():
     sp = (0.3 * np.sin(np.arange(24000) / 15)).astype(np.float32)
     z = lambda s: 0.0005 * np.random.default_rng(1).standard_normal(int(24000 * s)).astype(np.float32)
     w = trim(np.r_[z(0.6), sp, z(0.3), sp, z(0.7)])
-    assert abs(len(w) / 24000 - 2.4) < 0.03
+    assert abs(len(w) / 24000 - 2.62) < 0.03  # 0.16 s stays at both ends for quiet endings
     assert len(trim(np.zeros(2400, np.float32))) == 2400

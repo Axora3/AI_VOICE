@@ -175,11 +175,11 @@ class JobManager:
         p = self.data / "projects" / project_id / "dictionary.json"
         return PronunciationDictionary(p) if p.exists() else None
 
-    def prepare(self, text: str, project_id: str | None = None, engine: str = "omnivoice", emotions=frozenset(), language: str = "mn") -> dict:
+    def prepare(self, text: str, project_id: str | None = None, engine: str = "omnivoice", emotions=frozenset(), language: str = "mn", recorded: bool = False) -> dict:
         """Original -> normalized -> dictionary -> tag segments (no audio)."""
         from mn_layer.dictionary import apply_with_normalizer, merged
         d = merged(self.gdict, self.project_dict(project_id))
-        parsed = parse_tagged(text, engine, emotions)
+        parsed = parse_tagged(text, engine, emotions, recorded)
         segs, changes, warnings = [], [], list(parsed.warnings)
         for s in parsed.segments:
             if s.sfx or language != "mn":  # an effect, or a language our Mongolian rules must not touch
@@ -229,7 +229,7 @@ class JobManager:
     def plan(self, text: str, voice: dict, settings: dict, project_id: str | None = None) -> tuple[dict, list[dict]]:
         """The parts a text will be spoken in. Also used for estimates, where nothing is stored."""
         engine = voice.get("engine") or "omnivoice"
-        prep = self.prepare(text, project_id, engine, self.emotions(voice["id"]), settings.get("language") or "mn")
+        prep = self.prepare(text, project_id, engine, self.emotions(voice["id"]), settings.get("language") or "mn", bool(voice.get("ref_audio")))
         max_chars = min(int(settings.get("max_chars", 260)), MAX_CHARS.get(engine, 600))
         heard, sp, pp = settings.get("rhythm", "heard") == "heard", settings.get("sentence_pause_ms"), settings.get("paragraph_pause_ms")
         idx, rows = 0, []
@@ -281,6 +281,11 @@ class JobManager:
     def _sfx_row(gid: str, idx: int, name: str) -> dict:
         return {"generation_id": gid, "idx": idx, "text": f"[{name}]", "synth_text": "", "pause_after_ms": 150, "speed": None, "instruct": "sfx:" + name, "status": "pending"}
 
+    def recorded(self, voice_id: str) -> bool:
+        """The voice speaks from a recording, so instructions like "whisper" do not reach it."""
+        r = self.db.q("SELECT ref_audio FROM voices WHERE id=?", (voice_id,))
+        return bool(r and r[0]["ref_audio"])
+
     def emotions(self, voice_id: str) -> frozenset:
         return frozenset(r["tag"] for r in self.db.q("SELECT tag FROM voice_refs WHERE voice_id=?", (voice_id,)))
 
@@ -301,7 +306,7 @@ class JobManager:
             engine = self._engine_of(sp["voice_id"])
             used.add(engine)
             tone = f"[{sp['tone']}] " if sp.get("tone") else ""  # the speaker's own default tone
-            prep = self.prepare(tone + ln["text"], project_id, engine, self.emotions(sp["voice_id"]))
+            prep = self.prepare(tone + ln["text"], project_id, engine, self.emotions(sp["voice_id"]), recorded=self.recorded(sp["voice_id"]))
             originals.append(f"{ln['speaker']}: {ln['text']}")
             for seg in prep["segments"]:
                 if seg["silence_before_ms"] and rows:
@@ -744,7 +749,10 @@ class JobManager:
             raw.unlink(missing_ok=True)
             self.db.x("DELETE FROM gen_sound WHERE gen_id=?", (gid,))
             if s.get("lufs"):
-                y = loudness.to_target(y, SR, float(s["lufs"]))
+                y = master.to_loudness(y, SR, float(s["lufs"])) if heard else loudness.to_target(y, SR, float(s["lufs"]))
+            elif heard:  # the level between two samples counts too: until V2.4 it could pass full scale
+                over = master.true_peak(y) + 1.0
+                y = y * 10 ** (-over / 20) if over > 0 and len(y) else y
         rel = f"outputs/{gid}.wav"
         out = self.data / rel
         sf.write(str(out.with_suffix(".tmp")), y, SR, subtype="PCM_16", format="WAV")

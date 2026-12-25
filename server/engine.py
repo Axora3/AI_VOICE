@@ -232,7 +232,7 @@ class OmniVoiceEngine(TTSEngine):
                     prompt = self._model.create_voice_clone_prompt(ref_audio=ref_audio, ref_text=ref_text)
                     self._prompt_cache[key] = prompt
                 kw["voice_clone_prompt"] = prompt
-            elif instruct:
+            elif instruct:  # with a recording the model ignores it: 24 clips asked to whisper were as voiced as without (0.62 and 0.64); docs/V24_AUDIO_QUALITY.md
                 kw["instruct"] = instruct
             try:
                 audios = self._model.generate(**kw)

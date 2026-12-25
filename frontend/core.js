@@ -77,7 +77,7 @@ const S = {
 const voice = id => S.voices.find(v => v.id === id);
 // engine of a voice: only its real settings and tags are offered
 const engineOf = v => (S.engines || []).find(e => e.id === (v?.engine || "omnivoice")), can = (k, v = voice(S.voiceId)) => engineOf(v)?.capabilities?.[k] !== false, engId = (v = voice(S.voiceId)) => v?.engine || "omnivoice";
-const TAG_OK = ["native", "post_processing", "experimental"], tagSt = t => t[engId()] || t.omnivoice;
+const TAG_OK = ["native", "post_processing", "experimental"], tagSt = t => t.mapping?.instruct && voice(S.voiceId)?.recorded ? "reference" : t[engId()] || t.omnivoice;
 // Commercial Mode shows only voices whose voice and model licenses both allow it
 const usable = () => S.voices.filter(v => !S.settings.commercial || v.sellable), KIND = { donated: "Хандивласан", designed: "Синтетик", cloned: "Миний хоолой", native: "Монгол яригч", trained: "Миний сургасан" };
 function setMode(on) {
@@ -184,13 +184,7 @@ function playUrl(u, btn) { PV.toggle(u, btn); }
 const playBtn = (label = "Сонсох") => `<button class="icon-btn" data-pv aria-label="${label}" title="${label}">${I("play", 16)}</button>`;
 
 // ---------------------------------------------------------------- inspector
-const PRESETS = { // pauses as they are heard
-  "Байгалийн": { speed: 0.9, sentence_pause_ms: 430, paragraph_pause_ms: 780 }, "Аудио ном": { speed: 0.88, sentence_pause_ms: 500, paragraph_pause_ms: 950 },
-  "Мэдээ": { speed: 1.0, sentence_pause_ms: 380, paragraph_pause_ms: 700 }, "Сургалт": { speed: 0.9, sentence_pause_ms: 520, paragraph_pause_ms: 900 },
-  "Зар сурталчилгаа": { speed: 1.05, sentence_pause_ms: 320, paragraph_pause_ms: 600 }, "Подкаст": { speed: 0.95, sentence_pause_ms: 400, paragraph_pause_ms: 720 },
-  "Кино өгүүлэмж": { speed: 0.85, sentence_pause_ms: 580, paragraph_pause_ms: 1150 }, "Манхва тойм": { speed: 1.05, sentence_pause_ms: 360, paragraph_pause_ms: 650 },
-  "Дүрийн яриа": { speed: 0.95, sentence_pause_ms: 420, paragraph_pause_ms: 700 }, "Тайван үлгэр": { speed: 0.85, sentence_pause_ms: 560, paragraph_pause_ms: 1050 },
-};
+const PRESETS = {}; // v22.js
 const QUALITY = { "Хурдан": 16, "Дунд": 24, "Чанартай": 32 };
 const tip = t => `<button type="button" class="tip" data-tip="${esc(t)}" aria-label="${esc(t)}">${I("help", 14)}</button>`;
 function studioRight(el) {

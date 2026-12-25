@@ -41,7 +41,7 @@ def main():
                     e = OmniVoiceEngine(load_config()["omnivoice_model_dir"])
                     e.load()
                 wait_gpu()
-                torch.manual_seed(2400 + r["id"])
+                torch.manual_seed(2400 + r["id"] + 5000 * name.endswith("_s2"))
                 p = e._prompt_cache.get(v) or e._model.create_voice_clone_prompt(ref_audio=str(WORK / "data" / vs[v][0]), ref_text=vs[v][1])
                 e._prompt_cache[v] = p
                 e._last_used = time.time()

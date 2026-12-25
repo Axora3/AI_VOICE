@@ -357,3 +357,9 @@ def test_changes_know_their_place(j):
     t = "Хурал 15-нд, дараа нь 15-нд болно. НҮБ-ын байр."
     c = {(x["original"], x["at"]) for x in j.prepare(t)["changes"] if x["at"] is not None}
     assert {t[a: a + len(o)] == o for o, a in c} == {True} and ("НҮБ", t.index("НҮБ")) in c and len({a for o, a in c if o == "15-нд"}) == 2
+
+
+def test_a_whisper_is_not_promised_to_a_voice_from_a_recording(j):
+    p = j.prepare("Тэр ингэж хэлэв. [шивнэх] Чимээгүй бай.", recorded=True)
+    assert not any(s["instruct"] for s in p["segments"]) and any("шивнэх" in w for w in p["warnings"]) and "шивнэх" not in p["normalized"]
+    assert any(s["instruct"] == ["whisper"] for s in j.prepare("Тэр хэлэв. [шивнэх] Чимээгүй.")["segments"])

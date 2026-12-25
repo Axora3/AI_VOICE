@@ -188,7 +188,7 @@ class TextIn(BaseModel):
 
 @app.post("/api/text/prepare")
 def text_prepare(body: TextIn):
-    p = jobs.prepare(body.text, body.project_id, body.engine, jobs.emotions(body.voice_id), body.language)
+    p = jobs.prepare(body.text, body.project_id, body.engine, jobs.emotions(body.voice_id), body.language, jobs.recorded(body.voice_id))
     p["stats"] = {"chars": len(body.text), "words": len(body.text.split()),
                   "estimated_seconds": estimate_seconds(p["normalized"])}
     return p
@@ -356,6 +356,7 @@ def _voice_out(v: dict) -> dict:
     v["emotions"] = sorted(jobs.emotions(v["id"]))
     v["rights"] = v.get("rights") or "non_commercial"
     v["sellable"] = may_sell(v)
+    v["recorded"] = bool(v.get("ref_audio"))  # speaks from a recording: style instructions do not reach it
     v["commercial_use"] = bool(v["commercial_use"])
     v["preview_url"] = f"/api/voices/{v['id']}/preview" if v.get("preview_audio") or v.get("ref_audio") else None
     return v

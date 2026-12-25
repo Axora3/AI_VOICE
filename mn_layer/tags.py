@@ -149,7 +149,7 @@ class ParseResult:
     used: list[str]
 
 
-def parse_tagged(text: str, engine: str = "omnivoice", emotions: frozenset[str] | set[str] = frozenset()) -> ParseResult:
+def parse_tagged(text: str, engine: str = "omnivoice", emotions: frozenset[str] | set[str] = frozenset(), recorded: bool = False) -> ParseResult:
     """emotions: tags this voice has its own reference recording for.
     Split tagged text into segments. Tags are NEVER left in the spoken text:
     native tokens are passed through in engine syntax, everything else is
@@ -175,6 +175,9 @@ def parse_tagged(text: str, engine: str = "omnivoice", emotions: frozenset[str] 
         if raw.lower() in emotions:
             used.append(raw)
             segments.append(Segment("", speed=segments[-1].speed, instruct=list(segments[-1].instruct), emotion=raw.lower()))
+            continue
+        if recorded and "instruct" in mp:  # measured: a voice made from a recording does not follow it
+            warnings.append(f"[{raw}] — жишээ бичлэгтэй хоолойд нөлөөлдөггүй тул хасагдлаа. Энэ аясаар ярьсан бичлэг нэмбэл ажиллана.")
             continue
         if status in (UNSUP, SFX, REF):
             warnings.append(f"[{raw}] — {STATUS_MN[status]}; энэ engine дээр хасагдлаа.")

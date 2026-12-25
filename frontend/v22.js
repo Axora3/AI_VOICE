@@ -2,15 +2,15 @@
 // V2.2: choosing among many voices, comparison, voice details, downloads, rights, multitrack, narration workspace, training workshop.
 
 // ---------------------------------------------------------------- narration styles: every one shows exactly what it changes
-const STYLE = (speed, sp, pp, pitch = 0, temperature = 5) => ({ speed, sentence_pause_ms: sp, paragraph_pause_ms: pp, pitch, temperature });
+const STYLE = (speed, sp, pp, pitch = 0) => ({ speed, sentence_pause_ms: sp, paragraph_pause_ms: pp, pitch, temperature: DEFAULTS.temperature }); // pauses as they are heard; a higher temperature only cost clarity (docs/V24_AUDIO_QUALITY.md)
 Object.assign(PRESETS, {
-  "Байгалийн": STYLE(.9, 250, 700), "Аудио ном": STYLE(.88, 320, 900), "Мэдээ": STYLE(1, 200, 600, 0, 3), "Сургалт": STYLE(.9, 300, 800, 0, 3), "Зар сурталчилгаа": STYLE(1.05, 150, 400, .5, 6), "Подкаст": STYLE(.95, 220, 600, 0, 6),
-  "Кино өгүүлэмж": STYLE(.85, 400, 1200, -1), "Манхва тойм": STYLE(1.05, 180, 500, 0, 6), "Дүрийн яриа": STYLE(.95, 250, 600, 0, 7), "Тайван үлгэр": STYLE(.85, 350, 1000, 0, 4),
-  "Нууцлаг": STYLE(.82, 450, 1300, -1.5, 5), "Түгшүүртэй": STYLE(.92, 520, 1100, -1, 6), "Эрч хүчтэй тойм": STYLE(1.12, 140, 380, .5, 7), "Баримтат кино": STYLE(.88, 330, 900, -.5, 3),
-  "Сэтгэл хөдөлгөм яриа": STYLE(.88, 380, 900, 0, 8), "Оргил төгсгөл": STYLE(.8, 600, 1600, -1, 6),
+  "Байгалийн": STYLE(.9, 430, 780), "Аудио ном": STYLE(.88, 500, 950), "Мэдээ": STYLE(1, 380, 700), "Сургалт": STYLE(.9, 520, 900), "Зар сурталчилгаа": STYLE(1.05, 320, 600, .5), "Подкаст": STYLE(.95, 400, 720),
+  "Кино өгүүлэмж": STYLE(.85, 580, 1150, -1), "Манхва тойм": STYLE(1.05, 360, 650), "Дүрийн яриа": STYLE(.95, 420, 700), "Тайван үлгэр": STYLE(.85, 560, 1050),
+  "Нууцлаг": STYLE(.82, 620, 1250, -1.5), "Түгшүүртэй": STYLE(.92, 640, 1100, -1), "Эрч хүчтэй тойм": STYLE(1.12, 320, 560, .5), "Баримтат кино": STYLE(.88, 500, 950, -.5),
+  "Сэтгэл хөдөлгөм яриа": STYLE(.88, 560, 950), "Оргил төгсгөл": STYLE(.8, 650, 1500, -1),
 });
 const sec = ms => (ms / 1000).toFixed(2), signed = x => (x > 0 ? "+" : "") + x;
-const styleLine = s => `Хурд ${(+s.speed).toFixed(2)}×. Хэсэг хооронд ${sec(s.sentence_pause_ms)} с, догол мөрт ${sec(s.paragraph_pause_ms)} с${+s.pitch ? `. Өндөр ${signed(s.pitch)}` : ""}${can("num_step") && +s.temperature !== 5 ? `. Хувиралт ${s.temperature}` : ""}`;
+const styleLine = s => `Хурд ${(+s.speed).toFixed(2)}×. Хэсэг хооронд ${sec(s.sentence_pause_ms)} с, догол мөрт ${sec(s.paragraph_pause_ms)} с${+s.pitch ? `. Өндөр ${signed(s.pitch)}` : ""}${can("num_step") && +s.temperature !== DEFAULTS.temperature ? `. Хувиралт ${s.temperature}` : ""}`;
 const favStyles = () => LS("favStyles", []), styleOptions = cur => [...Object.keys(PRESETS)].sort((a, b) => favStyles().includes(b) - favStyles().includes(a)).map(p => `<option value="${p}" ${cur === p ? "selected" : ""}>${favStyles().includes(p) ? "★ " : ""}${p}</option>`).join("");
 const LANGS = { mn: "Монгол", en: "Англи", ru: "Орос", ko: "Солонгос", ja: "Япон", zh: "Хятад" };
 
